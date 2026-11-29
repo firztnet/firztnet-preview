@@ -7262,6 +7262,9 @@ function PuntoVentaView() {
   const [codigo, setCodigo] = useState(null);
   const [licencia, setLicencia] = useState(null);
   const [rescate, setRescate] = useState(null);
+  const codigoRef = useRef(null);
+  // Al mostrar un código, la página sube hasta él para que nunca quede fuera de la vista
+  useEffect(() => { if (codigo && codigoRef.current) codigoRef.current.scrollIntoView({ behavior: "smooth", block: "center" }); }, [codigo]);
 
   const cargar = useCallback(async () => {
     try { setTiendas(await apiGet("/central/pos/tiendas")); } catch (e) { setTiendas([]); }
@@ -7272,7 +7275,7 @@ function PuntoVentaView() {
   async function crear(f) {
     const r = await apiPost("/central/pos/tiendas", f);
     setNueva(false);
-    setCodigo({ nombre: r.nombre, codigo: r.codigo });
+    setCodigo({ nombre: r.nombre, codigo: r.codigo, telefono: f.contacto_telefono, nuevo: true });
     await cargar();
   }
   async function guardar(t, f) {
@@ -7283,7 +7286,10 @@ function PuntoVentaView() {
   }
   async function nuevoCodigo(t) {
     if (!window.confirm(`¿Crear un código nuevo para ${t.nombre}? El anterior deja de valer (los ordenadores ya activados siguen funcionando).`)) return;
-    try { const r = await apiPost(`/central/pos/tiendas/${t.id}/codigo`, {}); setCodigo({ nombre: t.nombre, codigo: r.codigo }); } catch (e) { setAviso(e.message); }
+    try { const r = await apiPost(`/central/pos/tiendas/${t.id}/codigo`, {}); setCodigo({ nombre: t.nombre, codigo: r.codigo, telefono: t.contacto_telefono, nuevo: true }); await cargar(); } catch (e) { setAviso(e.message); }
+  }
+  async function verCodigo(t) {
+    try { const r = await apiGet(`/central/pos/tiendas/${t.id}/codigo`); setCodigo({ nombre: t.nombre, codigo: r.codigo, telefono: t.contacto_telefono, nuevo: false }); } catch (e) { setAviso(e.message); }
   }
   async function pago(t) {
     const meses = t.modo === "cuota" ? window.prompt(`¿Cuántos meses te ha pagado ${t.nombre}?`, "1") : "1";
@@ -7373,13 +7379,20 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
       {aviso && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: aviso.startsWith("✓") ? COLORS.green : COLORS.rust }}>{aviso}</div>}
 
       {codigo && (
-        <div style={{ ...caja, borderColor: COLORS.green, textAlign: "center" }}>
-          <div style={{ fontSize: 13, color: COLORS.textDim }}>Código de activación de <strong>{codigo.nombre}</strong></div>
-          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: 4, fontFamily: "monospace", margin: "8px 0", color: COLORS.text }}>{codigo.codigo}</div>
-          <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>Apúntalo ahora: por seguridad no se vuelve a mostrar. En la tienda: pantalla de activación → «Tengo un código».</div>
-          <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+        <div ref={codigoRef} style={{ ...caja, borderColor: COLORS.green, textAlign: "center", scrollMarginTop: 80 }}>
+          <div style={{ fontSize: 13, color: COLORS.textDim }}>{codigo.nuevo ? "Código de activación nuevo" : "Código de activación vigente"} de <strong>{codigo.nombre}</strong></div>
+          <div style={{ fontSize: "clamp(24px, 8vw, 36px)", fontWeight: 800, letterSpacing: "clamp(2px, 0.8vw, 5px)", fontFamily: "monospace", margin: "10px 0", color: COLORS.text, whiteSpace: "nowrap", overflowX: "auto", userSelect: "all" }}>{codigo.codigo}</div>
+          <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 10 }}>
+            En la tienda: pantalla de activación → «Tengo un código» (con o sin el guion). Puedes volver a verlo cuando quieras con «👁 Ver código» en la ficha de la tienda.
+            {codigo.nuevo ? " El código anterior ya no sirve; los ordenadores ya activados siguen funcionando." : ""}
+          </div>
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
             <button onClick={() => { navigator.clipboard?.writeText(codigo.codigo); setAviso("✓ Código copiado"); }} style={boton(COLORS.amber, "#FFFFFF")}>Copiar</button>
-            <button onClick={() => setCodigo(null)} style={boton("transparent", COLORS.text, COLORS.line)}>Ya lo tengo</button>
+            {codigo.telefono && (
+              <a href={`https://wa.me/${String(codigo.telefono).replace(/\D/g, "").replace(/^(?!34)(\d{9})$/, "34$1")}?text=${encodeURIComponent(`Código de activación de Firztnet POS para ${codigo.nombre}: ${codigo.codigo}\nEn el programa: «Tengo un código» → escríbelo → Activar.`)}`}
+                target="_blank" rel="noopener noreferrer" style={{ ...boton("#25D366", "#FFFFFF"), textDecoration: "none" }}>Enviar por WhatsApp</a>
+            )}
+            <button onClick={() => setCodigo(null)} style={boton("transparent", COLORS.text, COLORS.line)}>Cerrar</button>
           </div>
         </div>
       )}
@@ -7442,7 +7455,8 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
               {abierta === t.id && (
                 <div style={{ marginTop: 10, borderTop: `1px solid ${COLORS.line}`, paddingTop: 10 }}>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-                    <button onClick={() => nuevoCodigo(t)} style={boton("transparent", COLORS.text, COLORS.line)}>🔑 Código de activación{t.codigo_pista ? ` (…${t.codigo_pista})` : ""}</button>
+                    {t.codigo_guardado && <button onClick={() => verCodigo(t)} style={boton("transparent", COLORS.green, COLORS.green)}>👁 Ver código{t.codigo_pista ? ` (…${t.codigo_pista})` : ""}</button>}
+                    <button onClick={() => nuevoCodigo(t)} style={boton("transparent", COLORS.text, COLORS.line)}>🔑 {t.codigo_guardado ? "Generar código nuevo" : `Código de activación${t.codigo_pista ? ` (…${t.codigo_pista})` : ""}`}</button>
                     <button onClick={() => licenciaManual(t)} style={boton("transparent", COLORS.text, COLORS.line)}>📄 Licencia sin internet</button>
                     {t.estado === "suspendida" || t.estado === "baja"
                       ? <button onClick={() => cambiarEstado(t, "activa")} style={boton("transparent", COLORS.green, COLORS.green)}>Reactivar</button>
