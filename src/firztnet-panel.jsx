@@ -3548,6 +3548,7 @@ const SITIOS_WEB = [
   { key: "firztnet", label: "Firztnet", accent: COLORS.amber, icon: Wrench },
   { key: "firztweb", label: "Firztweb", accent: COLORS.violet, icon: LayoutGrid },
   { key: "afiliados", label: "TechCompara", accent: COLORS.green, icon: Package },
+  { key: "tarjeta", label: "Tarjeta digital", accent: COLORS.statusAmber, icon: Tag },
 ];
 
 // El servidor guarda las fechas en UTC; aquí se pasan a la hora local de quien mira el panel.
