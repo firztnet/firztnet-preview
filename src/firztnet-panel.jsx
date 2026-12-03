@@ -10678,11 +10678,14 @@ const PLANTILLAS_PROPUESTA = [
     nombre: "Web + sistema de gestión (peluquería)",
     datos: {
       titulo: "Web y sistema de gestión para tu peluquería", negocio: "firztweb",
-      introduccion: "Te presento la propuesta para que tu peluquería tenga su página web propia, con reservas online, y un sistema de gestión para el día a día del salón: agenda del equipo, cobros y caja, fichas de clientes, fichajes y existencias.",
-      condiciones: "Cuota mensual con IVA incluido. Incluye alojamiento, dominio, certificado de seguridad, copias de seguridad diarias, actualizaciones y soporte por WhatsApp. Los trabajos nuevos fuera de lo incluido se presupuestan aparte.",
+      introduccion: "Te presento la propuesta para que tu peluquería tenga su página web propia, con reservas online, y un sistema de gestión completo para el día a día del salón: agenda del equipo, cobros y caja, fichas de clientes, fichajes y existencias.",
+      forma_pago: "Durante 12 meses pagas 90 € al mes: 50 € del sistema (los 600 € en 12 cuotas, sin intereses) y 40 € de soporte y alojamiento. A partir del mes 13, solo 40 € al mes de soporte y alojamiento.",
+      condiciones: "Precios con IVA incluido. La cuota de soporte y alojamiento incluye dominio, alojamiento, certificado de seguridad, copias de seguridad diarias, actualizaciones y soporte por WhatsApp. No incluye el equipo del salón (ordenador o TPV, impresora de tickets, cajón portamonedas ni datáfono). Los trabajos nuevos fuera de lo incluido se presupuestan aparte.",
       lineas: [
-        { concepto: "Alta y puesta en marcha", detalle: "Diseño y montaje de la web, configuración del sistema y formación en el salón", tipo: "unico", cantidad: 1, precio: 0 },
-        { concepto: "Web + sistema de gestión + soporte", detalle: "Web con reservas online, sistema de gestión, dominio, alojamiento, copias de seguridad, actualizaciones y soporte", tipo: "mensual", cantidad: 1, precio: 90 },
+        { concepto: "Sistema de gestión completo + página web", detalle: "Web con reservas online y sistema de gestión para todo el salón, con su instalación y formación", tipo: "unico", cantidad: 1, precio: 800 },
+        { concepto: "Descuento del 25 %", detalle: "Descuento de bienvenida", tipo: "unico", cantidad: 1, precio: -200 },
+        { concepto: "Alta y puesta en marcha", detalle: "Configuración del sistema, carga de servicios y formación en el salón", tipo: "unico", cantidad: 1, precio: 0 },
+        { concepto: "Soporte y alojamiento", detalle: "Desde el primer mes: dominio, alojamiento, copias de seguridad, actualizaciones y soporte", tipo: "mensual", cantidad: 1, precio: 40 },
       ],
     },
   },
@@ -10942,7 +10945,7 @@ function EditorPropuesta({ id, onVolver }) {
           </div>
         )}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 24, marginTop: 14, fontSize: 13.5, flexWrap: "wrap" }}>
-          <div>Al empezar: <strong>{eurP(total("unico"))}</strong></div>
+          <div>Pago único: <strong>{eurP(total("unico"))}</strong></div>
           <div>Cada mes: <strong style={{ fontSize: 16 }}>{eurP(total("mensual"))}</strong></div>
           <label style={{ display: "flex", alignItems: "center", gap: 6, color: COLORS.textDim }}>
             <input type="checkbox" checked={!!p.iva_incluido} disabled={soloLectura} onChange={(e) => cambiar("iva_incluido", e.target.checked)} /> IVA incluido
@@ -10951,6 +10954,9 @@ function EditorPropuesta({ id, onVolver }) {
       </div>
 
       <div style={caja}>
+        <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block", marginBottom: 10 }}>Forma de pago (opcional: cuotas, plazos…)
+          <textarea value={p.forma_pago || ""} disabled={soloLectura} onChange={(e) => cambiar("forma_pago", e.target.value)} rows={2} placeholder="Ej.: los 600 € se pagan en 12 cuotas de 50 € al mes, sin intereses" style={{ ...inputStyle, marginTop: 4, resize: "vertical" }} />
+        </label>
         <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block", marginBottom: 10 }}>Condiciones
           <textarea value={p.condiciones || ""} disabled={soloLectura} onChange={(e) => cambiar("condiciones", e.target.value)} rows={3} style={{ ...inputStyle, marginTop: 4, resize: "vertical" }} />
         </label>
@@ -11035,18 +11041,33 @@ function PropuestaPublica() {
         <div style={{ ...tarjeta, background: "linear-gradient(135deg, #2E1065, #4C1D95 60%, #6D28D9)", color: "#fff", border: 0 }}>
           <div style={{ fontSize: 12.5, opacity: .8 }}>Para {p.cliente_negocio || p.cliente_nombre}</div>
           <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.02em", margin: "4px 0 14px", lineHeight: 1.2 }}>{p.titulo}</div>
-          <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
-            {p.totales.mensual > 0 && <div><div style={{ fontSize: 30, fontWeight: 800 }}>{eurP(p.totales.mensual)}<span style={{ fontSize: 14, fontWeight: 600, opacity: .85 }}> al mes</span></div></div>}
-            <div><div style={{ fontSize: p.totales.mensual > 0 ? 15 : 30, fontWeight: 800, marginTop: p.totales.mensual > 0 ? 10 : 0 }}>
-              {p.totales.unico > 0 ? `${eurP(p.totales.unico)} al empezar` : p.totales.mensual > 0 ? "Alta gratis" : eurP(0)}</div></div>
-          </div>
+          {p.forma_pago && p.totales.unico > 0 ? (
+            // Con plan de pagos: lo importante es el precio del sistema; la cuota de después, debajo
+            <div>
+              <div style={{ fontSize: 34, fontWeight: 800, lineHeight: 1 }}>{eurP(p.totales.unico)}</div>
+              <div style={{ fontSize: 13, opacity: .85, marginTop: 4 }}>precio del sistema · pagado a plazos, sin intereses</div>
+              {p.totales.mensual > 0 && <div style={{ fontSize: 15, fontWeight: 700, marginTop: 10 }}>+ {eurP(p.totales.mensual)} al mes de soporte y alojamiento</div>}
+            </div>
+          ) : (
+            <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
+              {p.totales.mensual > 0 && <div><div style={{ fontSize: 30, fontWeight: 800 }}>{eurP(p.totales.mensual)}<span style={{ fontSize: 14, fontWeight: 600, opacity: .85 }}> al mes</span></div></div>}
+              <div><div style={{ fontSize: p.totales.mensual > 0 ? 15 : 30, fontWeight: 800, marginTop: p.totales.mensual > 0 ? 10 : 0 }}>
+                {p.totales.unico > 0 ? `${eurP(p.totales.unico)} pago único` : p.totales.mensual > 0 ? "Alta gratis" : eurP(0)}</div></div>
+            </div>
+          )}
           <div style={{ fontSize: 12, opacity: .8, marginTop: 8 }}>{p.iva_incluido ? "IVA incluido" : `Más ${p.iva_pct} % de IVA`}</div>
         </div>
 
+        {p.forma_pago && (
+          <div style={{ ...tarjeta, background: "#F0FDF4", borderColor: "#BBF7D0" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#15803D", marginBottom: 4 }}>Cómo lo pagas</div>
+            <div style={{ fontSize: 14.5, lineHeight: 1.55, color: "#14532D" }}>{p.forma_pago}</div>
+          </div>
+        )}
         {p.introduccion && <div style={{ ...tarjeta, fontSize: 14.5, lineHeight: 1.6 }}>{p.introduccion}</div>}
 
         <div style={tarjeta}>
-          {unicas.length > 0 && <><div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: morado, marginBottom: 4 }}>Al empezar</div>{unicas.map(filaLinea)}</>}
+          {unicas.length > 0 && <><div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: morado, marginBottom: 4 }}>Pago único</div>{unicas.map(filaLinea)}</>}
           {mensuales.length > 0 && <><div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: morado, margin: unicas.length ? "16px 0 4px" : "0 0 4px" }}>Cada mes</div>{mensuales.map(filaLinea)}</>}
         </div>
 
