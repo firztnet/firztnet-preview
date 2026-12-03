@@ -10667,6 +10667,8 @@ const ESTADOS_PROPUESTA = {
   rechazado: { label: "Rechazado", color: "#DC2626" },
 };
 const enlacePropuesta = (p) => `${window.location.origin}/propuesta/${p.token}`;
+// Tu tarjeta digital: sale en la página del presupuesto para que el cliente te tenga a mano
+const TARJETA_DIGITAL = { url: "https://firztnet.es/tarjeta/", qr: "https://firztnet.es/tarjeta/img/qr.svg", whatsapp: "34601641704", nombre: "Roberto Bazan" };
 const telWhatsApp = (tel) => {
   const d = String(tel || "").replace(/\D/g, "");
   return d.length === 9 ? `34${d}` : d;
@@ -11113,9 +11115,25 @@ function PropuestaPublica() {
 
         {error && <div style={{ color: "#DC2626", fontSize: 13.5, textAlign: "center", marginTop: 10 }}>{error}</div>}
 
-        <div style={{ textAlign: "center", fontSize: 12.5, color: "#6B6585", marginTop: 22, lineHeight: 1.7 }}>
-          ¿Dudas? {p.emisor?.telefono && <a href={`https://wa.me/${telWhatsApp(p.emisor.telefono)}`} style={{ color: morado, fontWeight: 600 }}>Escríbenos por WhatsApp</a>}
-          {p.emisor?.email && <> · <a href={`mailto:${p.emisor.email}`} style={{ color: morado }}>{p.emisor.email}</a></>}
+        {/* Justo después de decidir: hablar conmigo o guardar mi contacto */}
+        <div style={{ ...tarjeta, marginTop: 14, display: "flex", gap: 16, alignItems: "center", background: "linear-gradient(135deg, #1A140C, #2A2114)", color: "#F3EAD8", border: "1px solid rgba(217,178,106,.4)" }}>
+          <a href={`${TARJETA_DIGITAL.url}?qr=1`} target="_blank" rel="noopener noreferrer" style={{ flex: "none", background: "#FBF6EA", borderRadius: 12, padding: 6, lineHeight: 0 }}>
+            <img src={TARJETA_DIGITAL.qr} alt="Código QR de mi tarjeta digital" style={{ width: 92, height: 92 }} />
+          </a>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: 16, color: "#F0CF7C" }}>¿Tienes dudas? Habla conmigo</div>
+            <div style={{ fontSize: 13, color: "#BFB4A0", margin: "3px 0 10px", lineHeight: 1.45 }}>Soy {TARJETA_DIGITAL.nombre}. Escríbeme o guarda mi contacto escaneando el código.</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <a href={`https://wa.me/${TARJETA_DIGITAL.whatsapp}?text=${encodeURIComponent(`Hola, tengo una duda sobre el presupuesto ${p.numero}`)}`} target="_blank" rel="noopener noreferrer"
+                style={{ padding: "9px 13px", borderRadius: 10, background: "#25D366", color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>💬 WhatsApp</a>
+              <a href={TARJETA_DIGITAL.url} target="_blank" rel="noopener noreferrer"
+                style={{ padding: "9px 13px", borderRadius: 10, background: "linear-gradient(90deg, #C99A42, #F0CF7C)", color: "#1A1206", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>📇 Mi tarjeta</a>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ textAlign: "center", fontSize: 12.5, color: "#6B6585", marginTop: 18, lineHeight: 1.7 }}>
+          {p.emisor?.email && <a href={`mailto:${p.emisor.email}`} style={{ color: morado }}>{p.emisor.email}</a>}
           <div style={{ marginTop: 4 }}><button onClick={() => window.print()} style={{ background: "none", border: 0, color: "#6B6585", textDecoration: "underline", cursor: "pointer", fontSize: 12.5 }}>Guardar o imprimir en PDF</button></div>
         </div>
       </div>
