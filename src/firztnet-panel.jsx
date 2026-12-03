@@ -10632,6 +10632,7 @@ function SolicitarPresupuestoPublico() {
 export default function FirztnetApp() {
   const esPaginaSeguimiento = window.location.pathname.startsWith("/seguimiento");
   const esPaginaPresupuesto = window.location.pathname.startsWith("/presupuesto");
+  const esPaginaPropuesta = window.location.pathname.startsWith("/propuesta/");
   const [autenticado, setAutenticado] = useState(false);
   const [comprobando, setComprobando] = useState(true);
 
@@ -10647,10 +10648,458 @@ export default function FirztnetApp() {
 
   if (esPaginaSeguimiento) return <SeguimientoPublico />;
   if (esPaginaPresupuesto) return <SolicitarPresupuestoPublico />;
+  if (esPaginaPropuesta) return <PropuestaPublica />;
   if (comprobando) return null;
   if (!autenticado) return <LoginScreen onEntrar={() => setAutenticado(true)} />;
 
   return <FirztnetPanel onCerrarSesion={() => { guardarToken(null); setAutenticado(false); }} />;
+}
+
+// -------------------- Presupuestos de proyectos (webs, sistemas…) --------------------
+// Se crean aquí, se envían por WhatsApp con un enlace y el cliente los acepta con su firma desde el móvil.
+const eurP = (n) => (Number(n) || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
+const inputStyle = { width: "100%", fontSize: 13, padding: "8px 10px", borderRadius: 7, border: `1px solid ${COLORS.line}`, boxSizing: "border-box" };
+const ESTADOS_PROPUESTA = {
+  borrador: { label: "Borrador", color: "#64748B" },
+  enviado: { label: "Enviado", color: "#2563EB" },
+  visto: { label: "Visto", color: "#8B5CF6" },
+  aceptado: { label: "Aceptado", color: "#16A34A" },
+  rechazado: { label: "Rechazado", color: "#DC2626" },
+};
+const enlacePropuesta = (p) => `${window.location.origin}/propuesta/${p.token}`;
+const telWhatsApp = (tel) => {
+  const d = String(tel || "").replace(/\D/g, "");
+  return d.length === 9 ? `34${d}` : d;
+};
+const lineaVacia = (tipo = "unico") => ({ concepto: "", detalle: "", tipo, cantidad: 1, precio: "" });
+// Plantillas para no empezar de cero
+const PLANTILLAS_PROPUESTA = [
+  {
+    nombre: "Web + sistema de gestión (peluquería)",
+    datos: {
+      titulo: "Web y sistema de gestión para tu peluquería", negocio: "firztweb",
+      introduccion: "Te presento la propuesta para que tu peluquería tenga su página web propia, con reservas online, y un sistema de gestión para el día a día del salón: agenda del equipo, cobros y caja, fichas de clientes, fichajes y existencias.",
+      condiciones: "Cuota mensual con IVA incluido. Incluye alojamiento, dominio, certificado de seguridad, copias de seguridad diarias, actualizaciones y soporte por WhatsApp. Los trabajos nuevos fuera de lo incluido se presupuestan aparte.",
+      lineas: [
+        { concepto: "Alta y puesta en marcha", detalle: "Diseño y montaje de la web, configuración del sistema y formación en el salón", tipo: "unico", cantidad: 1, precio: 0 },
+        { concepto: "Web + sistema de gestión + soporte", detalle: "Web con reservas online, sistema de gestión, dominio, alojamiento, copias de seguridad, actualizaciones y soporte", tipo: "mensual", cantidad: 1, precio: 90 },
+      ],
+    },
+  },
+  {
+    nombre: "Solo página web",
+    datos: {
+      titulo: "Página web para tu negocio", negocio: "firztweb",
+      introduccion: "Te presento la propuesta para la página web de tu negocio: moderna, rápida, pensada para el móvil y preparada para aparecer en Google.",
+      condiciones: "Cuota mensual con IVA incluido. Incluye alojamiento, dominio, certificado de seguridad, copias de seguridad y cambios pequeños de contenido.",
+      lineas: [
+        { concepto: "Diseño y montaje de la web", detalle: "", tipo: "unico", cantidad: 1, precio: "" },
+        { concepto: "Alojamiento, dominio y mantenimiento", detalle: "", tipo: "mensual", cantidad: 1, precio: "" },
+      ],
+    },
+  },
+];
+
+function EstadoPropuesta({ estado, caducado }) {
+  const e = ESTADOS_PROPUESTA[estado] || ESTADOS_PROPUESTA.borrador;
+  const color = caducado ? "#B45309" : e.color;
+  return (
+    <span style={{ fontSize: 11.5, fontWeight: 700, padding: "3px 9px", borderRadius: 999, color, background: `${color}18`, whiteSpace: "nowrap" }}>
+      {caducado ? "Caducado" : e.label}
+    </span>
+  );
+}
+
+function PresupuestosView() {
+  const [lista, setLista] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+  const [filtro, setFiltro] = useState("");
+  const [editando, setEditando] = useState(null); // null · "nuevo" · id
+
+  const cargar = useCallback(async () => {
+    try {
+      setLista(await apiGet(`/propuestas${filtro ? `?estado=${filtro}` : ""}`));
+      setError("");
+    } catch (e) { setError(e.message); } finally { setCargando(false); }
+  }, [filtro]);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  if (editando) return <EditorPropuesta id={editando === "nuevo" ? null : editando} onVolver={() => { setEditando(null); cargar(); }} />;
+
+  const pendientes = lista.filter((p) => ["enviado", "visto"].includes(p.estado) && !p.caducado);
+  const aceptadosMes = lista.filter((p) => p.estado === "aceptado").reduce((s, p) => s + (p.totales?.mensual || 0), 0);
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+        <div style={{ fontSize: 13, color: COLORS.textDim, maxWidth: 560 }}>
+          Presupuestos de webs, sistemas y proyectos. Se envían por WhatsApp con un enlace y el cliente los acepta con su firma desde el móvil.
+        </div>
+        <button onClick={() => setEditando("nuevo")} style={{ ...btnStyle(COLORS.amber, "#fff"), display: "flex", alignItems: "center", gap: 6 }}>
+          <Plus size={15} /> Nuevo presupuesto
+        </button>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 16 }}>
+        <StatCard label="Esperando respuesta" value={pendientes.length} icon={Clock} accent={COLORS.statusBlue} />
+        <StatCard label="Aceptados" value={lista.filter((p) => p.estado === "aceptado").length} icon={CheckCircle2} accent={COLORS.green} />
+        <StatCard label="Cuotas aceptadas al mes" value={eurP(aceptadosMes)} icon={Banknote} accent={COLORS.green} />
+      </div>
+
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+        {[["", "Todos"], ...Object.entries(ESTADOS_PROPUESTA).map(([k, v]) => [k, v.label])].map(([k, label]) => (
+          <button key={k || "todos"} onClick={() => setFiltro(k)}
+            style={{ ...btnStyle(filtro === k ? COLORS.amber : "transparent", filtro === k ? "#fff" : COLORS.textDim, filtro === k ? COLORS.amber : COLORS.line), padding: "6px 12px", fontSize: 12.5 }}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {error && <div style={{ color: COLORS.rust, fontSize: 13, marginBottom: 10 }}>{error}</div>}
+      {cargando ? <div style={{ color: COLORS.textDim, fontSize: 13 }}>Cargando…</div>
+        : !lista.length ? (
+          <div style={{ background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 28, textAlign: "center", color: COLORS.textDim, fontSize: 13.5 }}>
+            Todavía no hay presupuestos. Pulsa «Nuevo presupuesto» y empieza desde una plantilla.
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: 8 }}>
+            {lista.map((p) => (
+              <button key={p.id} onClick={() => setEditando(p.id)} style={{ textAlign: "left", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "12px 14px", cursor: "pointer", display: "grid", gridTemplateColumns: "1fr auto", gap: 10, alignItems: "center" }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: COLORS.textDim }}>{p.numero}</span>
+                    <strong style={{ fontSize: 14, color: COLORS.text }}>{p.cliente_negocio || p.cliente_nombre}</strong>
+                    <EstadoPropuesta estado={p.estado} caducado={p.caducado} />
+                  </div>
+                  <div style={{ fontSize: 12.5, color: COLORS.textDim, marginTop: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {p.titulo} · {p.negocio === "firztweb" ? "Firztweb" : "Firztnet"}
+                  </div>
+                </div>
+                <div style={{ textAlign: "right", fontSize: 12.5, color: COLORS.textDim }}>
+                  {p.totales?.mensual ? <div><strong style={{ color: COLORS.text, fontSize: 14 }}>{eurP(p.totales.mensual)}</strong> /mes</div> : null}
+                  {p.totales?.unico ? <div>{eurP(p.totales.unico)} al empezar</div> : null}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+    </div>
+  );
+}
+
+function EditorPropuesta({ id, onVolver }) {
+  const [p, setP] = useState(null);
+  const [error, setError] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    if (!id) {
+      setP({ titulo: "", negocio: "firztweb", cliente_nombre: "", cliente_telefono: "", cliente_email: "", cliente_negocio: "",
+        introduccion: "", condiciones: "", validez_dias: 30, iva_incluido: true, iva_pct: 21, estado: "borrador", lineas: [lineaVacia()] });
+      return;
+    }
+    apiGet(`/propuestas/${id}`).then(setP).catch((e) => setError(e.message));
+  }, [id]);
+
+  if (!p) return <div style={{ color: COLORS.textDim, fontSize: 13 }}>{error || "Cargando…"}</div>;
+  const soloLectura = p.estado === "aceptado";
+  const cambiar = (campo, valor) => setP((x) => ({ ...x, [campo]: valor }));
+  const cambiarLinea = (i, campo, valor) => setP((x) => ({ ...x, lineas: x.lineas.map((l, j) => (j === i ? { ...l, [campo]: valor } : l)) }));
+  const num = (v) => parseFloat(String(v).replace(",", ".")) || 0;
+  const total = (tipo) => p.lineas.filter((l) => l.tipo === tipo).reduce((s, l) => s + num(l.cantidad) * num(l.precio), 0);
+  const avisar = (t) => { setAviso(t); setTimeout(() => setAviso(""), 3500); };
+
+  async function guardar() {
+    setError("");
+    setGuardando(true);
+    try {
+      const cuerpo = { ...p, lineas: p.lineas.map((l) => ({ ...l, cantidad: num(l.cantidad), precio: num(l.precio) })) };
+      const guardado = p.id ? await apiPatch(`/propuestas/${p.id}`, cuerpo) : await apiPost("/propuestas", cuerpo);
+      setP(guardado);
+      avisar("✓ Presupuesto guardado");
+      return guardado;
+    } catch (e) { setError(e.message); return null; } finally { setGuardando(false); }
+  }
+
+  async function enviarWhatsApp() {
+    const g = soloLectura ? p : await guardar();
+    if (!g) return;
+    const actualizado = await apiPost(`/propuestas/${g.id}/enviado`, {});
+    setP(actualizado);
+    const nombre = (g.cliente_nombre || "").split(" ")[0];
+    const texto = `Hola ${nombre}, te envío el presupuesto de «${g.titulo}». Puedes verlo y aceptarlo desde el móvil aquí:\n${enlacePropuesta(g)}\n\nCualquier duda, me dices.`;
+    const tel = telWhatsApp(g.cliente_telefono);
+    window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+  }
+
+  async function copiarEnlace() {
+    if (!p.id) return setError("Guárdalo primero");
+    try { await navigator.clipboard.writeText(enlacePropuesta(p)); avisar("✓ Enlace copiado"); } catch { setError(enlacePropuesta(p)); }
+  }
+  async function duplicar() {
+    try { const n = await apiPost(`/propuestas/${p.id}/duplicar`, {}); setP(n); avisar(`✓ Copia creada: ${n.numero} (en borrador)`); } catch (e) { setError(e.message); }
+  }
+  async function borrar() {
+    if (!window.confirm(`¿Borrar el presupuesto ${p.numero}? No se puede deshacer.`)) return;
+    try { await apiDelete(`/propuestas/${p.id}`); onVolver(); } catch (e) { setError(e.message); }
+  }
+
+  const campo = (label, nombre, props = {}) => (
+    <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block" }}>{label}
+      <input value={p[nombre] ?? ""} disabled={soloLectura} onChange={(e) => cambiar(nombre, e.target.value)} style={{ ...inputStyle, marginTop: 4 }} {...props} />
+    </label>
+  );
+  const caja = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 16, marginBottom: 14 };
+
+  return (
+    <div style={{ maxWidth: 900 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+        <button onClick={onVolver} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), padding: "7px 12px", fontSize: 13 }}>‹ Presupuestos</button>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {p.numero && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: COLORS.textDim }}>{p.numero}</span>}
+          <EstadoPropuesta estado={p.estado} caducado={p.caducado} />
+        </div>
+      </div>
+
+      {!p.id && (
+        <div style={{ ...caja, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ fontSize: 12.5, color: COLORS.textDim, marginRight: 4 }}>Empezar desde una plantilla:</span>
+          {PLANTILLAS_PROPUESTA.map((t) => (
+            <button key={t.nombre} onClick={() => setP((x) => ({ ...x, ...t.datos, lineas: t.datos.lineas.map((l) => ({ ...l })) }))}
+              style={{ ...btnStyle(COLORS.surfaceRaised, COLORS.text, COLORS.line), padding: "6px 12px", fontSize: 12.5 }}>{t.nombre}</button>
+          ))}
+        </div>
+      )}
+
+      {p.estado === "aceptado" && (
+        <div style={{ ...caja, borderColor: "#86EFAC", background: "#F0FDF4" }}>
+          <strong style={{ color: "#15803D" }}>✓ Aceptado por {p.firma_nombre}</strong>
+          <span style={{ fontSize: 12.5, color: COLORS.textDim }}> · {p.respondido ? new Date(p.respondido).toLocaleString("es-ES") : ""}</span>
+          {p.firma_png && <img src={p.firma_png} alt="Firma del cliente" style={{ display: "block", maxWidth: 260, marginTop: 8, background: "#fff", border: `1px solid ${COLORS.line}`, borderRadius: 8 }} />}
+        </div>
+      )}
+      {p.estado === "rechazado" && (
+        <div style={{ ...caja, borderColor: "#FCA5A5", background: "#FEF2F2", fontSize: 13 }}>
+          <strong style={{ color: "#B91C1C" }}>Rechazado</strong>{p.motivo_rechazo ? `: ${p.motivo_rechazo}` : ""}
+        </div>
+      )}
+      {p.visto && p.estado !== "aceptado" && <div style={{ fontSize: 12.5, color: "#7C3AED", marginBottom: 10 }}>👀 Lo abrió el {new Date(p.visto).toLocaleString("es-ES")}</div>}
+
+      <div style={caja}>
+        <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10, color: COLORS.text }}>Cliente</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
+          {campo("Nombre", "cliente_nombre", { placeholder: "Josué" })}
+          {campo("Negocio del cliente", "cliente_negocio", { placeholder: "Peluquería Josué" })}
+          {campo("Teléfono (WhatsApp)", "cliente_telefono", { placeholder: "600 000 000", inputMode: "tel" })}
+          {campo("Email (opcional)", "cliente_email")}
+        </div>
+      </div>
+
+      <div style={caja}>
+        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, marginBottom: 10 }}>
+          {campo("Título", "titulo", { placeholder: "Web y sistema de gestión para tu peluquería" })}
+          <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Negocio
+            <select value={p.negocio} disabled={soloLectura} onChange={(e) => cambiar("negocio", e.target.value)} style={{ ...inputStyle, marginTop: 4 }}>
+              <option value="firztweb">Firztweb</option><option value="firztnet">Firztnet</option>
+            </select>
+          </label>
+        </div>
+        <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block" }}>Presentación (lo primero que lee el cliente)
+          <textarea value={p.introduccion || ""} disabled={soloLectura} onChange={(e) => cambiar("introduccion", e.target.value)} rows={3} style={{ ...inputStyle, marginTop: 4, resize: "vertical" }} />
+        </label>
+      </div>
+
+      <div style={caja}>
+        <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10, color: COLORS.text }}>Qué incluye</div>
+        {p.lineas.map((l, i) => (
+          <div key={i} style={{ border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 10, marginBottom: 8, background: COLORS.surfaceRaised }}>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) 130px 70px 100px 34px", gap: 8, alignItems: "end" }}>
+              <label style={{ fontSize: 11, color: COLORS.textDim }}>Concepto
+                <input value={l.concepto} disabled={soloLectura} onChange={(e) => cambiarLinea(i, "concepto", e.target.value)} style={{ ...inputStyle, marginTop: 3 }} />
+              </label>
+              <label style={{ fontSize: 11, color: COLORS.textDim }}>Pago
+                <select value={l.tipo} disabled={soloLectura} onChange={(e) => cambiarLinea(i, "tipo", e.target.value)} style={{ ...inputStyle, marginTop: 3 }}>
+                  <option value="unico">Único</option><option value="mensual">Mensual</option>
+                </select>
+              </label>
+              <label style={{ fontSize: 11, color: COLORS.textDim }}>Cant.
+                <input value={l.cantidad} disabled={soloLectura} inputMode="decimal" onChange={(e) => cambiarLinea(i, "cantidad", e.target.value)} style={{ ...inputStyle, marginTop: 3 }} />
+              </label>
+              <label style={{ fontSize: 11, color: COLORS.textDim }}>Precio (€)
+                <input value={l.precio} disabled={soloLectura} inputMode="decimal" placeholder="0,00" onChange={(e) => cambiarLinea(i, "precio", e.target.value)} style={{ ...inputStyle, marginTop: 3 }} />
+              </label>
+              <button disabled={soloLectura || p.lineas.length === 1} title="Quitar línea" onClick={() => setP((x) => ({ ...x, lineas: x.lineas.filter((_, j) => j !== i) }))}
+                style={{ ...btnStyle("transparent", COLORS.rust, COLORS.line), padding: 0, height: 36 }}><Trash2 size={15} /></button>
+            </div>
+            <input value={l.detalle || ""} disabled={soloLectura} placeholder="Detalle (opcional): qué incluye esta línea" onChange={(e) => cambiarLinea(i, "detalle", e.target.value)} style={{ ...inputStyle, marginTop: 6, fontSize: 12.5 }} />
+          </div>
+        ))}
+        {!soloLectura && (
+          <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+            <button onClick={() => setP((x) => ({ ...x, lineas: [...x.lineas, lineaVacia("unico")] }))} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), padding: "6px 12px", fontSize: 12.5 }}>+ Pago único</button>
+            <button onClick={() => setP((x) => ({ ...x, lineas: [...x.lineas, lineaVacia("mensual")] }))} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), padding: "6px 12px", fontSize: 12.5 }}>+ Cuota mensual</button>
+          </div>
+        )}
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 24, marginTop: 14, fontSize: 13.5, flexWrap: "wrap" }}>
+          <div>Al empezar: <strong>{eurP(total("unico"))}</strong></div>
+          <div>Cada mes: <strong style={{ fontSize: 16 }}>{eurP(total("mensual"))}</strong></div>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, color: COLORS.textDim }}>
+            <input type="checkbox" checked={!!p.iva_incluido} disabled={soloLectura} onChange={(e) => cambiar("iva_incluido", e.target.checked)} /> IVA incluido
+          </label>
+        </div>
+      </div>
+
+      <div style={caja}>
+        <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block", marginBottom: 10 }}>Condiciones
+          <textarea value={p.condiciones || ""} disabled={soloLectura} onChange={(e) => cambiar("condiciones", e.target.value)} rows={3} style={{ ...inputStyle, marginTop: 4, resize: "vertical" }} />
+        </label>
+        <div style={{ maxWidth: 200 }}>{campo("Válido durante (días)", "validez_dias", { inputMode: "numeric" })}</div>
+      </div>
+
+      {error && <div style={{ color: COLORS.rust, fontSize: 13, marginBottom: 10 }}>{error}</div>}
+      {aviso && <div style={{ color: COLORS.green, fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{aviso}</div>}
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "6px 0 20px" }}>
+        {!soloLectura && <button onClick={guardar} disabled={guardando} style={btnStyle(COLORS.amber, "#fff")}>{guardando ? "Guardando…" : "Guardar"}</button>}
+        <button onClick={enviarWhatsApp} disabled={guardando || !p.cliente_telefono} title={p.cliente_telefono ? "" : "Pon el teléfono del cliente"}
+          style={{ ...btnStyle("#25D366", "#fff"), display: "flex", alignItems: "center", gap: 6 }}><MessageSquare size={15} /> Enviar por WhatsApp</button>
+        {p.id && <button onClick={copiarEnlace} style={btnStyle("transparent", COLORS.text, COLORS.line)}>Copiar enlace</button>}
+        {p.id && <a href={enlacePropuesta(p)} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}><Eye size={15} /> Ver como el cliente</a>}
+        {p.id && <button onClick={duplicar} style={btnStyle("transparent", COLORS.text, COLORS.line)}>Duplicar</button>}
+        {p.id && !soloLectura && <button onClick={borrar} style={btnStyle("transparent", COLORS.rust, COLORS.line)}>Borrar</button>}
+      </div>
+    </div>
+  );
+}
+
+// Página que ve el cliente (sin login): /propuesta/<token>
+function PropuestaPublica() {
+  const token = window.location.pathname.split("/")[2] || "";
+  const [p, setP] = useState(null);
+  const [error, setError] = useState("");
+  const [modo, setModo] = useState(null); // null · "aceptar" · "rechazar"
+  const [nombre, setNombre] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/propuestas/publico/${encodeURIComponent(token)}`)
+      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "No hemos encontrado este presupuesto"); return d; })
+      .then(setP).catch((e) => setError(e.message));
+  }, [token]);
+
+  async function responder(cuerpo) {
+    setEnviando(true);
+    setError("");
+    try {
+      const r = await fetch(`${API_BASE}/propuestas/publico/${encodeURIComponent(token)}/responder`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "No se ha podido enviar");
+      setP((x) => ({ ...x, ...d }));
+      setModo(null);
+    } catch (e) { setError(e.message); } finally { setEnviando(false); }
+  }
+
+  const morado = "#7C3AED";
+  const fondo = { minHeight: "100vh", background: "linear-gradient(180deg, #F5F3FF 0%, #F8FAFC 40%)", padding: "28px 16px 60px", fontFamily: "Inter, system-ui, sans-serif", color: "#1E1B2E" };
+  if (!p) return <div style={fondo}><div style={{ maxWidth: 720, margin: "60px auto", textAlign: "center", color: "#64748B" }}>{error || "Cargando el presupuesto…"}</div></div>;
+
+  const unicas = p.lineas.filter((l) => l.tipo === "unico");
+  const mensuales = p.lineas.filter((l) => l.tipo === "mensual");
+  const marca = p.emisor?.marca || "Firztweb";
+  const tarjeta = { background: "#fff", borderRadius: 18, border: "1px solid #E9E5F5", boxShadow: "0 18px 40px -28px rgba(30,27,46,.35)", padding: 20, marginBottom: 14 };
+  const filaLinea = (l, i) => (
+    <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: i ? "1px solid #F1EEF8" : "none" }}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontWeight: 600, fontSize: 14.5 }}>{l.cantidad !== 1 ? `${String(l.cantidad).replace(".", ",")} × ` : ""}{l.concepto}</div>
+        {l.detalle && <div style={{ fontSize: 13, color: "#6B6585", marginTop: 2, lineHeight: 1.45 }}>{l.detalle}</div>}
+      </div>
+      <div style={{ fontWeight: 700, whiteSpace: "nowrap", fontSize: 14.5 }}>{l.total === 0 ? <span style={{ color: "#16A34A" }}>Gratis</span> : eurP(l.total)}</div>
+    </div>
+  );
+
+  return (
+    <div style={fondo}>
+      <div style={{ maxWidth: 720, margin: "0 auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
+          <img src="/logo-firztnet.svg" alt="" style={{ width: 44, height: 44 }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          <div>
+            <div style={{ fontWeight: 800, fontSize: 20, letterSpacing: "-.02em" }}>{marca}</div>
+            <div style={{ fontSize: 12.5, color: "#6B6585" }}>Presupuesto {p.numero}</div>
+          </div>
+        </div>
+
+        <div style={{ ...tarjeta, background: "linear-gradient(135deg, #2E1065, #4C1D95 60%, #6D28D9)", color: "#fff", border: 0 }}>
+          <div style={{ fontSize: 12.5, opacity: .8 }}>Para {p.cliente_negocio || p.cliente_nombre}</div>
+          <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.02em", margin: "4px 0 14px", lineHeight: 1.2 }}>{p.titulo}</div>
+          <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
+            {p.totales.mensual > 0 && <div><div style={{ fontSize: 30, fontWeight: 800 }}>{eurP(p.totales.mensual)}<span style={{ fontSize: 14, fontWeight: 600, opacity: .85 }}> al mes</span></div></div>}
+            <div><div style={{ fontSize: p.totales.mensual > 0 ? 15 : 30, fontWeight: 800, marginTop: p.totales.mensual > 0 ? 10 : 0 }}>
+              {p.totales.unico > 0 ? `${eurP(p.totales.unico)} al empezar` : p.totales.mensual > 0 ? "Alta gratis" : eurP(0)}</div></div>
+          </div>
+          <div style={{ fontSize: 12, opacity: .8, marginTop: 8 }}>{p.iva_incluido ? "IVA incluido" : `Más ${p.iva_pct} % de IVA`}</div>
+        </div>
+
+        {p.introduccion && <div style={{ ...tarjeta, fontSize: 14.5, lineHeight: 1.6 }}>{p.introduccion}</div>}
+
+        <div style={tarjeta}>
+          {unicas.length > 0 && <><div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: morado, marginBottom: 4 }}>Al empezar</div>{unicas.map(filaLinea)}</>}
+          {mensuales.length > 0 && <><div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: morado, margin: unicas.length ? "16px 0 4px" : "0 0 4px" }}>Cada mes</div>{mensuales.map(filaLinea)}</>}
+        </div>
+
+        {p.condiciones && <div style={{ ...tarjeta, fontSize: 13, color: "#4B4563", lineHeight: 1.6 }}><strong style={{ color: "#1E1B2E" }}>Condiciones. </strong>{p.condiciones}
+          <div style={{ marginTop: 6, color: "#6B6585" }}>Válido durante {p.validez_dias} días.</div></div>}
+
+        {p.estado === "aceptado" ? (
+          <div style={{ ...tarjeta, background: "#F0FDF4", borderColor: "#BBF7D0", textAlign: "center" }}>
+            <div style={{ fontSize: 34 }}>✅</div>
+            <div style={{ fontWeight: 800, fontSize: 18, color: "#15803D" }}>¡Presupuesto aceptado!</div>
+            <div style={{ fontSize: 13.5, color: "#4B5563", marginTop: 4 }}>Firmado por {p.firma_nombre}. Te escribiremos en breve para empezar. ¡Gracias por tu confianza!</div>
+          </div>
+        ) : p.estado === "rechazado" ? (
+          <div style={{ ...tarjeta, textAlign: "center", color: "#6B6585", fontSize: 14 }}>Has indicado que no te interesa por ahora. Si cambias de idea o quieres ajustar algo, escríbenos.</div>
+        ) : p.caducado ? (
+          <div style={{ ...tarjeta, textAlign: "center", color: "#B45309", fontSize: 14 }}>Este presupuesto ha caducado. Escríbenos y te enviamos uno actualizado.</div>
+        ) : modo === "aceptar" ? (
+          <div style={tarjeta}>
+            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>Aceptar el presupuesto</div>
+            <label style={{ fontSize: 12.5, color: "#6B6585", display: "block", marginBottom: 10 }}>Tu nombre y apellidos
+              <input value={nombre} onChange={(e) => setNombre(e.target.value)} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 4, padding: "11px 12px", borderRadius: 10, border: "1px solid #DDD6FE", fontSize: 15, color: "#1E1B2E", background: "#fff" }} />
+            </label>
+            <div style={{ fontSize: 12.5, color: "#6B6585", marginBottom: 6 }}>Firma con el dedo en el recuadro:</div>
+            <PadFirma guardando={enviando} textoBoton="Acepto el presupuesto"
+              onGuardar={(firma) => (nombre.trim() ? responder({ aceptado: true, nombre: nombre.trim(), firma }) : setError("Escribe tu nombre para aceptarlo"))} />
+            <button onClick={() => setModo(null)} style={{ marginTop: 10, background: "none", border: 0, color: "#6B6585", fontSize: 13, cursor: "pointer" }}>Volver</button>
+          </div>
+        ) : modo === "rechazar" ? (
+          <div style={tarjeta}>
+            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>¿Nos cuentas por qué? (opcional)</div>
+            <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} placeholder="Por ejemplo: ahora no es buen momento" style={{ width: "100%", boxSizing: "border-box", color: "#1E1B2E", background: "#fff", padding: "10px 12px", borderRadius: 10, border: "1px solid #E5E7EB", fontSize: 14 }} />
+            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+              <button onClick={() => responder({ aceptado: false, motivo })} disabled={enviando} style={{ flex: 1, padding: 12, borderRadius: 12, border: 0, background: "#1E1B2E", color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Enviar</button>
+              <button onClick={() => setModo(null)} style={{ padding: "12px 16px", borderRadius: 12, border: "1px solid #E5E7EB", background: "#fff", fontSize: 14, cursor: "pointer" }}>Volver</button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: 8 }}>
+            <button onClick={() => setModo("aceptar")} style={{ padding: 16, borderRadius: 14, border: 0, background: "linear-gradient(90deg, #6D28D9, #8B5CF6)", color: "#fff", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: "0 14px 30px -14px rgba(109,40,217,.8)" }}>✍️ Aceptar el presupuesto</button>
+            <button onClick={() => setModo("rechazar")} style={{ padding: 12, borderRadius: 14, border: "1px solid #E5E7EB", background: "#fff", color: "#4B5563", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Ahora no me interesa</button>
+          </div>
+        )}
+
+        {error && <div style={{ color: "#DC2626", fontSize: 13.5, textAlign: "center", marginTop: 10 }}>{error}</div>}
+
+        <div style={{ textAlign: "center", fontSize: 12.5, color: "#6B6585", marginTop: 22, lineHeight: 1.7 }}>
+          ¿Dudas? {p.emisor?.telefono && <a href={`https://wa.me/${telWhatsApp(p.emisor.telefono)}`} style={{ color: morado, fontWeight: 600 }}>Escríbenos por WhatsApp</a>}
+          {p.emisor?.email && <> · <a href={`mailto:${p.emisor.email}`} style={{ color: morado }}>{p.emisor.email}</a></>}
+          <div style={{ marginTop: 4 }}><button onClick={() => window.print()} style={{ background: "none", border: 0, color: "#6B6585", textDecoration: "underline", cursor: "pointer", fontSize: 12.5 }}>Guardar o imprimir en PDF</button></div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // -------------------- Menú --------------------
@@ -10674,6 +11123,7 @@ const MENU_GRUPOS = [
   { seccion: "Mi empresa", key: "ajustes", icon: Settings, label: "Ajustes", movil: "mas", oculto: true, pestanas: [["ajustes", "Ajustes"]] },
   { seccion: "Firztnet", key: "negocio", icon: TrendingUp, label: "Negocio", movil: "mas",
     pestanas: [["cuadro", "Cuadro de mando"], ["cobros", "Cobros"], ["ventas", "Ventas"]] },
+  { seccion: "Firztnet", key: "presupuestos", icon: FileText, label: "Presupuestos", movil: "mas", pestanas: [["presupuestos", "Presupuestos"]] },
   { seccion: "Firztnet", key: "clientes-sistemas", icon: Layers, label: "Clientes de sistemas", movil: "mas",
     pestanas: [["clientes-sistemas", "Todos"], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
   { seccion: "Firztnet", key: "soporte", icon: LifeBuoy, label: "Soporte", movil: "mas",
@@ -11547,6 +11997,7 @@ function FirztnetPanel({ onCerrarSesion }) {
                 {vista === "rma" && "Garantías con proveedores (RMA)"}
                 {vista === "garantias" && "Garantías activas de clientes"}
                 {vista === "ventas" && "Ventas de tus otros negocios"}
+                {vista === "presupuestos" && "Presupuestos de webs y sistemas"}
                 {vista === "visitas-web" && "Visitas de tus webs"}
                 {vista === "rendimiento" && "Rendimiento de técnicos"}
                 {vista === "rentabilidad" && "Rentabilidad por línea de servicio"}
@@ -11593,6 +12044,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           {vista === "rma" && <RmaView />}
           {vista === "garantias" && <GarantiasActivasView onAbrir={(t) => setSelected(t)} reparaciones={reparaciones} />}
           {vista === "ventas" && <VentasView />}
+          {vista === "presupuestos" && <PresupuestosView />}
           {vista === "visitas-web" && <VisitasWebView />}
           {vista === "rendimiento" && <RendimientoView />}
           {vista === "rentabilidad" && <RentabilidadView />}
