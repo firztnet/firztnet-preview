@@ -6681,6 +6681,144 @@ function FichaCliente({ id, onCerrar }) {
   );
 }
 
+// -------------------- Campus Derecho: solo totales, una vez al día --------------------
+// El Campus no tiene clientes que manden su ficha: sus alumnos están en Supabase. Central pide
+// cada mañana solo NÚMEROS (cuántas cuentas, cuántas entran, de qué tipo) y guarda la foto del día.
+const COLOR_CAMPUS = "#7C3AED";
+
+function cambioCampus(ahora, antes, campo) {
+  if (!antes) return null;
+  const d = (ahora[campo] || 0) - (antes[campo] || 0);
+  return d === 0 ? "igual" : `${d > 0 ? "+" : ""}${d}`;
+}
+
+function CampusTotales() {
+  const [d, setD] = useState(null);
+  const [abierto, setAbierto] = useState(true);
+  const [aviso, setAviso] = useState("");
+  const [pidiendo, setPidiendo] = useState(false);
+
+  useEffect(() => { apiGet("/central/campus").then(setD).catch(() => setD({ error: true })); }, []);
+
+  async function actualizar(e) {
+    e.stopPropagation();
+    setPidiendo(true); setAviso("");
+    try { setD(await apiPost("/central/campus/actualizar", {})); } catch (err) { setAviso(err.message); } finally { setPidiendo(false); }
+  }
+
+  if (!d) return null;
+  const u = d.ultima;
+  const caja = { background: COLORS.surface, borderTop: `1px solid ${COLORS.line}`, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${COLOR_CAMPUS}`, borderRadius: 12, padding: 14, marginBottom: 16 };
+  const chip = { fontSize: 10, fontWeight: 700, color: COLOR_CAMPUS, border: `1px solid ${COLOR_CAMPUS}`, borderRadius: 999, padding: "2px 8px" };
+  const boton = { ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "5px 10px", fontSize: 11.5 };
+
+  const cabecera = (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", cursor: u ? "pointer" : "default" }} onClick={() => u && setAbierto(!abierto)}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 15, fontWeight: 700, color: COLORS.text }}>Campus Derecho</span>
+          <span style={chip}>Campus</span>
+          {u && <span style={{ fontSize: 10.5, fontWeight: 800, color: u.registro_abierto ? "#15803D" : "#B45309", background: u.registro_abierto ? "#DCFCE7" : "#FEF3C7", borderRadius: 999, padding: "2px 8px" }}>{u.registro_abierto ? "Registro abierto" : "Registro cerrado"}</span>}
+        </div>
+        <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 3 }}>
+          campus.firztnet.es · solo totales, sin datos de ningún alumno{u ? ` · datos del ${fechaCorta(u.fecha)}` : ""}
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 14, alignItems: "center", fontSize: 12, color: COLORS.textDim }}>
+        {u && <span title="Cuentas de alumnos"><Users size={13} style={{ verticalAlign: -2 }} /> <strong style={{ color: COLORS.text }}>{u.cuentas}</strong> cuentas</span>}
+        {u && <span title="Entraron en los últimos 7 días">🟢 <strong style={{ color: COLORS.text }}>{u.entraron_7d}</strong> esta semana</span>}
+        {d.configurado && <button onClick={actualizar} disabled={pidiendo} style={boton}><RefreshCw size={12} /> {pidiendo ? "Pidiendo…" : "Actualizar ahora"}</button>}
+        {u && <ChevronDown size={16} style={{ transform: abierto ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />}
+      </div>
+    </div>
+  );
+
+  if (d.error) return <div style={caja}>{cabecera}<div style={{ fontSize: 12.5, color: COLORS.rust, marginTop: 8 }}>No se pudieron cargar los totales del Campus.</div></div>;
+  if (!u) {
+    return (
+      <div style={caja}>
+        {cabecera}
+        <div style={{ fontSize: 12.5, color: aviso ? COLORS.rust : COLORS.textDim, marginTop: 10, lineHeight: 1.5 }}>
+          {aviso || (d.configurado
+            ? "Todavía no hay ninguna foto del día. Se pide sola cada mañana a las 7:00, o pulsa «Actualizar ahora»."
+            : "Falta conectarlo: ejecuta supabase-resumen-central.sql en Supabase y pon la clave que te da en Railway como CAMPUS_CLAVE_CENTRAL.")}
+        </div>
+      </div>
+    );
+  }
+
+  const pct = (n) => (u.cuentas ? Math.round((n / u.cuentas) * 100) : 0);
+  const kpis = [
+    ["Cuentas", u.cuentas, cambioCampus(u, d.hace_7, "cuentas"), `${u.confirmadas} con el correo confirmado`],
+    ["Entraron esta semana", u.entraron_7d, cambioCampus(u, d.hace_7, "entraron_7d"), `${pct(u.entraron_7d)} % de las cuentas`],
+    ["Entraron este mes", u.entraron_30d, null, `${pct(u.entraron_30d)} % · ${u.usaron_7d} guardaron algo esta semana`],
+    ["Altas este mes", u.altas_mes, null, `el mes pasado: ${u.altas_mes_pasado}`],
+    ["Desactivadas", u.desactivadas, null, `${u.activas} activas`],
+  ];
+  const tipos = [["Universidad", u.uni, COLOR_CAMPUS], ["FP", u.fp, COLORS.statusBlue], ["Uso personal", u.personal, COLORS.amber], ["Sin elegir aún", u.sin_perfil, COLORS.slate]];
+  const historia = (d.historia || []).map((h) => ({ dia: new Date(`${h.fecha}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" }), cuentas: h.cuentas, semana: h.entraron_7d }));
+  const sub = { fontSize: 11, fontWeight: 700, color: COLORS.textDim, marginBottom: 6 };
+
+  return (
+    <div style={caja}>
+      {cabecera}
+      {aviso && <div style={{ fontSize: 12, color: COLORS.rust, marginTop: 8 }}>{aviso}</div>}
+      {abierto && (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8, marginBottom: 10 }}>
+            {kpis.map(([k, v, cambio, nota]) => (
+              <div key={k} style={{ background: COLORS.surfaceRaised, borderRadius: 8, padding: "8px 10px" }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: COLORS.textDim, textTransform: "uppercase" }}>{k}</div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: COLORS.text }}>
+                  {v}{cambio && <span style={{ fontSize: 11.5, fontWeight: 700, marginLeft: 6, color: cambio.startsWith("-") ? COLORS.rust : cambio === "igual" ? COLORS.textDim : COLORS.green }}>{cambio === "igual" ? "= 7 días" : `${cambio} en 7 días`}</span>}
+                </div>
+                <div style={{ fontSize: 11, color: COLORS.textDim }}>{nota}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+            <div style={{ background: COLORS.surfaceRaised, borderRadius: 8, padding: 10 }}>
+              <div style={sub}>Para qué lo usan</div>
+              {tipos.map(([k, n, color]) => (
+                <div key={k} style={{ marginBottom: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><span>{k}</span><strong>{n} · {pct(n)} %</strong></div>
+                  <div style={{ height: 6, borderRadius: 4, background: COLORS.line }}><div style={{ width: `${pct(n)}%`, height: "100%", borderRadius: 4, background: color }} /></div>
+                </div>
+              ))}
+            </div>
+            <div style={{ background: COLORS.surfaceRaised, borderRadius: 8, padding: 10 }}>
+              <div style={sub}>Carreras y ciclos con más cuentas</div>
+              {u.carreras.length === 0 && <div style={{ fontSize: 12, color: COLORS.textDim }}>Nadie ha elegido carrera todavía.</div>}
+              {u.carreras.map((c) => (
+                <div key={c.nombre} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, padding: "3px 0", borderBottom: `1px solid ${COLORS.line}` }}>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.nombre}</span><strong>{c.cuentas}</strong>
+                </div>
+              ))}
+            </div>
+            <div style={{ background: COLORS.surfaceRaised, borderRadius: 8, padding: 10, minHeight: 170 }}>
+              <div style={sub}>Evolución (una foto al día)</div>
+              {historia.length < 2 ? (
+                <div style={{ fontSize: 12, color: COLORS.textDim }}>La gráfica aparece cuando haya fotos de dos días o más.</div>
+              ) : (
+                <ResponsiveContainer width="100%" height={140}>
+                  <AreaChart data={historia}>
+                    <defs><linearGradient id="fnCampus" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={COLOR_CAMPUS} stopOpacity={0.3} /><stop offset="100%" stopColor={COLOR_CAMPUS} stopOpacity={0} /></linearGradient></defs>
+                    <XAxis dataKey="dia" tick={{ fontSize: 10 }} minTickGap={24} />
+                    <YAxis tick={{ fontSize: 10 }} width={30} allowDecimals={false} />
+                    <Tooltip formatter={(v, n) => [v, n === "cuentas" ? "Cuentas" : "Entraron en 7 días"]} />
+                    <Area type="monotone" dataKey="cuentas" stroke={COLOR_CAMPUS} strokeWidth={2.5} fill="url(#fnCampus)" />
+                    <Area type="monotone" dataKey="semana" stroke={COLORS.green} strokeWidth={2} fill="none" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ClientesSistemasView() {
   const [lista, setLista] = useState(null);
   const [filtro, setFiltro] = useState("todos");
@@ -6720,6 +6858,7 @@ function ClientesSistemasView() {
         <StatCard label="En prueba" value={cuenta((l) => l.estado === "prueba")} icon={Clock} accent={COLORS.statusBlue} />
         <StatCard label="Ventas de tus clientes este mes" value={euros(ventasMes)} icon={TrendingUp} accent={COLORS.violet} />
       </div>
+      <CampusTotales />
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {filtros.map(([k, label, n]) => (
