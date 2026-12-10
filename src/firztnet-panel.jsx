@@ -3677,7 +3677,7 @@ function CampanitaNotificaciones({ onIrVista, onAbrirTicket }) {
       // Quedan guardadas para siempre en «Ayuda a clientes»; aquí salen mientras estén sin atender.
       const ayudaNuevas = (ayudas || []).filter((p) => p.estado === "nueva")
         .sort((a, b) => Number(b.urgente) - Number(a.urgente) || String(b.fecha).localeCompare(String(a.fecha)));
-      const NOMBRE_SIS = { hosteleria: "Hostelería", peluquerias: "Peluquerías", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje" };
+      const NOMBRE_SIS = { hosteleria: "Hostelería", peluquerias: "Peluquerías", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta" };
       ayudaNuevas.slice(0, 8).forEach((p) => nuevos.push({
         tipo: "ayuda",
         texto: `${p.urgente ? "🚨 URGENTE · " : "🛟 "}${p.negocio} (${NOMBRE_SIS[p.sistema] || p.sistema}) pide ayuda: ${(p.mensaje || "").slice(0, 70)}${(p.mensaje || "").length > 70 ? "…" : ""} · ${p.referencia}`,
@@ -5914,6 +5914,7 @@ const SISTEMAS_AYUDA = {
   logistica: { label: "Logística", color: "#2563EB" },
   reciclaje: { label: "Reciclaje", color: "#EA580C" },
   pos: { label: "Punto de venta", color: "#0F766E" },
+  finanzas: { label: "Finanzas", color: "#0E7A63" },
 };
 const TIPOS_AYUDA = {
   impresora: "🖨️ No imprime", datafono: "💳 Datáfono", aparato: "📱 Aparato o pantalla",

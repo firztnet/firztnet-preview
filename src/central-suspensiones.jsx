@@ -5,9 +5,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import "./central.css";
 
 const NOMBRE_SISTEMA = {
-  hosteleria: "Hostelería", peluquerias: "Peluquerías", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje", pos: "Punto de venta", campus: "Campus",
+  hosteleria: "Hostelería", peluquerias: "Peluquerías", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje", pos: "Punto de venta", finanzas: "Finanzas", campus: "Campus",
 };
-const COLOR_SISTEMA = { hosteleria: "#f97316", peluquerias: "#ec4899", reformas: "#8b5cf6", logistica: "#14b8a6", reciclaje: "#22c55e", pos: "#3b82f6" };
+const COLOR_SISTEMA = { hosteleria: "#f97316", peluquerias: "#ec4899", reformas: "#8b5cf6", logistica: "#14b8a6", reciclaje: "#22c55e", pos: "#3b82f6", finanzas: "#10b981" };
 const MOTIVOS = ["Impago", "Lo pide el cliente", "Uso indebido"];
 const euros = (c) => `${Math.round((c || 0) / 100).toLocaleString("es-ES")} €`;
 
@@ -70,7 +70,7 @@ export default function SuspensionesView({ apiGet, apiPost, onIrVista }) {
 
   return (
     <div className="fz-s">
-      <p className="fz-s-intro">Suspende o reactiva a cualquier cliente de <b>Hostelería</b>, <b>Peluquerías</b>, <b>Reformas</b>, <b>Logística</b>, <b>Reciclaje</b> y las tiendas del <b>Punto de venta</b> desde aquí. Sus datos no se borran nunca: suspendido, ve «Servicio suspendido» al entrar hasta que lo reactives (en Reciclaje, también su web pública; en el Punto de venta, la tienda deja de poder vender en su próxima conexión, pero puede consultar sus datos).
+      <p className="fz-s-intro">Suspende o reactiva a cualquier cliente de <b>Hostelería</b>, <b>Peluquerías</b>, <b>Reformas</b>, <b>Logística</b>, <b>Reciclaje</b>, <b>Finanzas</b> y las tiendas del <b>Punto de venta</b> desde aquí. Sus datos no se borran nunca: suspendido, ve «Servicio suspendido» al entrar hasta que lo reactives (en Reciclaje, también su web pública; en el Punto de venta, la tienda deja de poder vender en su próxima conexión, pero puede consultar sus datos).
         Las tiendas del punto de venta se suspenden en <button type="button" onClick={() => onIrVista("punto-venta")}>Clientes → Tiendas</button>.</p>
       {aviso && <div className={`fz-s-aviso ${aviso.ok ? "ok" : "mal"}`}>{aviso.ok ? "✓ " : ""}{aviso.texto}</div>}
 
