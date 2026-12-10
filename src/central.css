@@ -217,3 +217,11 @@
 .fz-lz-sis small{font-size:11px;opacity:.6;line-height:1.25}
 .fz-lz-todos{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;padding:10px;border-radius:12px;font-size:12.5px;font-weight:600;text-decoration:none;color:inherit;opacity:.75;border-top:1px solid var(--line,rgba(15,23,42,.08))}
 .fz-lz-todos:hover{opacity:1;background:var(--card2,rgba(15,23,42,.05))}
+.fz-lz-pos{display:flex;align-items:center;gap:12px;width:100%;margin-top:6px;padding:10px 12px;border-radius:14px;border:1px solid var(--line,rgba(15,23,42,.08));background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;
+  --c1:#22A06B;--c2:#0B5D3B;transition:background .15s,transform .15s}
+.fz-lz-pos:hover,.fz-lz-pos:focus-visible{background:color-mix(in srgb,var(--c1) 12%,transparent);transform:translateY(-1px);outline:none}
+.fz-lz-pos .fz-lz-ico{width:42px;height:42px;border-radius:13px;margin:0;flex:none}
+.fz-lz-pos > span:nth-child(2){flex:1;min-width:0}
+.fz-lz-pos b{display:block;font-size:13.5px;font-weight:700}
+.fz-lz-pos small{display:block;font-size:11.5px;opacity:.6;margin-top:1px}
+.fz-lz-pos svg:last-child{opacity:.5}

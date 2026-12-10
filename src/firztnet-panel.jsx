@@ -12206,7 +12206,7 @@ function FirztnetPanel({ onCerrarSesion }) {
             </nav>
             <div className="fz-cabecera-der" style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
               <SemaforoSistemas onIrVista={setVista} />
-              <LanzadorSistemas cargarSalud={cargarSaludLanzador} />
+              <LanzadorSistemas cargarSalud={cargarSaludLanzador} onIrVista={(v) => { setVista(v); setMenuAbierto(false); setMostrarMasMovil(false); }} />
               <button
                 type="button"
                 className={`fn-boton-buscar fz-lupa${vista === "buscar" ? " fz-on" : ""}`}

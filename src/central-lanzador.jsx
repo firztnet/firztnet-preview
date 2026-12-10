@@ -1,8 +1,8 @@
 // Firztnet Central · Lanzador de sistemas (10/12/2026): botón ⊞ en la barra de arriba que despliega
-// tus sistemas en mosaico. Un clic abre el sistema en otra pestaña. El punto de color es su estado
+// tus sistemas en mosaico. Un clic abre el sistema en otra pestaña (el Punto de venta, aquí mismo). El punto de color es su estado
 // según el vigilante de Central (verde funciona, ámbar lento, rojo caído).
 import React, { useEffect, useRef, useState } from "react";
-import { LayoutGrid, Coffee, Scissors, Home, Truck, Recycle, GraduationCap, ArrowUpRight } from "lucide-react";
+import { LayoutGrid, Coffee, Scissors, Home, Truck, Recycle, GraduationCap, ArrowUpRight, ShoppingBasket, ChevronRight } from "lucide-react";
 
 export const SISTEMAS_LANZADOR = [
   { nombre: "Hostelería", sub: "Bares y restaurantes", url: "https://hosteleria.firztnet.es/", c1: "#E0A04A", c2: "#A24F22", Icono: Coffee },
@@ -16,7 +16,7 @@ export const SISTEMAS_LANZADOR = [
 const COLOR_ESTADO = { ok: "#10B981", lento: "#F59E0B", caido: "#EF4444" };
 const anfitrion = (u) => { try { return new URL(u).hostname; } catch { return ""; } };
 
-export default function LanzadorSistemas({ cargarSalud }) {
+export default function LanzadorSistemas({ cargarSalud, onIrVista }) {
   const [abierto, setAbierto] = useState(false);
   const [estados, setEstados] = useState({}); // hostname → ok | lento | caido
   const ref = useRef(null);
@@ -63,6 +63,14 @@ export default function LanzadorSistemas({ cargarSalud }) {
               );
             })}
           </div>
+          {onIrVista && (
+            // El Punto de venta se instala en cada tienda: sus tiendas se gestionan aquí mismo, en Central
+            <button type="button" className="fz-lz-pos" role="menuitem" onClick={() => { setAbierto(false); onIrVista("punto-venta"); }}>
+              <span className="fz-lz-ico"><ShoppingBasket size={22} strokeWidth={1.9} /></span>
+              <span><b>Punto de venta</b><small>Tus tiendas con Firztnet POS · se abre aquí</small></span>
+              <ChevronRight size={16} />
+            </button>
+          )}
           <a className="fz-lz-todos" href="https://sistemas.firztnet.es/" target="_blank" rel="noopener noreferrer" onClick={() => setAbierto(false)}>
             Ver todos y tus webs en sistemas.firztnet.es <ArrowUpRight size={14} />
           </a>
