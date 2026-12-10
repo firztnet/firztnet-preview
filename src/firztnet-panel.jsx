@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
 import CentralInicio from "./central-inicio.jsx";
 import SuspensionesView from "./central-suspensiones.jsx";
+import LanzadorSistemas from "./central-lanzador.jsx";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, BarChart, Bar
 } from "recharts";
@@ -3798,6 +3799,9 @@ const ESTILO_AVISO = {
 };
 // Lo que se cuenta como urgente: sistemas caídos, copias atrasadas, cobros y ayudas marcadas urgentes
 const AVISOS_URGENTES = ["caido", "silencio", "copia", "cobro"];
+
+// Para el lanzador de sistemas: el estado de cada uno lo da el mismo vigilante que el semáforo
+const cargarSaludLanzador = () => apiGet("/central/salud");
 
 // -------------------- Semáforo de tus sistemas y webs (lee el vigilante de Central) --------------------
 function SemaforoSistemas({ onIrVista }) {
@@ -12190,6 +12194,7 @@ function FirztnetPanel({ onCerrarSesion }) {
             </nav>
             <div className="fz-cabecera-der" style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
               <SemaforoSistemas onIrVista={setVista} />
+              <LanzadorSistemas cargarSalud={cargarSaludLanzador} />
               <button
                 type="button"
                 className={`fn-boton-buscar fz-lupa${vista === "buscar" ? " fz-on" : ""}`}

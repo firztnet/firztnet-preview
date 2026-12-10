@@ -13,6 +13,7 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OBLIGATORIO = {
   'src/firztnet-panel.jsx': [
     ['inicio-taller', 'Pantalla principal nueva'],
+    ['<LanzadorSistemas', 'Central: botón ⊞ para abrir tus sistemas'],
     ['PALETAS', 'Los cuatro temas del panel'],
     ['function AyudaClientesView', 'Central: ayuda a clientes'],
     ['/central/salud', 'Central: estado de los sistemas'],
@@ -60,6 +61,7 @@ const OBLIGATORIO = {
   'src/central-inicio.jsx': [['export default function CentralInicio', 'Central: pantalla de inicio'], ['/central/cobros', 'Central: inicio con los cobros']],
   'src/central-suspensiones.jsx': [['/central/suspensiones', 'Central: suspensiones']],
   'src/mudanza.jsx': [['CENTRAL_URL', 'Direcciones antiguas: pantalla «Nos hemos mudado»']],
+  'src/central-lanzador.jsx': [['SISTEMAS_LANZADOR', 'Central: lanzador de sistemas']],
   'src/main.jsx': [['esDireccionAntigua', 'Direcciones antiguas: desvío a Central']],
   'src/central.css': [['fz-c-bento', 'Central: estilo de la pantalla de inicio'], ['fz-cbar', 'Central: barra de arriba']],
 };
