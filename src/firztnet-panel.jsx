@@ -11401,7 +11401,19 @@ function FirztnetPanel({ onCerrarSesion }) {
   const [query, setQuery] = useState("");
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
-  const [vista, setVista] = useState("central");
+  // Enlace directo a una pantalla: central.firztnet.es/?ver=punto-venta (lo usa sistemas.firztnet.es).
+  // Solo vale una pantalla que exista en el menú; después se quita de la dirección.
+  const [vista, setVista] = useState(() => {
+    try {
+      const pedida = new URLSearchParams(window.location.search).get("ver");
+      if (pedida && MENU_GRUPOS.some((g) => g.pestanas.some(([k]) => k === pedida))) {
+        const limpia = new URL(window.location.href); limpia.searchParams.delete("ver");
+        window.history.replaceState(null, "", limpia.pathname + limpia.search + limpia.hash);
+        return pedida;
+      }
+    } catch { /* dirección rara: se abre el inicio */ }
+    return "central";
+  });
 
   // Dos métricas de eficiencia, calculadas al vuelo de las reparaciones ya cargadas —
   // no dependen de ninguna ruta nueva del backend.
