@@ -152,3 +152,48 @@
   .fz-cbar .fz-usuario{padding:4px;height:42px}
   .fz-cbar .fn-menu-hamburguesa{border-radius:12px;background:transparent;border-color:transparent}
 }
+
+/* ---------- Suspensiones ---------- */
+.fz-s{color:var(--tx,#0F172A);font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}
+.fz-s-intro{margin:0 0 16px;color:var(--tx2);font-size:14px;line-height:1.55;max-width:900px}
+.fz-s-intro b{color:var(--tx)}
+.fz-s-intro button{border:0;background:none;padding:0;color:var(--ac,#4F46E5);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+.fz-s-aviso{margin:0 0 14px;padding:12px 16px;border-radius:14px;font-weight:700;font-size:13.5px}
+.fz-s-aviso.ok{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
+.fz-s-aviso.mal{background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA}
+.fz-s-resumen{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.fz-s-resumen button{text-align:left;cursor:pointer;border-radius:20px;padding:14px 16px;color:inherit;font-family:inherit;border-top:4px solid var(--c) !important;transition:transform .15s}
+.fz-s-resumen button:hover{transform:translateY(-2px)}
+.fz-s-resumen button.fz-on{outline:2px solid var(--c);outline-offset:2px}
+.fz-s-resumen small{display:block;font-size:12.5px;color:var(--tx2);font-weight:600}
+.fz-s-resumen b{display:block;margin-top:6px;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.fz-s-cuerpo{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+.fz-s-tabla{border-radius:24px;padding:8px}
+.fz-s-fila{display:grid;grid-template-columns:32px minmax(0,1.3fr) auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;border-radius:16px;transition:background .15s}
+.fz-s-fila:hover,.fz-s-fila.fz-on{background:color-mix(in srgb,#fff 60%,transparent)}
+.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-s-fila:hover,.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-s-fila.fz-on{background:var(--card2)}
+.fz-s-quien{min-width:0}.fz-s-quien b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.fz-s-quien small{display:block;color:var(--tx2);font-size:12px;margin-top:2px}
+.fz-s-que{color:var(--tx2);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fz-s-acc{display:flex;justify-content:flex-end}
+.fz-s-nota{color:var(--tx2);font-size:12px}
+.fz-s-btn{border:1px solid var(--line);background:transparent;color:var(--tx);padding:7px 13px;border-radius:11px;font:700 12.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.fz-s-btn:disabled{opacity:.6;cursor:wait}
+.fz-s-btn.mal{color:#DC2626;border-color:#FECACA;background:rgba(254,226,226,.5)}
+.fz-s-btn.mal.fuerte{background:#DC2626;color:#fff;border-color:#DC2626}
+.fz-s-btn.ok{color:#047857;border-color:#A7F3D0;background:rgba(209,250,229,.55)}
+.fz-s-lado{display:grid;gap:16px}
+.fz-s-caja{border-radius:24px;padding:20px}
+.fz-s-caja h3{margin:0 0 10px;font-size:16px;font-weight:800}
+.fz-s-label{font-size:12px;font-weight:700;color:var(--tx2);margin:14px 0 8px}
+.fz-s-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fz-s-chips button{border:1px solid var(--line);background:transparent;color:var(--tx);padding:7px 12px;border-radius:999px;font:650 12.5px inherit;font-family:inherit;cursor:pointer}
+.fz-s-chips button.fz-on{background:#0F172A;color:#fff;border-color:#0F172A}
+.fz-s-input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,#fff 70%,transparent);color:var(--tx);font:500 13.5px inherit;font-family:inherit}
+.fz-s-lista{margin:14px 0 0;padding-left:18px;color:var(--tx2);font-size:12.8px;line-height:1.6}
+.fz-s-botones{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.fz-s-hist{display:flex;gap:10px;padding:8px 0;font-size:13px}
+.fz-s-hist i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+.fz-s-hist small{display:block;color:var(--tx2);font-size:11.5px;margin-top:2px}
+@media (max-width:1100px){.fz-s-cuerpo{grid-template-columns:1fr}.fz-s-resumen{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:768px){.fz-s-resumen{grid-template-columns:repeat(2,1fr)}.fz-s-fila{grid-template-columns:32px 1fr auto}.fz-s-fila .fz-c-chip,.fz-s-que{display:none}}

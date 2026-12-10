@@ -8,6 +8,7 @@ import {
 import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
 import CentralInicio from "./central-inicio.jsx";
+import SuspensionesView from "./central-suspensiones.jsx";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, BarChart, Bar
 } from "recharts";
@@ -11291,6 +11292,7 @@ const MENU_GRUPOS = [
   // Firztnet Central (10/12/2026): todo el negocio arriba; Reparaciones (el taller) es una sección más
   { seccion: "Central", key: "central", icon: LayoutGrid, label: "Inicio", movil: "principal", pestanas: [["central", "Resumen"], ["cuadro", "Cuadro de mando"]] },
   { seccion: "Central", key: "cobros", icon: Banknote, label: "Cobros", movil: "mas", pestanas: [["cobros", "Cobros"], ["ventas", "Ventas"]] },
+  { seccion: "Central", key: "suspensiones", icon: Pause, label: "Suspensiones", movil: "mas", pestanas: [["suspensiones", "Suspensiones"]] },
   { seccion: "Central", key: "clientes-sistemas", icon: Layers, label: "Clientes", movil: "mas",
     pestanas: [["clientes-sistemas", "Todos"], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
   { seccion: "Central", key: "sistemas", icon: Activity, label: "Sistemas", movil: "mas", pestanas: [["estado-sistemas", "Estado de sistemas y webs"]] },
@@ -11316,7 +11318,7 @@ const MENU_GRUPOS = [
 ];
 // Barra de arriba de Central: [grupo del menú, texto, icono]. «Reparaciones» abre el taller.
 const MENU_CENTRAL = [
-  ["central", "Inicio", LayoutGrid], ["cobros", "Cobros", Banknote], ["clientes-sistemas", "Clientes", Layers], ["sistemas", "Sistemas", Activity],
+  ["central", "Inicio", LayoutGrid], ["cobros", "Cobros", Banknote], ["suspensiones", "Suspensiones", Pause], ["clientes-sistemas", "Clientes", Layers], ["sistemas", "Sistemas", Activity],
   ["soporte", "Soporte", LifeBuoy], ["webs", "Webs", Globe], ["presupuestos", "Presupuestos", FileText],
 ];
 const grupoDeVista = (v) => MENU_GRUPOS.find((g) => g.pestanas.some(([k]) => k === v));
@@ -12229,6 +12231,7 @@ function FirztnetPanel({ onCerrarSesion }) {
                 {vista === "informes-mensuales" && "Informes mensuales de visitas"}
                 {vista === "riesgo" && "Clientes que podrías perder"}
                 {vista === "cobros" && "Cobros de cuotas"}
+                {vista === "suspensiones" && "Suspensiones"}
                 {vista === "punto-venta" && "Punto de venta: tus tiendas"}
                 {vista === "estado-sistemas" && "Estado de tus sistemas y webs"}
                 {vista === "ayuda" && "Ayuda a clientes de tus sistemas"}
@@ -12252,6 +12255,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           )}
 
           {vista === "central" && <CentralInicio apiGet={apiGet} nombre={nombreUsuarioDelToken()} reparaciones={reparaciones} onIrVista={setVista} />}
+          {vista === "suspensiones" && <SuspensionesView apiGet={apiGet} apiPost={apiPost} onIrVista={setVista} />}
           {vista === "clientes" && <ClientesView />}
           {vista === "mantenimientos" && <MantenimientosView onCambio={cargarTodo} />}
           {vista === "flota" && <FlotaView onCambio={cargarTodo} />}

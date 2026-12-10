@@ -53,9 +53,12 @@ const OBLIGATORIO = {
     ['["central", ', 'Menú: inicio de Central'],
     ['import CentralInicio', 'Central: pantalla de inicio (diseño Aurora)'],
     ['const MENU_CENTRAL', 'Central: barra de arriba con el menú'],
+    ['["suspensiones", ', 'Menú: suspensiones'],
+    ['import SuspensionesView', 'Central: suspensiones'],
   ],
   'src/inicio-taller.jsx': [['export', 'Pantalla principal nueva']],
   'src/central-inicio.jsx': [['export default function CentralInicio', 'Central: pantalla de inicio'], ['/central/cobros', 'Central: inicio con los cobros']],
+  'src/central-suspensiones.jsx': [['/central/suspensiones', 'Central: suspensiones']],
   'src/central.css': [['fz-c-bento', 'Central: estilo de la pantalla de inicio'], ['fz-cbar', 'Central: barra de arriba']],
 };
 
