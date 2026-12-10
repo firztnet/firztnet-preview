@@ -70,7 +70,7 @@ export default function SuspensionesView({ apiGet, apiPost, onIrVista }) {
 
   return (
     <div className="fz-s">
-      <p className="fz-s-intro">Suspende o reactiva a cualquier cliente de <b>Hostelería</b> y <b>Peluquerías</b> desde aquí. Sus datos no se borran nunca: suspendido, ve «Servicio suspendido» al entrar hasta que lo reactives.
+      <p className="fz-s-intro">Suspende o reactiva a cualquier cliente de <b>Hostelería</b>, <b>Peluquerías</b>, <b>Reformas</b> y <b>Logística</b> desde aquí. Sus datos no se borran nunca: suspendido, ve «Servicio suspendido» al entrar hasta que lo reactives.
         Las tiendas del punto de venta se suspenden en <button type="button" onClick={() => onIrVista("punto-venta")}>Clientes → Tiendas</button>.</p>
       {aviso && <div className={`fz-s-aviso ${aviso.ok ? "ok" : "mal"}`}>{aviso.ok ? "✓ " : ""}{aviso.texto}</div>}
 

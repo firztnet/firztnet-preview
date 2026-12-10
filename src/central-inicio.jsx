@@ -6,14 +6,14 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./central.css";
 
 const NOMBRE_SISTEMA = {
-  hosteleria: "Hostelería", peluquerias: "Peluquerías", pos: "Punto de venta", reparaciones: "Reparaciones",
+  hosteleria: "Hostelería", peluquerias: "Peluquerías", pos: "Punto de venta", reparaciones: "Reparaciones", central: "Central",
   reformas: "Reformas", logistica: "Logística", campus: "Campus", reciclaje: "Reciclaje", webs: "Webs",
 };
 const COLOR_SISTEMA = {
-  hosteleria: ["#f97316", "#ea580c"], peluquerias: ["#ec4899", "#db2777"], pos: ["#3b82f6", "#2563eb"], reparaciones: ["#f59e0b", "#d97706"],
+  hosteleria: ["#f97316", "#ea580c"], peluquerias: ["#ec4899", "#db2777"], pos: ["#3b82f6", "#2563eb"], reparaciones: ["#f59e0b", "#d97706"], central: ["#6366f1", "#7c3aed"],
   reformas: ["#8b5cf6", "#7c3aed"], logistica: ["#14b8a6", "#0d9488"], campus: ["#64748b", "#475569"], reciclaje: ["#22c55e", "#16a34a"],
 };
-const LETRA_SISTEMA = { hosteleria: "H", peluquerias: "P", pos: "PV", reparaciones: "R", reformas: "Rf", logistica: "L", campus: "C", reciclaje: "Rc" };
+const LETRA_SISTEMA = { hosteleria: "H", peluquerias: "P", pos: "PV", reparaciones: "R", central: "F", reformas: "Rf", logistica: "L", campus: "C", reciclaje: "Rc" };
 const ETAPAS = [
   ["recibido", "Recibido", "#8b5cf6", ["recibido", "contratado"]],
   ["diagnostico", "Diagnóstico", "#f59e0b", ["diagnostico"]],
@@ -30,6 +30,7 @@ function sistemaDeVigilado(nombre) {
   const n = (nombre || "").toLowerCase();
   if (n.includes("hostel")) return "hosteleria";
   if (n.includes("pelu")) return "peluquerias";
+  if (n.includes("central")) return "central";
   if (n.includes("repar")) return "reparaciones";
   if (n.includes("reform")) return "reformas";
   if (n.includes("log")) return "logistica";
