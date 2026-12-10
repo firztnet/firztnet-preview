@@ -11318,7 +11318,7 @@ const MENU_GRUPOS = [
 ];
 // Barra de arriba de Central: [grupo del menú, texto, icono]. «Reparaciones» abre el taller.
 const MENU_CENTRAL = [
-  ["central", "Inicio", LayoutGrid], ["cobros", "Cobros", Banknote], ["suspensiones", "Suspensiones", Pause], ["clientes-sistemas", "Clientes", Layers], ["sistemas", "Sistemas", Activity],
+  ["cobros", "Cobros", Banknote], ["suspensiones", "Suspensiones", Pause], ["clientes-sistemas", "Clientes", Layers], ["sistemas", "Sistemas", Activity],
   ["soporte", "Soporte", LifeBuoy], ["webs", "Webs", Globe], ["presupuestos", "Presupuestos", FileText],
 ];
 const grupoDeVista = (v) => MENU_GRUPOS.find((g) => g.pestanas.some(([k]) => k === v));
@@ -12172,7 +12172,7 @@ function FirztnetPanel({ onCerrarSesion }) {
                 title="Ir al inicio de Central"
                 aria-label="Firztnet Central: ir al inicio"
               >
-                <i>F</i>Firztnet <span>Central</span>
+                <i>F</i>Firztnet
               </button>
             </div>
             <nav className="fz-cnav" aria-label="Secciones de Central">
