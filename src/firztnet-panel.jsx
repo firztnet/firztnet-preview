@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
+import CentralInicio from "./central-inicio.jsx";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, BarChart, Bar
 } from "recharts";
@@ -91,6 +92,9 @@ const OSCURO_BASE = {
 };
 const PALETAS = {
   dia: { ...COLORS },
+  // Firztnet Central «Aurora» (10/12/2026): claro, con las tarjetas de cristal sobre las luces de colores
+  central: { bg: "#EEF0FA", surface: "rgba(255,255,255,0.74)", surfaceRaised: "rgba(255,255,255,0.55)", line: "rgba(15,23,42,0.09)", text: "#0F172A", textDim: "#5B6478",
+    amber: "#4F46E5", amberDim: "#EC4899", teal: "#14B8A6", menuBg: "#FFFFFF", menuTexto: "#312E81", menuActivoBg: "#EEF2FF", menuHoverBg: "#F5F3FF", menuBorde: "#E0E7FF", sidebarActiveBg: "#312E81" },
   noche: { ...OSCURO_BASE, bg: "#0B1222", surface: "#111A2E", surfaceRaised: "#18233B", line: "#26324A", text: "#E6EDF7", textDim: "#94A3B8",
     amber: "#3B82F6", amberDim: "#22D3EE", teal: "#22D3EE", menuBg: "#0F1830", menuTexto: "#BFDBFE", menuActivoBg: "#1E2E52", menuHoverBg: "#17233F", menuBorde: "#26324A", sidebarActiveBg: "#1E2E52" },
   aurora: { ...OSCURO_BASE, bg: "#0E0A1F", surface: "#191334", surfaceRaised: "#211A42", line: "#342A5C", text: "#F1EDFF", textDim: "#A99FCB",
@@ -10303,7 +10307,7 @@ function LoginScreen({ onEntrar }) {
           <div style={{ marginTop: 14, fontFamily: "Sora, Inter, sans-serif", fontWeight: 800, fontSize: 30, letterSpacing: "-0.02em", color: "#1C160B" }}>
             Firzt<span style={{ color: "#B8802A" }}>net</span>
           </div>
-          <div style={{ fontSize: 14, color: COLORS.textDim, marginTop: 6 }}>Gestión de reparaciones</div>
+          <div style={{ fontSize: 14, color: COLORS.textDim, marginTop: 6 }}>Central · tu negocio y tu taller</div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -11284,39 +11288,44 @@ function PropuestaPublica() {
 // 13 opciones en 3 apartados (antes eran 26). Las pantallas parecidas van juntas como pestañas de una
 // misma opción; cada pantalla conserva su nombre interno (vista), así los avisos siguen llevando a su sitio.
 const MENU_GRUPOS = [
-  { seccion: "Taller", key: "reparaciones", icon: LayoutGrid, label: "Reparaciones", movil: "principal",
-    pestanas: [["reparaciones", "Órdenes"], ["solicitudes", "Solicitudes web"], ["garantias", "En garantía"]] },
-  { seccion: "Taller", key: "clientes", icon: Users, label: "Clientes del taller", corto: "Clientes", movil: "principal", pestanas: [["clientes", "Clientes"]] },
-  { seccion: "Taller", key: "mantenimientos", icon: CalendarCheck, label: "Mantenimientos", movil: "mas",
-    pestanas: [["mantenimientos", "Contratos"], ["recordatorios", "Recordatorios"]] },
-  { seccion: "Taller", key: "inventario", icon: Package, label: "Inventario", movil: "mas",
-    pestanas: [["inventario", "Piezas"], ["rma", "Devoluciones a proveedor"]] },
-  { seccion: "Taller", key: "informes", icon: FileBarChart, label: "Informes", movil: "mas",
-    pestanas: [["reportes", "Resumen y exportar"], ["rendimiento", "Técnicos"], ["rentabilidad", "Rentabilidad"]] },
-  { seccion: "Taller", key: "recursos", icon: MessageSquare, label: "Recursos", movil: "mas",
-    pestanas: [["plantillas", "Mensajes"], ["conocimiento", "Base de conocimiento"]] },
-  { seccion: "Mi empresa", key: "caja", icon: Banknote, label: "Caja", movil: "principal", pestanas: [["caja", "Caja"]] },
-  { seccion: "Mi empresa", key: "flota", icon: Car, label: "Flota", movil: "mas", pestanas: [["flota", "Flota"]] },
-  // Ajustes no sale en el menú: se abre desde el menú del usuario (arriba a la derecha), junto a los temas
-  { seccion: "Mi empresa", key: "ajustes", icon: Settings, label: "Ajustes", movil: "mas", oculto: true, pestanas: [["ajustes", "Ajustes"]] },
-  { seccion: "Firztnet", key: "negocio", icon: TrendingUp, label: "Negocio", movil: "mas",
-    pestanas: [["cuadro", "Cuadro de mando"], ["cobros", "Cobros"], ["ventas", "Ventas"]] },
-  { seccion: "Firztnet", key: "presupuestos", icon: FileText, label: "Presupuestos", movil: "mas", pestanas: [["presupuestos", "Presupuestos"]] },
-  { seccion: "Firztnet", key: "clientes-sistemas", icon: Layers, label: "Clientes de sistemas", movil: "mas",
+  // Firztnet Central (10/12/2026): todo el negocio arriba; Reparaciones (el taller) es una sección más
+  { seccion: "Central", key: "central", icon: LayoutGrid, label: "Inicio", movil: "principal", pestanas: [["central", "Resumen"], ["cuadro", "Cuadro de mando"]] },
+  { seccion: "Central", key: "cobros", icon: Banknote, label: "Cobros", movil: "mas", pestanas: [["cobros", "Cobros"], ["ventas", "Ventas"]] },
+  { seccion: "Central", key: "clientes-sistemas", icon: Layers, label: "Clientes", movil: "mas",
     pestanas: [["clientes-sistemas", "Todos"], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
-  { seccion: "Firztnet", key: "soporte", icon: LifeBuoy, label: "Soporte", movil: "mas",
-    pestanas: [["ayuda", "Peticiones de ayuda"], ["estado-sistemas", "Estado de sistemas y webs"]] },
-  { seccion: "Firztnet", key: "webs", icon: Globe, label: "Webs", movil: "mas",
+  { seccion: "Central", key: "sistemas", icon: Activity, label: "Sistemas", movil: "mas", pestanas: [["estado-sistemas", "Estado de sistemas y webs"]] },
+  { seccion: "Central", key: "soporte", icon: LifeBuoy, label: "Soporte", movil: "mas", pestanas: [["ayuda", "Peticiones de ayuda"]] },
+  { seccion: "Central", key: "webs", icon: Globe, label: "Webs", movil: "mas",
     pestanas: [["visitas-web", "Tus visitas"], ["informes-mensuales", "Informes mensuales"]] },
+  { seccion: "Central", key: "presupuestos", icon: FileText, label: "Presupuestos", movil: "mas", pestanas: [["presupuestos", "Presupuestos"]] },
+  { seccion: "Reparaciones", key: "reparaciones", icon: Wrench, label: "Órdenes", corto: "Taller", movil: "principal",
+    pestanas: [["reparaciones", "Órdenes"], ["solicitudes", "Solicitudes web"], ["garantias", "En garantía"]] },
+  { seccion: "Reparaciones", key: "clientes", icon: Users, label: "Clientes del taller", corto: "Clientes", movil: "principal", pestanas: [["clientes", "Clientes"]] },
+  { seccion: "Reparaciones", key: "mantenimientos", icon: CalendarCheck, label: "Mantenimientos", movil: "mas",
+    pestanas: [["mantenimientos", "Contratos"], ["recordatorios", "Recordatorios"]] },
+  { seccion: "Reparaciones", key: "inventario", icon: Package, label: "Inventario", movil: "mas",
+    pestanas: [["inventario", "Piezas"], ["rma", "Devoluciones a proveedor"]] },
+  { seccion: "Reparaciones", key: "informes", icon: FileBarChart, label: "Informes", movil: "mas",
+    pestanas: [["reportes", "Resumen y exportar"], ["rendimiento", "Técnicos"], ["rentabilidad", "Rentabilidad"]] },
+  { seccion: "Reparaciones", key: "recursos", icon: MessageSquare, label: "Recursos", movil: "mas",
+    pestanas: [["plantillas", "Mensajes"], ["conocimiento", "Base de conocimiento"]] },
+  { seccion: "Reparaciones", key: "caja", icon: Banknote, label: "Caja", movil: "principal", pestanas: [["caja", "Caja"]] },
+  { seccion: "Reparaciones", key: "flota", icon: Car, label: "Flota", movil: "mas", pestanas: [["flota", "Flota"]] },
+  // Ajustes no sale en el menú: se abre desde el menú del usuario (arriba a la derecha), junto a los temas
+  { seccion: "Reparaciones", key: "ajustes", icon: Settings, label: "Ajustes", movil: "mas", oculto: true, pestanas: [["ajustes", "Ajustes"]] },
+];
+// Barra de arriba de Central: [grupo del menú, texto, icono]. «Reparaciones» abre el taller.
+const MENU_CENTRAL = [
+  ["central", "Inicio", LayoutGrid], ["cobros", "Cobros", Banknote], ["clientes-sistemas", "Clientes", Layers], ["sistemas", "Sistemas", Activity],
+  ["soporte", "Soporte", LifeBuoy], ["webs", "Webs", Globe], ["presupuestos", "Presupuestos", FileText],
 ];
 const grupoDeVista = (v) => MENU_GRUPOS.find((g) => g.pestanas.some(([k]) => k === v));
 const SECCIONES_MENU = [...new Set(MENU_GRUPOS.map((g) => g.seccion))];
 
 // Cada sección del menú con su color e icono, para que se distingan de las opciones
 const ESTILO_SECCION = {
-  "Taller": { color: "#3B82F6", icono: Wrench },
-  "Mi empresa": { color: "#10B981", icono: Store },
-  "Firztnet": { color: "#F59E0B", icono: ShieldCheck },
+  "Central": { color: "#6366F1", icono: ShieldCheck },
+  "Reparaciones": { color: "#F59E0B", icono: Wrench },
 };
 function TituloSeccionMenu({ seccion, primera, className, compacto }) {
   const { color, icono: Icono } = ESTILO_SECCION[seccion] || { color: COLORS.textDim, icono: null };
@@ -11334,6 +11343,25 @@ function TituloSeccionMenu({ seccion, primera, className, compacto }) {
       {Icono && <Icono size={14} strokeWidth={2.4} />}
       <span>{seccion}</span>
       <span aria-hidden="true" style={{ flex: 1, height: 1, background: `${color}55`, marginLeft: 4 }} />
+    </div>
+  );
+}
+
+// Dentro de Reparaciones: los apartados del taller (en la barra de arriba solo sale «Reparaciones»)
+function SubmenuTaller({ vista, onIr }) {
+  const g = grupoDeVista(vista);
+  if (!(g && g.seccion === "Reparaciones") && vista !== "buscar") return null;
+  return (
+    <div className="fz-taller-nav" role="navigation" aria-label="Apartados de Reparaciones">
+      <span className="fz-taller-nav-t"><Wrench size={14} /> Reparaciones</span>
+      {MENU_GRUPOS.filter((x) => x.seccion === "Reparaciones" && !x.oculto).map((x) => {
+        const Icono = x.icon;
+        return (
+          <button key={x.key} type="button" className={g?.key === x.key ? "fz-on" : ""} onClick={() => onIr(x.pestanas[0][0])}>
+            <Icono size={14} />{x.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -11367,7 +11395,7 @@ function FirztnetPanel({ onCerrarSesion }) {
   const [query, setQuery] = useState("");
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
-  const [vista, setVista] = useState("reparaciones");
+  const [vista, setVista] = useState("central");
 
   // Dos métricas de eficiencia, calculadas al vuelo de las reparaciones ya cargadas —
   // no dependen de ninguna ruta nueva del backend.
@@ -11487,7 +11515,7 @@ function FirztnetPanel({ onCerrarSesion }) {
   const [temaInicio, setTemaInicio] = useState(temaGuardado);
   aplicarPaleta(temaInicio);
   useEffect(() => () => aplicarPaleta("dia"), []); // al salir (p. ej. cerrar sesión), vuelve el claro
-  const cambiarTemaInicio = (t) => { setTemaInicio(t); try { localStorage.setItem("fz-tema-inicio", t); } catch { /* sin almacenamiento */ } };
+  const cambiarTemaInicio = (t) => { setTemaInicio(t); try { localStorage.setItem("fz-tema-central", t); } catch { /* sin almacenamiento */ } };
   useEffect(() => {
     if (vista !== "reparaciones") return;
     apiGet("/repuestos").then((lista) => setStockBajoTarjeta(lista.filter((r) => r.stock_bajo).length)).catch(() => {});
@@ -12116,8 +12144,8 @@ function FirztnetPanel({ onCerrarSesion }) {
         )}
 
         <main className="fn-main" style={{ flex: 1, minWidth: 0, padding: "26px 32px", maxWidth: 1180 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 16 }}>
-            <div className="fn-menu-izquierda" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div className="fz-cbar">
+            <div className="fn-menu-izquierda" style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <button
                 type="button"
                 className="fn-menu-hamburguesa"
@@ -12132,19 +12160,32 @@ function FirztnetPanel({ onCerrarSesion }) {
               {/* Además, al pulsarlo te lleva a la pantalla principal (Reparaciones), estés donde estés. */}
               <button
                 type="button"
-                className="fn-marca"
+                className="fz-cmarca"
                 onClick={() => {
-                  setVista("reparaciones");
+                  setVista("central");
                   setMenuAbierto(false);
                   setMostrarMasMovil(false);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                title="Ir a la pantalla principal"
-                aria-label="Firztnet: ir a la pantalla principal"
+                title="Ir al inicio de Central"
+                aria-label="Firztnet Central: ir al inicio"
               >
-                <span className="fn-marca-firzt">FIRZT</span><span className="fn-marca-net">NET</span>
+                <i>F</i>Firztnet <span>Central</span>
               </button>
             </div>
+            <nav className="fz-cnav" aria-label="Secciones de Central">
+              {MENU_CENTRAL.map(([grupo, texto, Icono]) => {
+                const g = MENU_GRUPOS.find((x) => x.key === grupo);
+                return (
+                  <button key={grupo} type="button" className={grupoDeVista(vista)?.key === grupo ? "fz-on" : ""} onClick={() => { setVista(g.pestanas[0][0]); setMenuAbierto(false); }}>
+                    <Icono size={15} />{texto}
+                  </button>
+                );
+              })}
+              <button type="button" className={`fz-rep${grupoDeVista(vista)?.seccion === "Reparaciones" || vista === "buscar" ? " fz-on" : ""}`} onClick={() => { setVista("reparaciones"); setMenuAbierto(false); }} title="Tu taller: órdenes, clientes, mantenimientos, inventario, caja y flota">
+                <Wrench size={15} />Reparaciones
+              </button>
+            </nav>
             <div className="fz-cabecera-der" style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
               <SemaforoSistemas onIrVista={setVista} />
               <button
@@ -12161,7 +12202,7 @@ function FirztnetPanel({ onCerrarSesion }) {
             </div>
           </div>
           <div>
-          {vista !== "reparaciones" && (
+          {vista !== "reparaciones" && vista !== "central" && (
           <div className="fn-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
             <div>
               <h1 style={{ fontFamily: "Oswald", fontSize: 24, margin: 0, letterSpacing: 0.3 }}>
@@ -12201,6 +12242,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           </div>
           )}
 
+          <SubmenuTaller vista={vista} onIr={setVista} />
           <PestanasGrupo vista={vista} onIr={setVista} />
 
           {errorCarga && (
@@ -12209,6 +12251,7 @@ function FirztnetPanel({ onCerrarSesion }) {
             </div>
           )}
 
+          {vista === "central" && <CentralInicio apiGet={apiGet} nombre={nombreUsuarioDelToken()} reparaciones={reparaciones} onIrVista={setVista} />}
           {vista === "clientes" && <ClientesView />}
           {vista === "mantenimientos" && <MantenimientosView onCambio={cargarTodo} />}
           {vista === "flota" && <FlotaView onCambio={cargarTodo} />}

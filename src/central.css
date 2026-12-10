@@ -1,0 +1,154 @@
+/* Firztnet Central · diseño «Aurora» (10/12/2026): luces de colores, cristal esmerilado y piezas «bento».
+   Tema «central» del panel + barra de arriba con el menú + pantalla de inicio. */
+
+/* ---------- Tema «central»: fondo de luces suaves, sin cuadrícula ---------- */
+.fz-raiz[data-tema="central"]{--bg:#EEF0FA;--b1:#FFB4A2;--b2:#A5B4FC;--b3:#99F6E4;--card:rgba(255,255,255,.62);--card2:rgba(15,23,42,.04);--line:rgba(15,23,42,.08);--tx:#0F172A;--tx2:#5B6478;--ac:#4F46E5;--ac2:#EC4899;--onac:#fff;--ok:#059669;--warn:#B45309;--bad:#DC2626;--info:#2563EB;--vio:#7C3AED;--glow:.8}
+.fz-raiz[data-tema="central"] .fz-fondo::after{display:none}
+.fz-raiz[data-tema="central"] .fz-fondo i:nth-child(1){width:680px;height:680px;top:-200px;left:-140px}
+.fz-raiz[data-tema="central"] .fz-fondo i:nth-child(2){width:720px;height:720px;top:-220px;right:-180px;opacity:.75}
+.fz-raiz[data-tema="central"] .fz-fondo i:nth-child(3){width:640px;height:640px;bottom:-320px;left:30%;opacity:.7}
+.fz-raiz[data-tema="central"] .fn-main{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}
+
+/* ---------- Barra de arriba de cristal con el menú de Central (solo escritorio) ---------- */
+.fz-cbar{position:sticky;top:12px;z-index:50;display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:8px 8px 8px 12px;border-radius:22px;
+  background:color-mix(in srgb,var(--card,rgba(255,255,255,.6)) 92%,transparent);border:1px solid color-mix(in srgb,#fff 55%,transparent);
+  -webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 14px 40px -22px rgba(30,41,90,.45)}
+.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-cbar{border-color:var(--line)}
+.fz-cmarca{display:flex;align-items:center;gap:10px;border:0;background:none;padding:2px 6px 2px 2px;cursor:pointer;font:800 15px "Plus Jakarta Sans",Inter,sans-serif;color:var(--tx,#0F172A);white-space:nowrap}
+.fz-cmarca i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:800;
+  background:linear-gradient(135deg,#6366F1,#EC4899 55%,#F59E0B);box-shadow:0 6px 16px -4px rgba(99,102,241,.6);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.fz-cmarca:hover i{transform:rotate(-8deg) scale(1.06)}
+.fz-cmarca span{color:var(--tx2,#5B6478);font-weight:600}
+.fz-cnav{display:flex;gap:2px;margin:0 auto;padding:4px;border-radius:16px;background:var(--card2,rgba(15,23,42,.05));min-width:0;overflow-x:auto;scrollbar-width:none}
+.fz-cnav::-webkit-scrollbar{display:none}
+.fz-cnav button{display:flex;align-items:center;gap:7px;border:0;background:none;cursor:pointer;padding:8px 12px;border-radius:12px;white-space:nowrap;
+  font:650 13px "Plus Jakarta Sans",Inter,sans-serif;color:var(--tx2,#475069);transition:background .15s,color .15s,box-shadow .15s}
+.fz-cnav button:hover{color:var(--tx,#0F172A)}
+.fz-cnav button.fz-on{background:var(--fz-on-bg,#fff);color:var(--tx,#0F172A);box-shadow:0 4px 14px -6px rgba(30,41,90,.35)}
+.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-cnav button.fz-on{--fz-on-bg:rgba(255,255,255,.12)}
+.fz-cnav button.fz-rep{margin-left:6px;position:relative}
+.fz-cnav button.fz-rep::before{content:"";position:absolute;left:-5px;top:9px;bottom:9px;width:1px;background:var(--line,rgba(15,23,42,.12))}
+.fz-cnav em{font-style:normal;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#EF4444;color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center}
+.fz-cbar .fz-cabecera-der{gap:8px !important}
+@media (max-width:1280px){.fz-cnav button svg{display:none}.fz-cnav button{padding:8px 10px}}
+@media (max-width:1100px){.fz-cmarca span{display:none}}
+@media (max-width:768px){.fz-cnav{display:none}.fz-cbar{position:static;margin-bottom:14px;padding:8px}}
+
+/* ---------- Pantalla de inicio de Central ---------- */
+.fz-c-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(120px,auto);gap:16px;color:var(--tx,#0F172A);font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}
+.fz-c-a3{grid-column:span 3}.fz-c-a4{grid-column:span 4}.fz-c-a5{grid-column:span 5}.fz-c-a6{grid-column:span 6}.fz-c-h2{grid-row:span 2}
+@media (max-width:1200px){.fz-c-a3,.fz-c-a4,.fz-c-a5{grid-column:span 6}.fz-c-a6{grid-column:span 12}}
+@media (max-width:768px){.fz-c-bento{grid-template-columns:1fr}.fz-c-a3,.fz-c-a4,.fz-c-a5,.fz-c-a6{grid-column:auto}.fz-c-h2{grid-row:auto}}
+.fz-c-pieza{border-radius:26px;padding:20px;min-width:0;animation:fzCEntra .55s cubic-bezier(.2,.8,.2,1) both}
+.fz-c-pieza:nth-child(2){animation-delay:.05s}.fz-c-pieza:nth-child(3){animation-delay:.1s}.fz-c-pieza:nth-child(4){animation-delay:.15s}
+.fz-c-pieza:nth-child(5){animation-delay:.2s}.fz-c-pieza:nth-child(6){animation-delay:.25s}.fz-c-pieza:nth-child(n+7){animation-delay:.3s}
+@keyframes fzCEntra{from{opacity:0;transform:translateY(10px)}}
+.fz-c-vidrio{background:var(--card,rgba(255,255,255,.62));border:1px solid color-mix(in srgb,#fff 60%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 20px 50px -26px rgba(30,41,90,.4)}
+.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-c-vidrio{border-color:var(--line);box-shadow:0 20px 50px -26px rgba(0,0,0,.6)}
+.fz-c-pieza h3{margin:0 0 6px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--tx2,#334155)}
+.fz-c-pieza h3 > button{margin-left:auto;border:0;background:none;cursor:pointer;font:650 12.5px inherit;font-family:inherit;color:var(--ac,#4F46E5);padding:4px 6px;border-radius:8px}
+.fz-c-pieza h3 > button:hover{background:var(--card2)}
+.fz-c-sub{font-weight:800;color:var(--tx,#0F172A)}
+.fz-c-vacio{padding:14px 2px;color:var(--tx2);font-size:13px}
+.fz-c-rojo{color:#EF4444 !important}.fz-c-ambar{color:#D97706 !important}
+
+/* Bienvenida */
+.fz-c-hola{position:relative;overflow:hidden;color:#fff;background:linear-gradient(135deg,#1E1B4B,#312E81 45%,#6D28D9);box-shadow:0 26px 60px -28px rgba(76,29,149,.75)}
+.fz-c-hola::after{content:"";position:absolute;right:-90px;top:-90px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(236,72,153,.55),transparent 65%);pointer-events:none}
+.fz-c-hola > *{position:relative;z-index:1}
+.fz-c-hola h1{margin:4px 0 0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:#fff}
+.fz-c-hola p{margin:8px 0 18px;color:#C7D2FE;font-size:14.5px}
+.fz-c-grande{font-size:64px;font-weight:800;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.fz-c-grande small{font-size:20px;letter-spacing:0;color:#C7D2FE;font-weight:600}
+.fz-c-cambio{margin-top:10px;font-size:12.5px;color:#C7D2FE}
+.fz-c-curva{margin-top:14px}
+.fz-c-fila{display:flex;gap:28px;margin-top:18px}
+.fz-c-fila div{font-size:12.5px;color:#C7D2FE}
+.fz-c-fila b{display:block;margin-top:4px;font-size:21px;color:#fff;font-variant-numeric:tabular-nums}
+.fz-c-hola .fz-c-rojo{color:#FDA4AF !important}
+
+/* Listas */
+.fz-c-lista{display:grid;gap:8px;margin-top:10px}
+.fz-c-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;padding:11px 12px;border-radius:16px;
+  background:color-mix(in srgb,#fff 55%,transparent);color:inherit;font:inherit;transition:transform .15s,background .15s}
+.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-c-item{background:var(--card2)}
+.fz-c-item:hover{transform:translateY(-1px);background:color-mix(in srgb,#fff 80%,transparent)}
+.fz-c-item-tx{flex:1;min-width:0}
+.fz-c-item-tx b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fz-c-item-tx small{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+.fz-c-item-imp{font-weight:800;font-variant-numeric:tabular-nums}
+.fz-c-marca{width:32px;height:32px;border-radius:11px;flex:none;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
+.fz-c-mas{margin-top:8px;font-size:12px;color:var(--tx2);text-align:center}
+.fz-c-botones{display:flex;gap:8px;margin-top:14px}
+.fz-c-btn{flex:1;justify-content:center;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--tx);font:700 13px inherit;font-family:inherit;cursor:pointer}
+.fz-c-btn.pri{background:#0F172A;color:#fff;border-color:#0F172A}
+.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-c-btn.pri{background:var(--ac);border-color:var(--ac);color:var(--onac)}
+.fz-c-chip{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);white-space:nowrap}
+
+/* Anillo de clientes */
+.fz-c-centro{display:grid;place-items:center;margin:12px 0 8px}
+.fz-c-anillo{position:relative;flex:none}
+.fz-c-anillo-centro{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.fz-c-anillo-num{font-size:38px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.fz-c-anillo-tx{font-size:12px;color:var(--tx2)}
+.fz-c-leyenda{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13px}
+.fz-c-leyenda i{width:10px;height:10px;border-radius:4px;flex:none}
+.fz-c-leyenda b{margin-left:auto;font-variant-numeric:tabular-nums}
+
+/* Sistemas como iconos de aplicaciones */
+.fz-c-apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:14px}
+.fz-c-app{border:0;background:none;cursor:pointer;text-align:center;color:inherit;font:600 12px inherit;font-family:inherit;padding:4px;border-radius:14px}
+.fz-c-app:hover .fz-c-app-ic{transform:translateY(-3px) scale(1.04)}
+.fz-c-app-ic{width:56px;height:56px;margin:0 auto 8px;border-radius:17px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;position:relative;
+  box-shadow:0 10px 20px -10px var(--s),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.fz-c-app-ic::after{content:"";position:absolute;right:-3px;top:-3px;width:13px;height:13px;border-radius:50%;background:#10B981;border:3px solid #F4F5FB}
+.fz-c-app-ic.fz-c-lento::after{background:#F59E0B}
+.fz-c-app-ic.fz-c-caido::after{background:#EF4444;animation:fzCLate 1.6s infinite}
+@keyframes fzCLate{70%{box-shadow:0 0 0 7px rgba(239,68,68,0)}0%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}}
+.fz-c-app-n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fz-c-app small{display:block;color:var(--tx2);font-weight:500;font-size:11px;margin-top:2px}
+
+/* Taller */
+.fz-c-tubo{display:flex;gap:8px;margin-top:16px}
+.fz-c-tubo button{flex:var(--n);min-width:0;height:66px;border:0;cursor:pointer;border-radius:14px;background:var(--c);color:#fff;padding:9px 11px;text-align:left;
+  font:650 11.5px inherit;font-family:inherit;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transition:transform .15s,filter .15s}
+.fz-c-tubo button:hover{transform:translateY(-2px);filter:brightness(1.07)}
+.fz-c-tubo b{font-size:21px}
+
+/* Ayuda */
+.fz-c-punto{background:#EF4444;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+.fz-c-msg{display:block;width:100%;text-align:left;border:0;cursor:pointer;margin-top:12px;padding:14px 16px;border-radius:18px 18px 18px 6px;background:#fff;color:#0F172A;
+  font:500 13.5px/1.45 inherit;font-family:inherit;box-shadow:0 6px 18px -10px rgba(30,41,90,.3)}
+.fz-c-msg small{display:block;color:#5B6478;font-size:11.5px;margin-top:6px}
+
+/* Cifras */
+.fz-c-cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.fz-c-cifras button{border:0;cursor:pointer;text-align:left;padding:12px;border-radius:16px;background:color-mix(in srgb,#fff 50%,transparent);color:inherit;font-family:inherit;transition:transform .15s}
+.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-c-cifras button{background:var(--card2)}
+.fz-c-cifras button:hover{transform:translateY(-2px)}
+.fz-c-cifras small{display:block;font-size:11.5px;color:var(--tx2);font-weight:600;line-height:1.3;min-height:30px}
+.fz-c-cifras b{display:block;margin-top:6px;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+@media (max-width:768px){.fz-c-cifras{grid-template-columns:repeat(2,1fr)}.fz-c-grande{font-size:48px}}
+@media (prefers-reduced-motion:reduce){.fz-c-pieza,.fz-c-app-ic::after{animation:none !important}}
+
+/* ---------- Apartados del taller (dentro de Reparaciones) ---------- */
+.fz-taller-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-6px 0 16px;padding:6px;border-radius:16px;background:var(--card,rgba(255,255,255,.6));border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.fz-taller-nav-t{display:flex;align-items:center;gap:6px;padding:6px 10px;margin-right:4px;border-radius:11px;background:linear-gradient(135deg,#F59E0B,#EA580C);color:#fff;font:800 12px "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:.02em}
+.fz-taller-nav button{display:flex;align-items:center;gap:6px;border:0;background:none;cursor:pointer;padding:7px 11px;border-radius:11px;font:650 12.5px "Plus Jakarta Sans",Inter,sans-serif;color:var(--tx2,#5B6478)}
+.fz-taller-nav button:hover{color:var(--tx,#0F172A);background:var(--card2)}
+.fz-taller-nav button.fz-on{background:#fff;color:#B45309;box-shadow:0 4px 12px -6px rgba(180,83,9,.45)}
+.fz-raiz:not([data-tema="central"]):not([data-tema="dia"]) .fz-taller-nav button.fz-on{background:rgba(245,158,11,.16);color:#FBBF24}
+@media (max-width:768px){.fz-taller-nav{display:none}}
+
+/* Barra de arriba compacta: a la derecha solo iconos (semáforo, lupa, avisos con su número y usuario) */
+@media (min-width:769px){
+  .fz-raiz .fn-main{max-width:1440px !important}
+  .fz-cbar .fz-avisos-txt,.fz-cbar .fz-avisos-chips,.fz-cbar .fz-semaforo-txt,.fz-cbar .fz-usuario-txt,.fz-cbar .fz-usuario-chev{display:none !important}
+  .fz-cbar .fz-semaforo{width:40px;padding:0;justify-content:center}
+  .fz-cbar .fz-avisos{padding:4px;height:42px}
+  .fz-cbar .fz-avisos-num{display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-right:4px;border-radius:999px;background:#EF4444;color:#fff;font-size:11px;font-weight:800}
+  .fz-cbar .fz-usuario{padding:4px;height:42px}
+  .fz-cbar .fn-menu-hamburguesa{border-radius:12px;background:transparent;border-color:transparent}
+}

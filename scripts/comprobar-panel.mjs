@@ -50,8 +50,13 @@ const OBLIGATORIO = {
     ['["estado-sistemas", ', 'Menú: pestaña «estado-sistemas»'],
     ['["visitas-web", ', 'Menú: pestaña «visitas-web»'],
     ['["informes-mensuales", ', 'Menú: pestaña «informes-mensuales»'],
+    ['["central", ', 'Menú: inicio de Central'],
+    ['import CentralInicio', 'Central: pantalla de inicio (diseño Aurora)'],
+    ['const MENU_CENTRAL', 'Central: barra de arriba con el menú'],
   ],
   'src/inicio-taller.jsx': [['export', 'Pantalla principal nueva']],
+  'src/central-inicio.jsx': [['export default function CentralInicio', 'Central: pantalla de inicio'], ['/central/cobros', 'Central: inicio con los cobros']],
+  'src/central.css': [['fz-c-bento', 'Central: estilo de la pantalla de inicio'], ['fz-cbar', 'Central: barra de arriba']],
 };
 
 const faltas = [];

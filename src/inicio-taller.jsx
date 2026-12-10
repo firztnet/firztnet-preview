@@ -5,6 +5,7 @@ import { Plus, Flame, Users, CalendarCheck, Package, Clock, LayoutGrid } from "l
 import "./inicio-taller.css";
 
 export const TEMAS_INICIO = [
+  { key: "central", nombre: "Central (Aurora)", muestra: "linear-gradient(135deg,#FFB4A2,#A5B4FC 50%,#99F6E4)" },
   { key: "noche", nombre: "Noche", muestra: "linear-gradient(135deg,#070B16 50%,#F59E0B 50%)" },
   { key: "aurora", nombre: "Aurora", muestra: "linear-gradient(135deg,#7C3AED 50%,#2DD4BF 50%)" },
   { key: "grafito", nombre: "Grafito", muestra: "linear-gradient(135deg,#18181B 50%,#F97316 50%)" },
@@ -12,8 +13,9 @@ export const TEMAS_INICIO = [
 ];
 
 export function temaGuardado() {
-  try { const t = localStorage.getItem("fz-tema-inicio"); if (TEMAS_INICIO.some((x) => x.key === t)) return t; } catch { /* sin almacenamiento */ }
-  return "noche";
+  // Desde Firztnet Central (10/12/2026) el tema se guarda con otra clave, para que todos empiecen con «Central»
+  try { const t = localStorage.getItem("fz-tema-central"); if (TEMAS_INICIO.some((x) => x.key === t)) return t; } catch { /* sin almacenamiento */ }
+  return "central";
 }
 
 export function FondoInicio() {
