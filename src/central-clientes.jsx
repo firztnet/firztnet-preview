@@ -5,6 +5,7 @@
 // Colores: neutros; el acento del tema solo marca lo elegido; rojo = hay que actuar, ámbar = pronto.
 // Al pulsar un cliente se abre su ficha a la derecha.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Coffee, Scissors, Home, Truck, Recycle, Wallet, ShoppingBasket, Wrench, Layers } from "lucide-react";
 import "./central.css";
 
 export const NOMBRES_SISTEMA_CLIENTES = {
@@ -12,6 +13,8 @@ export const NOMBRES_SISTEMA_CLIENTES = {
   reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta", taller: "Reparaciones",
 };
 const ORDEN_SISTEMAS = ["hosteleria", "peluquerias", "reformas", "logistica", "reciclaje", "finanzas", "pos"];
+// Iconos de una sola tinta (sin colores de marca) para el selector de sistema
+const ICONO_SISTEMA = { hosteleria: Coffee, peluquerias: Scissors, reformas: Home, logistica: Truck, reciclaje: Recycle, finanzas: Wallet, pos: ShoppingBasket, taller: Wrench };
 const nombreSis = (k) => NOMBRES_SISTEMA_CLIENTES[k] || k || "Otro";
 
 // [clave, nombre de la pestaña, tono, nombre en cada fila]: tono "mal" (actuar ya), "aviso" (pronto) o "" (neutro)
@@ -128,15 +131,20 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
     <div className="fz-cl">
       {/* Sistema */}
       <div className="fz-cl-sistemas" role="tablist" aria-label="Sistema">
-        {selector.map(([k, n, num]) => (
-          <button key={k} type="button" role="tab" aria-selected={pestana === k} className={pestana === k ? "on" : ""} onClick={() => elegir(k)}>
-            {n}<em>{num}</em>{atencionSis(k) > 0 && <b className="alerta" title={`${atencionSis(k)} necesitan atención`}>{atencionSis(k)}</b>}
-          </button>
-        ))}
-        <span className="sep" aria-hidden="true" />
-        <button type="button" role="tab" aria-selected={esTaller} className={esTaller ? "on" : ""} onClick={() => elegir("taller")}>
-          Reparaciones<em>{taller.length}</em>{atencionTaller > 0 && <b className="alerta" title={`${atencionTaller} necesitan atención`}>{atencionTaller}</b>}
-        </button>
+        {[...selector, ["taller", "Reparaciones", taller.length]].map(([k, n, num]) => {
+          const Icono = ICONO_SISTEMA[k] || Layers;
+          const at = k === "taller" ? atencionTaller : atencionSis(k);
+          return (
+            <button key={k} type="button" role="tab" aria-selected={pestana === k} className={`${pestana === k ? "on" : ""}${k === "taller" ? " taller" : ""}`} onClick={() => elegir(k)}>
+              <span className="ico"><Icono size={17} strokeWidth={1.9} /></span>
+              <span className="txt">
+                <b>{n}</b>
+                <small>{num} cliente{num === 1 ? "" : "s"}</small>
+              </span>
+              {at > 0 && <span className="alerta" title={`${at} por atender`}>{at}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {/* Estados y lista */}
