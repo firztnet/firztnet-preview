@@ -1,46 +1,43 @@
-// Firztnet Central · Clientes en tablero (11/12/2026): una pestaña por sistema (y el taller de Reparaciones)
-// y una columna por estado, de lo más urgente a lo que va bien. Cada cliente es una tarjeta del color de su
-// sistema; al pulsarla se abre su ficha a la derecha.
+// Firztnet Central · Clientes (11/12/2026). Pantalla limpia y sobria:
+//  · arriba, cuatro cifras (clientes, necesitan atención, en prueba, cuotas al mes) y el buscador;
+//  · debajo, el selector de sistema (Todos, Hostelería… y el taller de Reparaciones);
+//  · y un único panel con los estados de ese sistema como pestañas y su lista a lo ancho.
+// Colores: neutros; el acento del tema solo marca lo elegido; rojo = hay que actuar, ámbar = pronto.
+// Al pulsar un cliente se abre su ficha a la derecha.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./central.css";
 
-export const CATEGORIAS_CLIENTES = {
-  hosteleria: { n: "Hostelería", l: "H", c1: "#E0A04A", c2: "#A24F22" },
-  peluquerias: { n: "Peluquerías", l: "P", c1: "#D06A9A", c2: "#7A3F93" },
-  reformas: { n: "Reformas", l: "Rf", c1: "#3D6FA3", c2: "#0E1B33" },
-  logistica: { n: "Logística", l: "L", c1: "#4F8EF7", c2: "#1E40AF" },
-  reciclaje: { n: "Reciclaje", l: "Rc", c1: "#E98A46", c2: "#3A3F44" },
-  finanzas: { n: "Finanzas", l: "Fi", c1: "#34D399", c2: "#0E7490" },
-  pos: { n: "Punto de venta", l: "PV", c1: "#22A06B", c2: "#0B5D3B" },
-  taller: { n: "Reparaciones", l: "R", c1: "#F59E0B", c2: "#B45309" },
+export const NOMBRES_SISTEMA_CLIENTES = {
+  hosteleria: "Hostelería", peluquerias: "Peluquerías", reformas: "Reformas", logistica: "Logística",
+  reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta", taller: "Reparaciones",
 };
 const ORDEN_SISTEMAS = ["hosteleria", "peluquerias", "reformas", "logistica", "reciclaje", "finanzas", "pos"];
-const OTRO = { n: "Otro", l: "?", c1: "#94A3B8", c2: "#475569" };
-const cat = (k) => CATEGORIAS_CLIENTES[k] || { ...OTRO, n: k || "Otro" };
+const nombreSis = (k) => NOMBRES_SISTEMA_CLIENTES[k] || k || "Otro";
 
-// Estados de los clientes de tus sistemas, de lo más urgente a lo que va bien
+// [clave, nombre de la pestaña, tono, nombre en cada fila]: tono "mal" (actuar ya), "aviso" (pronto) o "" (neutro)
 const EST_SIS = [
-  ["suspendido", "Suspendidos", "var(--bad)"],
-  ["atrasado", "Pago atrasado", "#E11D48"],
-  ["vence", "Prueba termina ya", "var(--warn)"],
-  ["terminada", "Prueba terminada", "#A16207"],
-  ["prueba", "En prueba", "var(--info)"],
-  ["corriente", "Al corriente", "var(--ok)"],
-  ["baja", "De baja", "var(--tx2)"],
+  ["suspendido", "Suspendidos", "mal", "Suspendido"],
+  ["atrasado", "Pago atrasado", "mal", "Pago atrasado"],
+  ["vence", "Prueba termina ya", "aviso", "Prueba termina"],
+  ["terminada", "Prueba terminada", "aviso", "Prueba terminada"],
+  ["prueba", "En prueba", "", "En prueba"],
+  ["corriente", "Al corriente", "", "Al corriente"],
+  ["baja", "De baja", "", "De baja"],
 ];
 const EST_TALLER = [
-  ["cobrar", "Pendiente de cobro", "var(--bad)"],
-  ["listo", "Listo para recoger", "var(--warn)"],
-  ["curso", "Reparación en curso", "var(--info)"],
-  ["mant", "Con mantenimiento", "var(--vio)"],
-  ["garantia", "En garantía", "#0891B2"],
-  ["corriente", "Al corriente", "var(--ok)"],
-  ["inactivo", "Sin actividad +6 meses", "var(--tx2)"],
+  ["cobrar", "Pendiente de cobro", "mal", "Por cobrar"],
+  ["listo", "Listo para recoger", "aviso", "Listo"],
+  ["curso", "En reparación", "", "En reparación"],
+  ["mant", "Con mantenimiento", "", "Mantenimiento"],
+  ["garantia", "En garantía", "", "En garantía"],
+  ["corriente", "Al corriente", "", "Al corriente"],
+  ["inactivo", "Sin actividad", "", "Sin actividad"],
 ];
 
 const eurosC = (c) => `${Math.round((c || 0) / 100).toLocaleString("es-ES")} €`;
 const euros = (e) => `${Math.round(e || 0).toLocaleString("es-ES")} €`;
 const fechaCorta = (iso) => { try { return new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short" }); } catch { return ""; } };
+const iniciales = (n) => String(n || "?").replace(/[^\p{L}\p{N} ]/gu, "").split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
 
 export function estadoSistema(l) {
   if (l.estado === "suspendido") return "suspendido";
@@ -52,26 +49,17 @@ export function estadoSistema(l) {
 }
 
 function plazoSistema(l, e) {
-  if (e === "suspendido") return l.motivo_suspension || "Suspendido";
-  if (e === "baja") return "De baja";
-  if (e === "terminada") return l.prueba_hasta ? `Prueba terminó el ${fechaCorta(l.prueba_hasta)}` : "Prueba terminada";
-  if (e === "vence") return l.dias === 0 ? "La prueba termina hoy" : l.dias === 1 ? "La prueba termina mañana" : `La prueba termina en ${l.dias} d`;
-  if (e === "prueba") return l.dias !== null && l.dias !== undefined ? `Prueba: quedan ${l.dias} días` : "En prueba";
+  if (e === "suspendido") return l.motivo_suspension || "Sin acceso";
+  if (e === "baja") return "Ya no usa el sistema";
+  if (e === "terminada") return l.prueba_hasta ? `La prueba terminó el ${fechaCorta(l.prueba_hasta)}` : "La prueba terminó";
+  if (e === "vence") return l.dias === 0 ? "La prueba termina hoy" : l.dias === 1 ? "La prueba termina mañana" : `La prueba termina en ${l.dias} días`;
+  if (e === "prueba") return l.dias !== null && l.dias !== undefined ? `Le quedan ${l.dias} días de prueba` : "En prueba";
   if (e === "atrasado") return l.renueva ? `Cuota vencida el ${fechaCorta(l.renueva)}` : "Cuota vencida";
-  return l.renueva ? `Renueva el ${fechaCorta(l.renueva)}` : "Al corriente";
+  return l.renueva ? `Renueva el ${fechaCorta(l.renueva)}` : "Todo en orden";
 }
 
-// Cuánto lleva gastado de la prueba (para la barrita)
-function avancePrueba(l) {
-  if (l.dias === null || l.dias === undefined) return null;
-  const ini = l.alta ? new Date(l.alta) : null, fin = l.prueba_hasta ? new Date(l.prueba_hasta) : null;
-  const total = ini && fin && fin > ini ? Math.round((fin - ini) / 86400000) : 30;
-  return Math.max(4, Math.min(100, ((total - l.dias) / total) * 100));
-}
-
-function Marca({ k, peque }) {
-  const c = cat(k);
-  return <span className={`fz-k-marca${peque ? " peque" : ""}`} style={{ "--c1": c.c1, "--c2": c.c2 }}>{c.l}</span>;
+function Estado({ tono, children }) {
+  return <span className={`fz-cl-estado ${tono || ""}`}><i />{children}</span>;
 }
 
 export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabecera }) {
@@ -79,6 +67,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
   const [taller, setTaller] = useState(null);
   const [error, setError] = useState("");
   const [pestana, setPestana] = useState("todos");
+  const [opcion, setOpcion] = useState("todos");
   const [buscar, setBuscar] = useState("");
   const [abierto, setAbierto] = useState(null); // { tipo: "sis" | "taller", c }
 
@@ -98,98 +87,155 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
 
   const sis = useMemo(() => (sistemas || []).map((l) => ({ ...l, _e: estadoSistema(l) })), [sistemas]);
   const t = buscar.trim().toLowerCase();
-  const coincide = (txt) => !t || txt.toLowerCase().includes(t);
 
-  if (!sistemas || !taller) return <div className="fz-k-cargando">{error || "Cargando clientes…"}</div>;
+  if (!sistemas || !taller) return <div className="fz-cl-cargando">{error || "Cargando clientes…"}</div>;
 
   const esTaller = pestana === "taller";
-  const pestanas = [
-    ["todos", "Todos", sis.filter((l) => l._e !== "baja").length],
-    ...ORDEN_SISTEMAS.map((k) => [k, cat(k).n, sis.filter((l) => l.sistema === k && l._e !== "baja").length]),
-    ...[...new Set(sis.map((l) => l.sistema))].filter((k) => !ORDEN_SISTEMAS.includes(k)).map((k) => [k, cat(k).n, sis.filter((l) => l.sistema === k).length]),
-    ["taller", "Reparaciones", taller.length],
-  ];
-  const columnas = esTaller ? EST_TALLER : EST_SIS;
-  const lista = esTaller
-    ? taller.filter((c) => coincide(`${c.nombre} ${c.telefono || ""} ${c.email || ""} ${c.codigo || ""}`))
-    : sis.filter((l) => (pestana === "todos" || l.sistema === pestana) && coincide(`${l.nombre} ${l.contacto_nombre || ""} ${l.contacto_telefono || ""} ${l.contacto_email || ""} ${l.slug || ""}`));
+  const estados = esTaller ? EST_TALLER : EST_SIS;
+  const tonoDe = (e) => (estados.find(([k]) => k === e) || [])[2] || "";
+  const nombreDe = (e) => (estados.find(([k]) => k === e) || [])[1] || "";
+  const unoDe = (e) => (estados.find(([k]) => k === e) || [])[3] || "";
+  const coincide = (txt) => !t || txt.toLowerCase().includes(t);
+
+  // Cifras de arriba (de todo el negocio)
+  const vivos = sis.filter((l) => l._e !== "baja");
+  const atencion = sis.filter((l) => ["suspendido", "atrasado", "vence", "terminada"].includes(l._e)).length
+    + taller.filter((c) => c.estado === "cobrar" || c.estado === "listo").length;
   const mes = sis.filter((l) => l._e === "corriente" || l._e === "atrasado").reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0);
 
+  const otros = [...new Set(sis.map((l) => l.sistema))].filter((k) => !ORDEN_SISTEMAS.includes(k));
+  const selector = [
+    ["todos", "Todos", vivos.length],
+    ...[...ORDEN_SISTEMAS, ...otros].map((k) => [k, nombreSis(k), sis.filter((l) => l.sistema === k && l._e !== "baja").length]),
+  ];
+
+  const base = esTaller
+    ? taller.filter((c) => coincide(`${c.nombre} ${c.telefono || ""} ${c.email || ""} ${c.codigo || ""}`))
+    : sis.filter((l) => (pestana === "todos" || l.sistema === pestana) && coincide(`${l.nombre} ${l.contacto_nombre || ""} ${l.contacto_telefono || ""} ${l.contacto_email || ""} ${l.slug || ""}`));
+  const estadoDe = (c) => (esTaller ? c.estado : c._e);
+  const orden = Object.fromEntries(estados.map(([k], n) => [k, n]));
+  const lista = (opcion === "todos" ? base.filter((c) => esTaller || c._e !== "baja") : base.filter((c) => estadoDe(c) === opcion))
+    .sort((a, b) => orden[estadoDe(a)] - orden[estadoDe(b)] || a.nombre.localeCompare(b.nombre, "es"));
+  const total = esTaller
+    ? (lista.some((c) => c.pendiente > 0) ? `${euros(lista.reduce((s, c) => s + (c.pendiente || 0), 0))} por cobrar` : "")
+    : (lista.length ? `${eurosC(lista.reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0))} al mes` : "");
+  const elegir = (k) => { setPestana(k); setOpcion("todos"); };
+
   return (
-    <div className="fz-k">
-      <div className="fz-k-cab">
-        <p className="fz-k-resumen">
-          <b>{sis.filter((l) => l._e !== "baja").length}</b> clientes en tus sistemas · <b>{taller.length}</b> en el taller · <b>{eurosC(mes)}/mes</b> en cuotas
-        </p>
-        <input className="fz-k-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por nombre, contacto o teléfono…" aria-label="Buscar cliente" />
-      </div>
-      {cabecera}
-      <div className="fz-k-pestanas" role="tablist">
-        {pestanas.map(([k, n, num]) => {
-          const c = k === "todos" ? { c1: "#6366F1", c2: "#EC4899", l: "∑" } : cat(k);
-          return (
-            <button key={k} type="button" role="tab" aria-selected={pestana === k} className={pestana === k ? "on" : ""} style={{ "--c1": c.c1, "--c2": c.c2 }} onClick={() => setPestana(k)}>
-              <span className="fz-k-marca peque" style={{ "--c1": c.c1, "--c2": c.c2 }}>{c.l}</span>{n}<em>{num}</em>
-            </button>
-          );
-        })}
+    <div className="fz-cl">
+      {/* Cifras y buscador */}
+      <div className="fz-cl-cifras">
+        <div><span>Clientes</span><b>{vivos.length}</b><small>{taller.length} más en el taller</small></div>
+        <div className={atencion ? "mal" : ""}><span>Necesitan atención</span><b>{atencion}</b><small>{atencion ? "pagos, pruebas y recogidas" : "todo en orden"}</small></div>
+        <div><span>En prueba</span><b>{sis.filter((l) => l._e === "prueba" || l._e === "vence").length}</b><small>pueden pasar a pagar</small></div>
+        <div><span>Cuotas al mes</span><b>{eurosC(mes)}</b><small>de los clientes que pagan</small></div>
+        <label className="fz-cl-buscar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente o teléfono" aria-label="Buscar cliente" />
+        </label>
       </div>
 
-      <div className="fz-k-tablero">
-        {columnas.map(([e, nombre, color]) => {
-          const L = lista.filter((c) => (esTaller ? c.estado : c._e) === e);
-          const suma = esTaller
-            ? (e === "cobrar" && L.some((c) => c.pendiente) ? `${euros(L.reduce((s, c) => s + (c.pendiente || 0), 0))} por cobrar` : "")
-            : (L.length ? `${eurosC(L.reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0))}/mes` : "");
-          return (
-            <section key={e} className="fz-k-col" style={{ "--k": color }} aria-label={nombre}>
-              <header><b>{nombre}</b><span>{L.length}</span></header>
-              {suma && <div className="fz-k-suma">{suma}</div>}
-              {L.map((c) => esTaller ? (
-                <button key={`t${c.id}`} type="button" className="fz-k-tarj" style={{ "--c1": cat("taller").c1, "--c2": cat("taller").c2 }} onClick={() => setAbierto({ tipo: "taller", c })}>
-                  <span className="t1"><Marca k="taller" peque /><b>{c.nombre}</b></span>
-                  <span className="t2"><span className={e === "cobrar" || e === "listo" ? "urg" : ""}>{c.detalle}</span>{c.pendiente > 0 && <b className="malo">{euros(c.pendiente)}</b>}</span>
-                </button>
-              ) : (
-                <button key={`s${c.id}`} type="button" className="fz-k-tarj" style={{ "--c1": cat(c.sistema).c1, "--c2": cat(c.sistema).c2 }} onClick={() => setAbierto({ tipo: "sis", c })}>
-                  <span className="t1"><Marca k={c.sistema} peque /><b>{c.nombre}</b></span>
-                  <span className="t2"><span className={["suspendido", "atrasado", "vence"].includes(e) ? "urg" : ""}>{plazoSistema(c, e)}</span>{c.ingreso_mes_cents > 0 && <b>{eurosC(c.ingreso_mes_cents)}</b>}</span>
-                  {(e === "prueba" || e === "vence") && avancePrueba(c) !== null && <span className="bar"><i style={{ width: `${avancePrueba(c)}%` }} /></span>}
-                </button>
-              ))}
-              {!L.length && <div className="fz-k-nadie">Nadie aquí</div>}
-            </section>
-          );
-        })}
+      {/* Sistema */}
+      <div className="fz-cl-sistemas" role="tablist" aria-label="Sistema">
+        {selector.map(([k, n, num]) => (
+          <button key={k} type="button" role="tab" aria-selected={pestana === k} className={pestana === k ? "on" : ""} onClick={() => elegir(k)}>
+            {n}<em>{num}</em>
+          </button>
+        ))}
+        <span className="sep" aria-hidden="true" />
+        <button type="button" role="tab" aria-selected={esTaller} className={esTaller ? "on" : ""} onClick={() => elegir("taller")}>
+          Reparaciones<em>{taller.length}</em>
+        </button>
       </div>
+
+      {/* Estados y lista */}
+      <section className="fz-cl-panel">
+        <div className="fz-cl-estados" role="tablist" aria-label="Estado">
+          <button type="button" role="tab" aria-selected={opcion === "todos"} className={opcion === "todos" ? "on" : ""} onClick={() => setOpcion("todos")}>
+            Todos<em>{esTaller ? base.length : base.filter((c) => c._e !== "baja").length}</em>
+          </button>
+          {estados.map(([e, nombre, tono]) => {
+            const n = base.filter((c) => estadoDe(c) === e).length;
+            return (
+              <button key={e} type="button" role="tab" aria-selected={opcion === e} className={`${opcion === e ? "on" : ""}${n && tono ? ` ${tono}` : ""}${n ? "" : " cero"}`} onClick={() => setOpcion(e)}>
+                {nombre}<em>{n}</em>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="fz-cl-titulo">
+          <h3>{t ? `Resultados de «${buscar.trim()}»` : opcion === "todos" ? (esTaller ? "Clientes del taller" : pestana === "todos" ? "Todos tus clientes" : nombreSis(pestana)) : nombreDe(opcion)}</h3>
+          <span>{lista.length} cliente{lista.length === 1 ? "" : "s"}{total ? ` · ${total}` : ""}</span>
+        </div>
+
+        <div className="fz-cl-tabla" role="table">
+          <div className="fz-cl-fila cab" role="row">
+            <span role="columnheader">Cliente</span>
+            <span role="columnheader">Situación</span>
+            <span role="columnheader">Estado</span>
+            <span role="columnheader" className="der">{esTaller ? "Importe" : "Cuota"}</span>
+            <span />
+          </div>
+          {!lista.length && <div className="fz-cl-vacio">No hay clientes aquí ahora mismo.</div>}
+          {lista.map((c) => {
+            const e = estadoDe(c);
+            const tono = tonoDe(e);
+            return (
+              <button key={`${esTaller ? "t" : "s"}${c.id}`} type="button" role="row" className="fz-cl-fila" onClick={() => setAbierto({ tipo: esTaller ? "taller" : "sis", c })}>
+                <span className="cli">
+                  <span className="ini">{iniciales(c.nombre)}</span>
+                  <span><b>{c.nombre}</b>
+                    <small>{esTaller ? [c.codigo, c.telefono].filter(Boolean).join(" · ") : [nombreSis(c.sistema), c.contacto_nombre, c.contacto_telefono].filter(Boolean).join(" · ")}</small>
+                  </span>
+                </span>
+                <span className={`sit ${tono}`}>{esTaller ? c.detalle : plazoSistema(c, e)}</span>
+                <span><Estado tono={tono}>{unoDe(e)}</Estado></span>
+                <span className="der imp">
+                  {esTaller
+                    ? (c.pendiente > 0 ? <b className="mal">{euros(c.pendiente)}</b> : <span className="suave">{euros(c.gastado)} cobrados</span>)
+                    : (c.ingreso_mes_cents > 0 ? <><b>{eurosC(c.ingreso_mes_cents)}</b><small>/mes</small></> : <span className="suave">—</span>)}
+                </span>
+                <span className="flecha" aria-hidden="true">›</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {cabecera && <div className="fz-cl-pie">{cabecera}</div>}
 
       {abierto && (
         <>
-          <div className="fz-k-velo" onClick={() => setAbierto(null)} />
-          <aside className="fz-k-ficha" role="dialog" aria-label={`Ficha de ${abierto.c.nombre}`}
-            style={{ "--c1": cat(abierto.tipo === "taller" ? "taller" : abierto.c.sistema).c1, "--c2": cat(abierto.tipo === "taller" ? "taller" : abierto.c.sistema).c2 }}>
-            <div className="fz-k-ficha-cab">
+          <div className="fz-cl-velo" onClick={() => setAbierto(null)} />
+          <aside className="fz-cl-ficha" role="dialog" aria-label={`Ficha de ${abierto.c.nombre}`}>
+            <div className="fz-cl-ficha-cab">
               <button type="button" className="x" onClick={() => setAbierto(null)} aria-label="Cerrar">✕</button>
-              <small>{abierto.tipo === "taller" ? "Cliente del taller" : cat(abierto.c.sistema).n}</small>
-              <h2>{abierto.c.nombre}</h2>
-              <span className="fz-k-estado">
-                {(abierto.tipo === "taller" ? EST_TALLER : EST_SIS).find(([k]) => k === (abierto.tipo === "taller" ? abierto.c.estado : abierto.c._e))?.[1]}
-              </span>
+              <span className="ini">{iniciales(abierto.c.nombre)}</span>
+              <div>
+                <small>{abierto.tipo === "taller" ? "Cliente del taller" : nombreSis(abierto.c.sistema)}</small>
+                <h2>{abierto.c.nombre}</h2>
+                {(() => {
+                  const ests = abierto.tipo === "taller" ? EST_TALLER : EST_SIS;
+                  const e = ests.find(([k]) => k === (abierto.tipo === "taller" ? abierto.c.estado : abierto.c._e));
+                  return e ? <Estado tono={e[2]}>{e[3]}</Estado> : null;
+                })()}
+              </div>
             </div>
-            <div className="fz-k-ficha-cuerpo">
+            <div className="fz-cl-ficha-cuerpo">
               {abierto.tipo === "taller" ? (
                 <>
-                  <div className="fz-k-datos">
-                    <div><span>Situación</span><b>{abierto.c.detalle}</b></div>
-                    <div><span>Pendiente de cobro</span><b>{abierto.c.pendiente > 0 ? euros(abierto.c.pendiente) : abierto.c.estado === "cobrar" ? "Sin importe apuntado" : "Nada"}</b></div>
-                    <div><span>Reparaciones</span><b>{abierto.c.reparaciones}</b></div>
-                    <div><span>Cobrado en total</span><b>{euros(abierto.c.gastado)}</b></div>
-                    <div className="ancho"><span>Contacto</span><b>{[abierto.c.telefono, abierto.c.email].filter(Boolean).join(" · ") || "—"}</b></div>
-                  </div>
-                  <div className="fz-k-acc">
+                  <dl className="fz-cl-datos">
+                    <div><dt>Situación</dt><dd>{abierto.c.detalle}</dd></div>
+                    <div><dt>Pendiente de cobro</dt><dd className={abierto.c.pendiente > 0 ? "mal" : ""}>{abierto.c.pendiente > 0 ? euros(abierto.c.pendiente) : abierto.c.estado === "cobrar" ? "Sin importe apuntado" : "Nada"}</dd></div>
+                    <div><dt>Reparaciones</dt><dd>{abierto.c.reparaciones}</dd></div>
+                    <div><dt>Cobrado en total</dt><dd>{euros(abierto.c.gastado)}</dd></div>
+                    <div className="ancho"><dt>Contacto</dt><dd>{[abierto.c.telefono, abierto.c.email].filter(Boolean).join(" · ") || "—"}</dd></div>
+                  </dl>
+                  <div className="fz-cl-acc">
                     <button type="button" className="pri" onClick={() => { setAbierto(null); onIrVista?.("clientes"); }}>Abrir en Clientes del taller</button>
                     {abierto.c.telefono && (
-                      <a href={`https://wa.me/34${String(abierto.c.telefono).replace(/\D/g, "").replace(/^34(?=\d{9}$)/, "")}`} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+                      <a href={`https://wa.me/34${String(abierto.c.telefono).replace(/\D/g, "").replace(/^34(?=\d{9}$)/, "")}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
                     )}
                     <button type="button" onClick={() => { setAbierto(null); onIrVista?.("reparaciones"); }}>Ver órdenes</button>
                   </div>
