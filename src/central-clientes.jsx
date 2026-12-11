@@ -68,8 +68,8 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
   const [sistemas, setSistemas] = useState(null);
   const [taller, setTaller] = useState(null);
   const [error, setError] = useState("");
-  const [pestana, setPestana] = useState("todos");
-  const [opcion, setOpcion] = useState("todos");
+  const [pestana, setPestana] = useState("hosteleria");
+  const [elegida, setOpcion] = useState(null); // null = la primera pestaña de estado que tenga clientes
   const [buscar, setBuscar] = useState("");
   const [abierto, setAbierto] = useState(null); // { tipo: "sis" | "taller", c }
 
@@ -107,21 +107,23 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
 
   const otros = [...new Set(sis.map((l) => l.sistema))].filter((k) => !ORDEN_SISTEMAS.includes(k));
   const selector = [
-    ["todos", "Todos", vivos.length],
     ...[...ORDEN_SISTEMAS, ...otros].map((k) => [k, nombreSis(k), sis.filter((l) => l.sistema === k && l._e !== "baja").length]),
   ];
 
   const base = esTaller
     ? taller.filter((c) => coincide(`${c.nombre} ${c.telefono || ""} ${c.email || ""} ${c.codigo || ""}`))
-    : sis.filter((l) => (pestana === "todos" || l.sistema === pestana) && coincide(`${l.nombre} ${l.contacto_nombre || ""} ${l.contacto_telefono || ""} ${l.contacto_email || ""} ${l.slug || ""}`));
+    : sis.filter((l) => l.sistema === pestana && coincide(`${l.nombre} ${l.contacto_nombre || ""} ${l.contacto_telefono || ""} ${l.contacto_email || ""} ${l.slug || ""}`));
   const estadoDe = (c) => (esTaller ? c.estado : c._e);
   const orden = Object.fromEntries(estados.map(([k], n) => [k, n]));
-  const lista = (opcion === "todos" ? base.filter((c) => esTaller || c._e !== "baja") : base.filter((c) => estadoDe(c) === opcion))
+  // Sin «Todos»: si aún no has elegido estado, se abre el primero que tenga clientes (o el primero)
+  const opcion = elegida || (estados.find(([e]) => base.some((c) => estadoDe(c) === e)) || estados[0])[0];
+  // Buscando: salen los de este sistema que coincidan, sea cual sea su estado
+  const lista = (t ? base : base.filter((c) => estadoDe(c) === opcion))
     .sort((a, b) => orden[estadoDe(a)] - orden[estadoDe(b)] || a.nombre.localeCompare(b.nombre, "es"));
   const total = esTaller
     ? (lista.some((c) => c.pendiente > 0) ? `${euros(lista.reduce((s, c) => s + (c.pendiente || 0), 0))} por cobrar` : "")
     : (lista.length ? `${eurosC(lista.reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0))} al mes` : "");
-  const elegir = (k) => { setPestana(k); setOpcion("todos"); };
+  const elegir = (k) => { setPestana(k); setOpcion(null); };
 
   return (
     <div className="fz-cl">
@@ -153,13 +155,10 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
       {/* Estados y lista */}
       <section className="fz-cl-panel">
         <div className="fz-cl-estados" role="tablist" aria-label="Estado">
-          <button type="button" role="tab" aria-selected={opcion === "todos"} className={opcion === "todos" ? "on" : ""} onClick={() => setOpcion("todos")}>
-            Todos<em>{esTaller ? base.length : base.filter((c) => c._e !== "baja").length}</em>
-          </button>
           {estados.map(([e, nombre, tono]) => {
             const n = base.filter((c) => estadoDe(c) === e).length;
             return (
-              <button key={e} type="button" role="tab" aria-selected={opcion === e} className={`${opcion === e ? "on" : ""}${n && tono ? ` ${tono}` : ""}${n ? "" : " cero"}`} onClick={() => setOpcion(e)}>
+              <button key={e} type="button" role="tab" aria-selected={!t && opcion === e} className={`${!t && opcion === e ? "on" : ""}${n && tono ? ` ${tono}` : ""}${n ? "" : " cero"}`} onClick={() => setOpcion(e)}>
                 {nombre}<em>{n}</em>
               </button>
             );
@@ -167,7 +166,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
         </div>
 
         <div className="fz-cl-titulo">
-          <h3>{t ? `Resultados de «${buscar.trim()}»` : opcion === "todos" ? (esTaller ? "Clientes del taller" : pestana === "todos" ? "Todos tus clientes" : nombreSis(pestana)) : nombreDe(opcion)}</h3>
+          <h3>{t ? `Resultados de «${buscar.trim()}» en ${nombreSis(pestana)}` : `${nombreSis(pestana)} · ${nombreDe(opcion)}`}</h3>
           <span>{lista.length} cliente{lista.length === 1 ? "" : "s"}{total ? ` · ${total}` : ""}</span>
         </div>
 
