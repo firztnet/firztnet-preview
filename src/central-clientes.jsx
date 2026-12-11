@@ -99,11 +99,10 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
   const unoDe = (e) => (estados.find(([k]) => k === e) || [])[3] || "";
   const coincide = (txt) => !t || txt.toLowerCase().includes(t);
 
-  // Cifras de arriba (de todo el negocio)
-  const vivos = sis.filter((l) => l._e !== "baja");
-  const atencion = sis.filter((l) => ["suspendido", "atrasado"].includes(l._e) || pruebaApurada(l)).length
-    + taller.filter((c) => c.estado === "cobrar" || c.estado === "listo").length;
-  const mes = sis.filter((l) => l._e === "corriente" || l._e === "atrasado").reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0);
+  // Lo que pide atención y lo que deja cada sistema (sale en los botones y bajo el título)
+  const atencionSis = (k) => sis.filter((l) => l.sistema === k && (["suspendido", "atrasado"].includes(l._e) || pruebaApurada(l))).length;
+  const atencionTaller = taller.filter((c) => c.estado === "cobrar" || c.estado === "listo").length;
+  const cuotasSis = (k) => sis.filter((l) => l.sistema === k && (l._e === "corriente" || l._e === "atrasado")).reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0);
 
   const otros = [...new Set(sis.map((l) => l.sistema))].filter((k) => !ORDEN_SISTEMAS.includes(k));
   const selector = [
@@ -127,28 +126,16 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
 
   return (
     <div className="fz-cl">
-      {/* Cifras y buscador */}
-      <div className="fz-cl-cifras">
-        <div><span>Clientes</span><b>{vivos.length}</b><small>{taller.length} más en el taller</small></div>
-        <div className={atencion ? "mal" : ""}><span>Necesitan atención</span><b>{atencion}</b><small>{atencion ? "pagos, pruebas y recogidas" : "todo en orden"}</small></div>
-        <div><span>En prueba</span><b>{sis.filter((l) => l._e === "prueba").length}</b><small>pueden pasar a pagar</small></div>
-        <div><span>Cuotas al mes</span><b>{eurosC(mes)}</b><small>de los clientes que pagan</small></div>
-        <label className="fz-cl-buscar">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente o teléfono" aria-label="Buscar cliente" />
-        </label>
-      </div>
-
       {/* Sistema */}
       <div className="fz-cl-sistemas" role="tablist" aria-label="Sistema">
         {selector.map(([k, n, num]) => (
           <button key={k} type="button" role="tab" aria-selected={pestana === k} className={pestana === k ? "on" : ""} onClick={() => elegir(k)}>
-            {n}<em>{num}</em>
+            {n}<em>{num}</em>{atencionSis(k) > 0 && <b className="alerta" title={`${atencionSis(k)} necesitan atención`}>{atencionSis(k)}</b>}
           </button>
         ))}
         <span className="sep" aria-hidden="true" />
         <button type="button" role="tab" aria-selected={esTaller} className={esTaller ? "on" : ""} onClick={() => elegir("taller")}>
-          Reparaciones<em>{taller.length}</em>
+          Reparaciones<em>{taller.length}</em>{atencionTaller > 0 && <b className="alerta" title={`${atencionTaller} necesitan atención`}>{atencionTaller}</b>}
         </button>
       </div>
 
@@ -158,15 +145,33 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
           {estados.map(([e, nombre, tono]) => {
             const n = base.filter((c) => estadoDe(c) === e).length;
             return (
-              <button key={e} type="button" role="tab" aria-selected={!t && opcion === e} className={`${!t && opcion === e ? "on" : ""}${n && tono ? ` ${tono}` : ""}${n ? "" : " cero"}`} onClick={() => setOpcion(e)}>
+              <button key={e} type="button" role="tab" aria-selected={!t && opcion === e} className={`${!t && opcion === e ? "on" : ""}${n && tono ? ` ${tono}` : ""}${n ? "" : " cero"}`} onClick={() => { setOpcion(e); setBuscar(""); }}>
                 {nombre}<em>{n}</em>
               </button>
             );
           })}
+          <label className="fz-cl-buscar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder={`Buscar en ${nombreSis(pestana)}`} aria-label="Buscar cliente" />
+          </label>
         </div>
 
         <div className="fz-cl-titulo">
-          <h3>{t ? `Resultados de «${buscar.trim()}» en ${nombreSis(pestana)}` : `${nombreSis(pestana)} · ${nombreDe(opcion)}`}</h3>
+          <div>
+            <h3>{t ? `Resultados de «${buscar.trim()}» en ${nombreSis(pestana)}` : `${nombreSis(pestana)} · ${nombreDe(opcion)}`}</h3>
+            {/* Resumen del sistema: cuántos clientes tiene, cuántos piden atención y lo que deja al mes */}
+            <p>
+              {esTaller ? (
+                <>{taller.length} clientes en el taller
+                  {atencionTaller > 0 && <> · <b className="mal">{atencionTaller} necesitan atención</b></>}
+                  {taller.some((c) => c.pendiente > 0) && <> · {euros(taller.reduce((s, c) => s + (c.pendiente || 0), 0))} por cobrar en total</>}</>
+              ) : (
+                <>{sis.filter((l) => l.sistema === pestana && l._e !== "baja").length} clientes en {nombreSis(pestana)}
+                  {atencionSis(pestana) > 0 && <> · <b className="mal">{atencionSis(pestana)} necesitan atención</b></>}
+                  {" · "}{eurosC(cuotasSis(pestana))} al mes en cuotas</>
+              )}
+            </p>
+          </div>
           <span>{lista.length} cliente{lista.length === 1 ? "" : "s"}{total ? ` · ${total}` : ""}</span>
         </div>
 
