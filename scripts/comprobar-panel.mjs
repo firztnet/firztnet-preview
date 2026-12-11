@@ -61,6 +61,7 @@ const OBLIGATORIO = {
   'src/central-inicio.jsx': [['export default function CentralInicio', 'Central: pantalla de inicio'], ['/central/cobros', 'Central: inicio con los cobros']],
   'src/central-suspensiones.jsx': [['/central/suspensiones', 'Central: suspensiones']],
   'src/mudanza.jsx': [['CENTRAL_URL', 'Direcciones antiguas: pantalla «Nos hemos mudado»']],
+  'src/central-clientes.jsx': [['ClientesTablero', 'Central: clientes en tablero'], ['clientes-taller', 'Central: clientes del taller en el tablero']],
   'src/central-lanzador.jsx': [['SISTEMAS_LANZADOR', 'Central: lanzador de sistemas'], ['FINANZAS_LANZADOR', 'Central: Finanzas en el lanzador de sistemas']],
   'src/main.jsx': [['esDireccionAntigua', 'Direcciones antiguas: desvío a Central']],
   'src/central.css': [['fz-c-bento', 'Central: estilo de la pantalla de inicio'], ['fz-cbar', 'Central: barra de arriba']],

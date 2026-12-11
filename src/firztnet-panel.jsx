@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
 import CentralInicio from "./central-inicio.jsx";
 import SuspensionesView from "./central-suspensiones.jsx";
+import ClientesTablero from "./central-clientes.jsx";
 import LanzadorSistemas from "./central-lanzador.jsx";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, BarChart, Bar
@@ -6829,95 +6830,11 @@ function CampusTotales() {
   );
 }
 
-function ClientesSistemasView() {
-  const [lista, setLista] = useState(null);
-  const [filtro, setFiltro] = useState("todos");
-  const [buscar, setBuscar] = useState("");
-  const [abierta, setAbierta] = useState(null);
-
-  const cargar = useCallback(async () => {
-    try { setLista(await apiGet("/central/clientes")); } catch (e) { setLista([]); }
-  }, []);
-  useEffect(() => { cargar(); const t = setInterval(cargar, 120000); return () => clearInterval(t); }, [cargar]);
-
-  if (!lista) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
-  const vivos = lista.filter((l) => l.estado !== "baja");
-  const cuenta = (fn) => vivos.filter(fn).length;
-  const filtros = [
-    ["todos", "Todos", vivos.length],
-    ["activo", "Activos", cuenta((l) => l.estado === "activo")],
-    ["prueba", "En prueba", cuenta((l) => l.estado === "prueba")],
-    ["atencion", "Necesitan atención", cuenta((l) => (l.estado === "prueba" && l.dias !== null && l.dias <= 3) || l.estado === "prueba_vencida" || l.renovacion_vencida || l.ayudas_abiertas > 0)],
-    ["suspendido", "Suspendidos", cuenta((l) => l.estado === "suspendido")],
-    ["baja", "De baja", lista.length - vivos.length],
-  ];
-  const t = buscar.trim().toLowerCase();
-  const visibles = lista.filter((l) => {
-    if (t && !`${l.nombre} ${l.contacto_nombre || ""} ${l.contacto_email || ""} ${l.contacto_telefono || ""} ${l.slug}`.toLowerCase().includes(t)) return false;
-    if (filtro === "todos") return l.estado !== "baja";
-    if (filtro === "atencion") return l.estado !== "baja" && ((l.estado === "prueba" && l.dias !== null && l.dias <= 3) || l.estado === "prueba_vencida" || l.renovacion_vencida || l.ayudas_abiertas > 0);
-    return l.estado === filtro;
-  });
-  const ventasMes = vivos.reduce((s, l) => s + (l.uso?.ventas_mes_cents || 0), 0);
-
+function ClientesSistemasView({ onIrVista }) {
+  // Tablero (11/12/2026): pestañas por sistema y por el taller, columnas por estado; la ficha se abre a la derecha
   return (
-    <div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 16 }}>
-        <StatCard label="Clientes" value={vivos.length} icon={Users} accent={COLORS.amber} />
-        <StatCard label="Activos" value={cuenta((l) => l.estado === "activo")} icon={CheckCircle2} accent={COLORS.green} />
-        <StatCard label="En prueba" value={cuenta((l) => l.estado === "prueba")} icon={Clock} accent={COLORS.statusBlue} />
-        <StatCard label="Ventas de tus clientes este mes" value={euros(ventasMes)} icon={TrendingUp} accent={COLORS.violet} />
-      </div>
-      <CampusTotales />
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {filtros.map(([k, label, n]) => (
-            <button key={k} onClick={() => setFiltro(k)} style={{ ...btnStyle(filtro === k ? COLORS.amber : "transparent", filtro === k ? "#FFFFFF" : COLORS.textDim, filtro === k ? null : COLORS.line), flex: "none", padding: "6px 12px", fontSize: 12 }}>
-              {label} · {n}
-            </button>
-          ))}
-        </div>
-        <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente, contacto, teléfono..." style={{ border: `1px solid ${COLORS.line}`, borderRadius: 999, padding: "8px 14px", fontSize: 13, fontFamily: "Inter", minWidth: 240 }} />
-      </div>
-      {lista.length === 0 && (
-        <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>
-          Todavía no ha llegado ningún cliente. Las plataformas de hostelería y peluquerías mandan su lista sola cada 10 minutos.
-        </div>
-      )}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {visibles.map((l) => {
-          const e = ESTADO_LOCAL[l.estado] || ESTADO_LOCAL.baja;
-          const sistema = SISTEMAS_AYUDA[l.sistema] || { label: l.sistema, color: COLORS.slate };
-          const urgente = (l.estado === "prueba" && l.dias !== null && l.dias <= 3) || l.estado === "prueba_vencida" || l.renovacion_vencida;
-          return (
-            <div key={l.id} style={{ background: COLORS.surface, borderTop: `1px solid ${COLORS.line}`, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${sistema.color}`, borderRadius: 12, padding: 14 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", cursor: "pointer" }} onClick={() => setAbierta(abierta === l.id ? null : l.id)}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: COLORS.text }}>{l.nombre}</span>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: sistema.color, border: `1px solid ${sistema.color}`, borderRadius: 999, padding: "2px 8px" }}>{sistema.label}</span>
-                    <span style={{ fontSize: 10.5, fontWeight: 800, color: e.color, background: e.fondo, borderRadius: 999, padding: "2px 8px" }}>{e.label}</span>
-                    {textoPlazo(l) && <span style={{ fontSize: 11.5, fontWeight: urgente ? 800 : 500, color: urgente ? COLORS.rust : COLORS.textDim }}>{urgente ? "⏳ " : ""}{textoPlazo(l)}</span>}
-                  </div>
-                  <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 3 }}>
-                    {l.contacto_nombre || "—"}{l.contacto_telefono ? ` · ${l.contacto_telefono}` : ""} · {l.direccion_web}
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 14, alignItems: "center", fontSize: 12, color: COLORS.textDim }}>
-                  {l.visitas_mes !== undefined && <span title="Visitas de su web este mes">👁 <strong style={{ color: COLORS.text }}>{l.visitas_mes}</strong> visitas</span>}
-                  {l.uso && l.uso.ventas_mes_cents !== undefined && <span title="Ventas este mes"><strong style={{ color: COLORS.text }}>{euros(l.uso.ventas_mes_cents)}</strong> este mes</span>}
-                  <span title="Aparatos">🖥 {l.num_aparatos}{l.aparatos_sin_conexion ? <span style={{ color: COLORS.statusAmber, fontWeight: 700 }}> ({l.aparatos_sin_conexion} sin conectar)</span> : ""}</span>
-                  <span title="Peticiones de ayuda abiertas" style={{ color: l.ayudas_abiertas ? COLORS.rust : COLORS.textDim, fontWeight: l.ayudas_abiertas ? 800 : 400 }}>🛟 {l.ayudas_abiertas}</span>
-                  <ChevronDown size={16} style={{ transform: abierta === l.id ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />
-                </div>
-              </div>
-              {abierta === l.id && <FichaCliente id={l.id} onCerrar={() => { setAbierta(null); cargar(); }} />}
-            </div>
-          );
-        })}
-        {lista.length > 0 && visibles.length === 0 && <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Ningún cliente con ese filtro.</div>}
-      </div>
-    </div>
+    <ClientesTablero apiGet={apiGet} onIrVista={onIrVista} cabecera={<CampusTotales />}
+      renderFicha={(id, cerrar) => <FichaCliente id={id} onCerrar={cerrar} />} />
   );
 }
 
@@ -12245,7 +12162,7 @@ function FirztnetPanel({ onCerrarSesion }) {
                 {vista === "conocimiento" && "Base de conocimiento"}
                 {vista === "recordatorios" && "Recordatorios"}
                 {vista === "cuadro" && "Cuadro de mando de tu negocio"}
-                {vista === "clientes-sistemas" && "Clientes de tus sistemas"}
+                {vista === "clientes-sistemas" && "Clientes"}
                 {vista === "informes-mensuales" && "Informes mensuales de visitas"}
                 {vista === "riesgo" && "Clientes que podrías perder"}
                 {vista === "cobros" && "Cobros de cuotas"}
@@ -12296,7 +12213,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           {vista === "conocimiento" && <ConocimientoView />}
           {vista === "recordatorios" && <RecordatoriosView />}
           {vista === "cuadro" && <CuadroMandoView onIrVista={setVista} />}
-          {vista === "clientes-sistemas" && <ClientesSistemasView />}
+          {vista === "clientes-sistemas" && <ClientesSistemasView onIrVista={setVista} />}
           {vista === "informes-mensuales" && <InformesMensualesView />}
           {vista === "riesgo" && <RiesgoView />}
           {vista === "cobros" && <CobrosView />}
