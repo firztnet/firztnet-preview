@@ -11216,7 +11216,7 @@ const MENU_GRUPOS = [
   { seccion: "Central", key: "cobros", icon: Banknote, label: "Cobros", movil: "mas", pestanas: [["cobros", "Cobros"], ["ventas", "Ventas"]] },
   { seccion: "Central", key: "suspensiones", icon: Pause, label: "Suspensiones", movil: "mas", pestanas: [["suspensiones", "Suspensiones"]] },
   { seccion: "Central", key: "clientes-sistemas", icon: Layers, label: "Clientes", movil: "mas",
-    pestanas: [["clientes-sistemas", "Clientes", { sinBoton: true }], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
+    pestanas: [["clientes-sistemas", "Todos"], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
   { seccion: "Central", key: "sistemas", icon: Activity, label: "Sistemas", movil: "mas", pestanas: [["estado-sistemas", "Estado de sistemas y webs"]] },
   { seccion: "Central", key: "soporte", icon: LifeBuoy, label: "Soporte", movil: "mas", pestanas: [["ayuda", "Peticiones de ayuda"]] },
   { seccion: "Central", key: "webs", icon: Globe, label: "Webs", movil: "mas",
@@ -11297,8 +11297,7 @@ function PestanasGrupo({ vista, onIr }) {
   return (
     <div className="fn-pestanas-grupo" role="tablist" aria-label={g.label}
       style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 18, paddingBottom: 12, borderBottom: `1px solid ${COLORS.line}` }}>
-      {/* sinBoton: esa pantalla ya se abre con el botón de arriba (p. ej. «Clientes») y no repite botón aquí */}
-      {g.pestanas.filter(([, , o]) => !o?.sinBoton).map(([k, nombre]) => (
+      {g.pestanas.map(([k, nombre]) => (
         <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => onIr(k)}
           style={{ ...btnStyle(vista === k ? COLORS.amber : "transparent", vista === k ? "#FFFFFF" : COLORS.text, vista === k ? COLORS.amber : COLORS.line),
             flex: "none", padding: "7px 14px", fontSize: 13, borderRadius: 999, fontWeight: vista === k ? 700 : 600 }}>
@@ -12140,7 +12139,8 @@ function FirztnetPanel({ onCerrarSesion }) {
             </div>
           </div>
           <div>
-          {vista !== "reparaciones" && vista !== "central" && (
+          {/* En Clientes no se repite el título: arriba ya está marcado «Clientes» */}
+          {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && (
           <div className="fn-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
             <div>
               <h1 style={{ fontFamily: "Oswald", fontSize: 24, margin: 0, letterSpacing: 0.3 }}>
