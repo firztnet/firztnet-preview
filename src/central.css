@@ -312,3 +312,6 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
 .fz-cl-acc>.pri{background:var(--tx);color:var(--bg);border-color:transparent}
 @media (max-width:1200px){.fz-cl-sistemas{grid-template-columns:repeat(4,minmax(0,1fr))}.fz-cl-sistemas button.taller{margin-left:0}}
 @media (max-width:760px){.fz-cl-sistemas{grid-template-columns:repeat(2,minmax(0,1fr))}.fz-cl-fila{grid-template-columns:1fr auto 14px}.fz-cl-fila>:nth-child(2),.fz-cl-fila>:nth-child(3){display:none}.fz-cl-fila.cab{display:none}}
+
+/* Módulos extra activos en la lista de clientes */
+.fz-cl-extra{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}

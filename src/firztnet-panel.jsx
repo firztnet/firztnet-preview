@@ -6562,6 +6562,82 @@ function CuotaCliente({ f, onGuardada }) {
   );
 }
 
+// Módulos extra que activas o desactivas a este cliente (p. ej. Reseñas). Central solo guarda el sí/no:
+// sus datos (las opiniones de sus clientes) se quedan en su sistema y no se borran al desactivar.
+const ICONO_MODULO = { resenas: "⭐" };
+function ModulosExtra({ f, onCambiado }) {
+  const [pidiendo, setPidiendo] = useState(null); // módulo pendiente de confirmar
+  const [motivo, setMotivo] = useState("");
+  const [error, setError] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  if (!f.modulos || f.modulos.length === 0) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Este sistema todavía no tiene módulos extra.</div>;
+
+  async function confirmar() {
+    setOcupado(true); setError("");
+    try {
+      const res = await fetch(`${API_BASE}/central/clientes/${f.id}/modulos/${pidiendo.clave}`, {
+        method: "PUT", headers: cabecerasAuth({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ activo: !pidiendo.activo, motivo }),
+      });
+      manejar401(res);
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "No se pudo cambiar");
+      onCambiado(d); setPidiendo(null); setMotivo("");
+    } catch (e) { setError(e.message); } finally { setOcupado(false); }
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {f.modulos.map((m) => {
+        const estado = m.activo
+          ? (m.recogido ? { c: COLORS.green, t: `✓ Activadas desde el ${fechaCorta(m.desde)}. Su sistema ya lo ha recogido.` }
+                        : { c: COLORS.statusAmber, t: "⏳ Activadas. Su sistema lo recogerá en su próxima conexión (como mucho 10 minutos)." })
+          : (m.cambio && !m.recogido ? { c: COLORS.statusAmber, t: "⏳ Desactivadas. Su sistema lo recogerá en su próxima conexión. Sus opiniones no se borran." }
+                                     : { c: COLORS.textDim, t: m.historial?.length ? "○ Desactivadas. Sus opiniones siguen guardadas en su sistema: si las activas, vuelven a aparecer." : "○ Desactivadas." });
+        return (
+          <div key={m.clave} style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 18 }}>{ICONO_MODULO[m.clave] || "🧩"}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <strong style={{ fontSize: 13.5, color: COLORS.text }}>{m.nombre}</strong>
+                <span style={{ display: "block", fontSize: 12, color: COLORS.textDim }}>{m.detalle}</span>
+              </span>
+              <button type="button" role="switch" aria-checked={m.activo} aria-label={`${m.nombre}: ${m.activo ? "activadas" : "desactivadas"}`}
+                onClick={() => { setPidiendo(m); setMotivo(""); setError(""); }}
+                style={{ width: 46, height: 26, borderRadius: 99, border: 0, background: m.activo ? COLORS.green : COLORS.line, position: "relative", cursor: "pointer", flex: "none" }}>
+                <span style={{ position: "absolute", top: 3, left: m.activo ? 23 : 3, width: 20, height: 20, borderRadius: "50%", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .15s" }} />
+              </button>
+            </div>
+            <div style={{ fontSize: 12, color: estado.c, fontWeight: 600, marginTop: 8 }}>{estado.t}</div>
+            {pidiendo?.clave === m.clave && (
+              <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: COLORS.surfaceRaised, border: `1px solid ${m.activo ? COLORS.rust : COLORS.green}` }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: COLORS.text }}>{m.activo ? `¿Desactivar ${m.nombre.toLowerCase()} a ${f.nombre}?` : `¿Activar ${m.nombre.toLowerCase()} a ${f.nombre}?`}</div>
+                <div style={{ fontSize: 12, color: COLORS.textDim, margin: "4px 0 8px", lineHeight: 1.5 }}>
+                  {m.activo ? "En su próxima conexión desaparecen el botón «Pedir reseña» y el panel de opiniones. No se borra ninguna opinión." : "En su próxima conexión (como mucho 10 minutos) le aparecen el botón «Pedir reseña» y el panel de opiniones."}
+                </div>
+                <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={120} placeholder="Motivo (opcional): p. ej. «lo ha contratado» o «dejó de pagar el extra»"
+                  style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "7px 9px", fontSize: 12.5, fontFamily: "Inter", marginBottom: 8, background: COLORS.surface, color: COLORS.text }} />
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <button type="button" disabled={ocupado} onClick={confirmar} style={{ ...btnStyle(m.activo ? COLORS.rust : COLORS.green, "#FFFFFF"), flex: "none", padding: "6px 12px" }}>{m.activo ? "Desactivar" : "Activar"}</button>
+                  <button type="button" onClick={() => setPidiendo(null)} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "6px 12px" }}>Cancelar</button>
+                  {error && <span style={{ fontSize: 12, color: COLORS.rust, fontWeight: 600 }}>{error}</span>}
+                </div>
+              </div>
+            )}
+            {m.historial?.length > 0 && (
+              <div style={{ fontSize: 11.5, color: COLORS.textDim, marginTop: 8, lineHeight: 1.6 }}>
+                {m.historial.slice().reverse().slice(0, 4).map((h, i) => (
+                  <div key={i}><strong style={{ color: COLORS.text }}>{fechaCorta(h.fecha)}</strong> · {h.activo ? "Activadas" : "Desactivadas"}{h.motivo ? ` (${h.motivo})` : ""}</div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function FichaCliente({ id, onCerrar }) {
   const [f, setF] = useState(null);
   const [notas, setNotas] = useState("");
@@ -6624,6 +6700,10 @@ function FichaCliente({ id, onCerrar }) {
             {f.uso.empresa.direccion && <div>Dirección fiscal: <strong>{f.uso.empresa.direccion}</strong></div>}
           </div>
         )}
+      </div>
+      <div style={caja}>
+        <div style={titulo}>Módulos extra</div>
+        <ModulosExtra f={f} onCambiado={(d) => setF(d)} />
       </div>
       <div style={caja}>
         <div style={titulo}>Uso este mes</div>

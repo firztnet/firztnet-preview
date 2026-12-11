@@ -199,7 +199,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
               <button key={`${esTaller ? "t" : "s"}${c.id}`} type="button" role="row" className="fz-cl-fila" onClick={() => setAbierto({ tipo: esTaller ? "taller" : "sis", c })}>
                 <span className="cli">
                   <span className="ini">{iniciales(c.nombre)}</span>
-                  <span><b>{c.nombre}</b>
+                  <span><b>{c.nombre}</b>{!esTaller && (c.modulos || []).some((m) => m.clave === "resenas" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el módulo de reseñas">★ Reseñas</em>}
                     <small>{esTaller ? [c.codigo, c.telefono].filter(Boolean).join(" · ") : [nombreSis(c.sistema), c.contacto_nombre, c.contacto_telefono].filter(Boolean).join(" · ")}</small>
                   </span>
                 </span>
