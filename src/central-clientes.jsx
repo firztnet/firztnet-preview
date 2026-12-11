@@ -18,9 +18,7 @@ const nombreSis = (k) => NOMBRES_SISTEMA_CLIENTES[k] || k || "Otro";
 const EST_SIS = [
   ["suspendido", "Suspendidos", "mal", "Suspendido"],
   ["atrasado", "Pago atrasado", "mal", "Pago atrasado"],
-  ["vence", "Prueba termina ya", "aviso", "Prueba termina"],
-  ["terminada", "Prueba terminada", "aviso", "Prueba terminada"],
-  ["prueba", "En prueba", "", "En prueba"],
+  ["prueba", "En prueba", "", "En prueba"], // incluye las que terminan ya y las terminadas, con su nota
   ["corriente", "Al corriente", "", "Al corriente"],
   ["baja", "De baja", "", "De baja"],
 ];
@@ -42,8 +40,7 @@ const iniciales = (n) => String(n || "?").replace(/[^\p{L}\p{N} ]/gu, "").split(
 export function estadoSistema(l) {
   if (l.estado === "suspendido") return "suspendido";
   if (l.estado === "baja") return "baja";
-  if (l.estado === "prueba_vencida") return "terminada";
-  if (l.estado === "prueba") return l.dias !== null && l.dias !== undefined && l.dias <= 3 ? "vence" : "prueba";
+  if (l.estado === "prueba" || l.estado === "prueba_vencida") return "prueba";
   if (l.renovacion_vencida || (l.estado === "activo" && l.dias !== null && l.dias !== undefined && l.dias < 0)) return "atrasado";
   return "corriente";
 }
@@ -51,12 +48,17 @@ export function estadoSistema(l) {
 function plazoSistema(l, e) {
   if (e === "suspendido") return l.motivo_suspension || "Sin acceso";
   if (e === "baja") return "Ya no usa el sistema";
-  if (e === "terminada") return l.prueba_hasta ? `La prueba terminó el ${fechaCorta(l.prueba_hasta)}` : "La prueba terminó";
-  if (e === "vence") return l.dias === 0 ? "La prueba termina hoy" : l.dias === 1 ? "La prueba termina mañana" : `La prueba termina en ${l.dias} días`;
-  if (e === "prueba") return l.dias !== null && l.dias !== undefined ? `Le quedan ${l.dias} días de prueba` : "En prueba";
+  if (e === "prueba") {
+    if (l.estado === "prueba_vencida") return l.prueba_hasta ? `La prueba terminó el ${fechaCorta(l.prueba_hasta)}` : "La prueba terminó";
+    if (l.dias === null || l.dias === undefined) return "En prueba";
+    return l.dias <= 0 ? "La prueba termina hoy" : l.dias === 1 ? "La prueba termina mañana" : `Le quedan ${l.dias} días de prueba`;
+  }
   if (e === "atrasado") return l.renueva ? `Cuota vencida el ${fechaCorta(l.renueva)}` : "Cuota vencida";
   return l.renueva ? `Renueva el ${fechaCorta(l.renueva)}` : "Todo en orden";
 }
+
+// Una prueba que termina en 3 días o menos, o que ya terminó, se marca en ámbar dentro de «En prueba»
+const pruebaApurada = (l) => l.estado === "prueba_vencida" || (l.estado === "prueba" && l.dias !== null && l.dias !== undefined && l.dias <= 3);
 
 function Estado({ tono, children }) {
   return <span className={`fz-cl-estado ${tono || ""}`}><i />{children}</span>;
@@ -99,7 +101,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
 
   // Cifras de arriba (de todo el negocio)
   const vivos = sis.filter((l) => l._e !== "baja");
-  const atencion = sis.filter((l) => ["suspendido", "atrasado", "vence", "terminada"].includes(l._e)).length
+  const atencion = sis.filter((l) => ["suspendido", "atrasado"].includes(l._e) || pruebaApurada(l)).length
     + taller.filter((c) => c.estado === "cobrar" || c.estado === "listo").length;
   const mes = sis.filter((l) => l._e === "corriente" || l._e === "atrasado").reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0);
 
@@ -127,7 +129,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
       <div className="fz-cl-cifras">
         <div><span>Clientes</span><b>{vivos.length}</b><small>{taller.length} más en el taller</small></div>
         <div className={atencion ? "mal" : ""}><span>Necesitan atención</span><b>{atencion}</b><small>{atencion ? "pagos, pruebas y recogidas" : "todo en orden"}</small></div>
-        <div><span>En prueba</span><b>{sis.filter((l) => l._e === "prueba" || l._e === "vence").length}</b><small>pueden pasar a pagar</small></div>
+        <div><span>En prueba</span><b>{sis.filter((l) => l._e === "prueba").length}</b><small>pueden pasar a pagar</small></div>
         <div><span>Cuotas al mes</span><b>{eurosC(mes)}</b><small>de los clientes que pagan</small></div>
         <label className="fz-cl-buscar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -180,7 +182,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
           {!lista.length && <div className="fz-cl-vacio">No hay clientes aquí ahora mismo.</div>}
           {lista.map((c) => {
             const e = estadoDe(c);
-            const tono = tonoDe(e);
+            const tono = !esTaller && e === "prueba" && pruebaApurada(c) ? "aviso" : tonoDe(e);
             return (
               <button key={`${esTaller ? "t" : "s"}${c.id}`} type="button" role="row" className="fz-cl-fila" onClick={() => setAbierto({ tipo: esTaller ? "taller" : "sis", c })}>
                 <span className="cli">
@@ -190,7 +192,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                   </span>
                 </span>
                 <span className={`sit ${tono}`}>{esTaller ? c.detalle : plazoSistema(c, e)}</span>
-                <span><Estado tono={tono}>{unoDe(e)}</Estado></span>
+                <span><Estado tono={tono}>{!esTaller && c.estado === "prueba_vencida" ? "Prueba terminada" : unoDe(e)}</Estado></span>
                 <span className="der imp">
                   {esTaller
                     ? (c.pendiente > 0 ? <b className="mal">{euros(c.pendiente)}</b> : <span className="suave">{euros(c.gastado)} cobrados</span>)
@@ -218,7 +220,9 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                 {(() => {
                   const ests = abierto.tipo === "taller" ? EST_TALLER : EST_SIS;
                   const e = ests.find(([k]) => k === (abierto.tipo === "taller" ? abierto.c.estado : abierto.c._e));
-                  return e ? <Estado tono={e[2]}>{e[3]}</Estado> : null;
+                  if (!e) return null;
+                  if (abierto.tipo !== "taller" && e[0] === "prueba") return <Estado tono={pruebaApurada(abierto.c) ? "aviso" : ""}>{abierto.c.estado === "prueba_vencida" ? "Prueba terminada" : "En prueba"}</Estado>;
+                  return <Estado tono={e[2]}>{e[3]}</Estado>;
                 })()}
               </div>
             </div>
