@@ -4004,23 +4004,41 @@ function InsigniaUsuario({ onCerrarSesion, onIrVista, tema, onTema }) {
         <ChevronDown size={15} className="fz-usuario-chev" />
       </button>
       {abierto && (
-        <div className="fz-desp fz-desp-usuario" role="menu">
-          <div className="fz-u-cab"><span className="fz-ava fz-ava-g">{inicial}</span><div><b>{nombre}</b><small>Administrador · Sede principal</small></div></div>
-          <div className="fz-desp-sep" />
-          {onIrVista && <button type="button" role="menuitem" className="fz-op" onClick={() => { onIrVista("ajustes"); setAbierto(false); }}><Settings size={16} /> Ajustes y manual de uso</button>}
-          {onIrVista && <button type="button" role="menuitem" className="fz-op" onClick={() => { onIrVista("estado-sistemas"); setAbierto(false); }}><Activity size={16} /> Estado de sistemas</button>}
+        // Menú de tu cuenta (opción B, 12/12/2026): accesos en mosaico, el tema como interruptor y «Salir» arriba
+        <div className="fz-desp fz-desp-cuenta" role="menu">
+          <div className="fz-cu-cab">
+            <span className="fz-ava fz-ava-g">{inicial}</span>
+            <div className="fz-cu-quien"><b>{nombre}</b><small>Administrador · Sede principal</small></div>
+            <button type="button" role="menuitem" className="fz-cu-salir" onClick={onCerrarSesion}><LogOut size={14} /> Salir</button>
+          </div>
+          {onIrVista && (
+            <div className="fz-cu-mosaico">
+              {[
+                ["ajustes", "Ajustes", "Negocio y usuarios", Settings, "#4F46E5"],
+                ["manual", "Manual de uso", "Paso a paso", FileText, "#0EA5E9"],
+                ["estado-sistemas", "Estado de sistemas", "Si todo funciona", Activity, "#10B981"],
+              ].map(([v, titulo, sub, Icono, c]) => (
+                <button key={v} type="button" role="menuitem" className="fz-cu-losa" style={{ "--c": c }}
+                  onClick={() => { if (v === "manual") window.__fzAbrirManual = true; onIrVista(v === "manual" ? "ajustes" : v); setAbierto(false); }}>
+                  <span className="fz-cu-ic"><Icono size={18} /></span>
+                  <b>{titulo}</b>
+                  <small>{sub}</small>
+                </button>
+              ))}
+            </div>
+          )}
           {onTema && (
             <>
-              <div className="fz-desp-grupo">Tema de la pantalla</div>
-              <div className="fz-temas-mini">
+              <div className="fz-cu-titulo">Tema de la pantalla</div>
+              <div className="fz-cu-interruptor" role="radiogroup" aria-label="Tema de la pantalla">
                 {TEMAS_INICIO.map((t) => (
-                  <button key={t.key} type="button" title={`Tema ${t.nombre}`} aria-label={`Tema ${t.nombre}`} aria-pressed={tema === t.key} className={tema === t.key ? "on" : ""} style={{ background: t.muestra }} onClick={() => onTema(t.key)} />
+                  <button key={t.key} type="button" role="radio" aria-checked={tema === t.key} className={tema === t.key ? "on" : ""} onClick={() => onTema(t.key)}>
+                    <i style={{ background: t.muestra }} />{t.nombre}
+                  </button>
                 ))}
               </div>
             </>
           )}
-          <div className="fz-desp-sep" />
-          <button type="button" role="menuitem" className="fz-op fz-op-salir" onClick={onCerrarSesion}><LogOut size={16} /> Cerrar sesión</button>
         </div>
       )}
     </div>
@@ -10414,7 +10432,8 @@ section{page-break-inside:avoid}@media print{body{margin:0}}</style></head>
 }
 
 function ManualUso() {
-  const [abierto, setAbierto] = useState(false);
+  // Si vienes de «Manual de uso» en el menú de tu cuenta, se abre ya desplegado
+  const [abierto, setAbierto] = useState(() => { if (window.__fzAbrirManual) { window.__fzAbrirManual = false; return true; } return false; });
   const [busqueda, setBusqueda] = useState("");
   const [abiertas, setAbiertas] = useState(() => new Set(["inicio"]));
 
@@ -12358,6 +12377,25 @@ function FirztnetPanel({ onCerrarSesion }) {
         .fz-desp-avisos { width: 400px; max-height: 70vh; overflow-y: auto; }
         .fz-desp-semaforo { width: 360px; left: 0; right: auto; }
         .fz-desp-usuario { width: 270px; }
+        .fz-desp-cuenta { width: min(420px, calc(100vw - 24px)); padding: 16px; border-radius: 24px; background: #FFFFFF !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+        .fz-cu-cab { display: flex; align-items: center; gap: 12px; padding: 2px 2px 14px; }
+        .fz-cu-cab .fz-ava { width: 46px; height: 46px; font-size: 17px; }
+        .fz-cu-quien { min-width: 0; }
+        .fz-cu-quien b { display: block; font-size: 16px; text-transform: capitalize; }
+        .fz-cu-quien small { font-size: 12px; color: ${COLORS.textDim}; }
+        .fz-cu-salir { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 11px; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+        .fz-cu-salir:hover { background: #FEE2E2; }
+        .fz-cu-mosaico { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        .fz-cu-losa { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 13px 12px; border-radius: 18px; border: 1px solid ${COLORS.line}; background: #F8FAFC; color: ${COLORS.text}; font: inherit; text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+        .fz-cu-losa:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -14px rgba(15,23,42,.5); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
+        .fz-cu-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 8px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, #FFFFFF); }
+        .fz-cu-losa b { font-size: 13.5px; line-height: 1.25; }
+        .fz-cu-losa small { font-size: 11.5px; color: ${COLORS.textDim}; }
+        .fz-cu-titulo { margin: 16px 4px 8px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: ${COLORS.textDim}; }
+        .fz-cu-interruptor { display: flex; gap: 5px; padding: 5px; border-radius: 14px; background: #F1F5F9; }
+        .fz-cu-interruptor button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: ${COLORS.textDim}; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+        .fz-cu-interruptor button i { width: 16px; height: 16px; border-radius: 5px; display: block; }
+        .fz-cu-interruptor button.on { background: #FFFFFF; color: ${COLORS.text}; box-shadow: 0 2px 8px -3px rgba(15,23,42,.3); }
         .fz-desp-cab { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px 10px; }
         .fz-desp-cab b { font-size: 14px; }
         .fz-desp-cab span { margin-left: auto; font-size: 11.5px; color: ${COLORS.textDim}; }

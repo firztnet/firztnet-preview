@@ -4,11 +4,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Flame, Users, CalendarCheck, Package, Clock, LayoutGrid } from "lucide-react";
 import "./inicio-taller.css";
 
+// Desde el 12/12/2026 solo quedan Central y Día (Noche, Aurora y Grafito se quitaron).
+// Si alguien tenía guardado uno de los quitados, temaGuardado() le devuelve Central.
 export const TEMAS_INICIO = [
-  { key: "central", nombre: "Central (Aurora)", muestra: "linear-gradient(135deg,#FFB4A2,#A5B4FC 50%,#99F6E4)" },
-  { key: "noche", nombre: "Noche", muestra: "linear-gradient(135deg,#070B16 50%,#F59E0B 50%)" },
-  { key: "aurora", nombre: "Aurora", muestra: "linear-gradient(135deg,#7C3AED 50%,#2DD4BF 50%)" },
-  { key: "grafito", nombre: "Grafito", muestra: "linear-gradient(135deg,#18181B 50%,#F97316 50%)" },
+  { key: "central", nombre: "Central", muestra: "linear-gradient(135deg,#FFB4A2,#A5B4FC 50%,#99F6E4)" },
   { key: "dia", nombre: "Día", muestra: "linear-gradient(135deg,#EEF2F8 50%,#1D4ED8 50%)" },
 ];
 

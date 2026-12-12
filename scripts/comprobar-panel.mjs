@@ -64,6 +64,7 @@ const OBLIGATORIO = {
     ['/central/ingresos', 'Central: Ingresos por sección y por cliente'],
     ['function SemaforoPagina', 'Central: pantalla completa del semáforo de sistemas'],
     ['PAGINAS_BARRA', 'Central: pantallas completas de los botones de la barra'],
+    ['fz-desp-cuenta', 'Central: menú de tu cuenta (mosaico)'],
   ],
   'src/inicio-taller.jsx': [['export', 'Pantalla principal nueva']],
   'src/central-inicio.jsx': [['export default function CentralInicio', 'Central: pantalla de inicio'], ['/central/cobros', 'Central: inicio con los cobros']],
