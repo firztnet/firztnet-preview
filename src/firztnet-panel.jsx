@@ -3650,10 +3650,10 @@ function textoNovedades(nov) {
   return `${plural(visitas, "visita nueva", "visitas nuevas")} en tus webs${porSitio ? ` (${porSitio})` : ""}${clics > 0 ? ` · ${plural(clics, "clic", "clics")}` : ""}`;
 }
 
-function CampanitaNotificaciones({ onIrVista, onAbrirTicket }) {
-  const [abierta, setAbierta] = useState(false);
+// Desde el 12/12/2026 la campana abre una pantalla completa con los avisos (opción C), no una ventana encima.
+// El mismo componente pinta el botón (pagina=false) y la pantalla (pagina=true).
+function CampanitaNotificaciones({ onIrVista, onAbrirTicket, onAbrir, activo, pagina }) {
   const [items, setItems] = useState([]);
-  const ref = useRef(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -3755,14 +3755,6 @@ function CampanitaNotificaciones({ onIrVista, onAbrirTicket }) {
     return () => window.removeEventListener("fn:notificaciones-actualizar", cargar);
   }, [cargar]);
 
-  useEffect(() => {
-    function alClicarFuera(e) {
-      if (ref.current && !ref.current.contains(e.target)) setAbierta(false);
-    }
-    document.addEventListener("mousedown", alClicarFuera);
-    return () => document.removeEventListener("mousedown", alClicarFuera);
-  }, []);
-
   // Cada aviso con su grupo, su icono y si es urgente; el texto sin el emoji del principio (ya lleva icono)
   const avisos = items.map((it) => {
     const estilo = ESTILO_AVISO[it.tipo] || ESTILO_AVISO.otro;
@@ -3772,50 +3764,59 @@ function CampanitaNotificaciones({ onIrVista, onAbrirTicket }) {
   const urgentes = avisos.filter((a) => a.urgente).length;
   const revisar = avisos.length - urgentes;
 
-  return (
-    <div ref={ref} style={{ position: "relative" }}>
-      <button type="button" className={`fz-avisos${avisos.length ? "" : " fz-avisos-ok"}`} onClick={() => setAbierta((v) => !v)} aria-expanded={abierta} title="Avisos">
-        <span className="fz-avisos-camp">{avisos.length ? <BellRing size={16} /> : <Bell size={16} />}</span>
-        <span className="fz-avisos-txt">
-          <b>{avisos.length ? `${avisos.length} ${avisos.length === 1 ? "aviso" : "avisos"}` : "Sin avisos"}</b>
-          <small>{avisos.length ? "pulsa para verlos" : "todo al día"}</small>
-        </span>
-        {avisos.length > 0 && <span className="fz-avisos-num">{avisos.length}</span>}
-        {avisos.length > 0 && (
-          <span className="fz-avisos-chips">
-            {urgentes > 0 && <i style={{ "--c": COLORS.rust }}>{urgentes} {urgentes === 1 ? "urgente" : "urgentes"}</i>}
-            {revisar > 0 && <i style={{ "--c": "#F59E0B" }}>{revisar} revisar</i>}
-          </span>
-        )}
-      </button>
-      {abierta && (
-        <div className="fz-desp fz-desp-avisos" role="menu">
-          <div className="fz-desp-cab"><b>Centro de avisos</b><span>{avisos.length ? `${urgentes} urgentes · ${revisar} a revisar` : ""}</span></div>
-          {avisos.length === 0 ? (
-            <div className="fz-desp-vacio">Todo al día — sin avisos pendientes.</div>
-          ) : (
-            ["Taller", "Mi empresa", "Firztnet"].map((grupo) => {
-              const lista = avisos.filter((a) => a.grupo === grupo);
-              if (!lista.length) return null;
-              return (
-                <div key={grupo}>
-                  <div className="fz-desp-grupo">{grupo}</div>
+  if (pagina) {
+    const GRUPOS = [["Firztnet", "Tus sistemas y clientes"], ["Taller", "Reparaciones"], ["Mi empresa", "Flota y empresa"]];
+    return (
+      <>
+        <div className="fz-pg-resumen" style={{ "--rc": avisos.length ? (urgentes ? COLORS.rust : "#F59E0B") : "#10B981" }}>
+          <span className="fz-pg-resumen-ic">{avisos.length || "✓"}</span>
+          <div>
+            <b>{avisos.length ? `${avisos.length} ${avisos.length === 1 ? "cosa necesita" : "cosas necesitan"} que hagas algo` : "Todo al día: no hay avisos"}</b>
+            <span>{avisos.length ? `${urgentes} ${urgentes === 1 ? "urgente" : "urgentes"} · ${revisar} para revisar · ordenados por lo más urgente. Pulsa cada uno para ir a arreglarlo.` : "Se revisa solo cada minuto."}</span>
+          </div>
+        </div>
+        <div className="fz-pg-dos">
+          {GRUPOS.map(([grupo, sub]) => {
+            const lista = avisos.filter((a) => a.grupo === grupo);
+            if (!lista.length) return null;
+            return (
+              <div key={grupo}>
+                <div className="fz-pg-grupo">{grupo} · {sub} <span className="fz-pg-cuenta">{lista.length}</span></div>
+                <div className="fz-pg-lista">
                   {lista.map((a, k) => {
                     const Icono = a.icono;
                     return (
-                      <button key={k} type="button" role="menuitem" className="fz-aviso" style={{ "--c": a.urgente ? COLORS.rust : a.color }} onClick={() => { a.accion(); setAbierta(false); }}>
-                        <span className="fz-aviso-ic"><Icono size={15} /></span>
-                        <span className="fz-aviso-tx">{a.limpio}{a.urgente && <em>Urgente</em>}</span>
+                      <button key={k} type="button" className="fz-pg-aviso" style={{ "--c": a.urgente ? COLORS.rust : a.color }} onClick={() => a.accion()}>
+                        <span className="fz-pg-aviso-ic"><Icono size={17} /></span>
+                        <span className="fz-pg-aviso-tx">{a.limpio}{a.urgente && <em>Urgente</em>}</span>
+                        <span className="fz-pg-ir">Ir <ChevronRight size={14} /></span>
                       </button>
                     );
                   })}
                 </div>
-              );
-            })
-          )}
+              </div>
+            );
+          })}
         </div>
+      </>
+    );
+  }
+
+  return (
+    <button type="button" className={`fz-avisos${avisos.length ? "" : " fz-avisos-ok"}${activo ? " fz-on" : ""}`} onClick={onAbrir} aria-pressed={!!activo} title="Avisos">
+      <span className="fz-avisos-camp">{avisos.length ? <BellRing size={16} /> : <Bell size={16} />}</span>
+      <span className="fz-avisos-txt">
+        <b>{avisos.length ? `${avisos.length} ${avisos.length === 1 ? "aviso" : "avisos"}` : "Sin avisos"}</b>
+        <small>{avisos.length ? "pulsa para verlos" : "todo al día"}</small>
+      </span>
+      {avisos.length > 0 && <span className="fz-avisos-num">{avisos.length}</span>}
+      {avisos.length > 0 && (
+        <span className="fz-avisos-chips">
+          {urgentes > 0 && <i style={{ "--c": COLORS.rust }}>{urgentes} {urgentes === 1 ? "urgente" : "urgentes"}</i>}
+          {revisar > 0 && <i style={{ "--c": "#F59E0B" }}>{revisar} revisar</i>}
+        </span>
       )}
-    </div>
+    </button>
   );
 }
 
@@ -3843,27 +3844,26 @@ const ESTILO_AVISO = {
 // Lo que se cuenta como urgente: sistemas caídos, copias atrasadas, cobros y ayudas marcadas urgentes
 const AVISOS_URGENTES = ["caido", "silencio", "copia", "cobro"];
 
+// Pantallas completas que abren los botones de la barra de arriba (opción C, 12/12/2026)
+const PAGINAS_BARRA = ["pg-estado", "pg-sistemas", "pg-avisos"];
+
 // Para el lanzador de sistemas: el estado de cada uno lo da el mismo vigilante que el semáforo
 const cargarSaludLanzador = () => apiGet("/central/salud");
 
 // -------------------- Semáforo de tus sistemas y webs (lee el vigilante de Central) --------------------
-function SemaforoSistemas({ onIrVista }) {
+// El botón de la barra da el color de un vistazo; al pulsarlo se abre la pantalla completa (opción C, 12/12/2026).
+function useSaludSistemas() {
   const [salud, setSalud] = useState(null); // null = cargando; false = sin datos
-  const [abierto, setAbierto] = useState(false);
-  const ref = useRef(null);
+  const cargar = useCallback(() => apiGet("/central/salud").then(setSalud).catch(() => setSalud(false)), []);
   useEffect(() => {
-    let vivo = true;
-    const cargar = () => apiGet("/central/salud").then((d) => { if (vivo) setSalud(d); }).catch(() => { if (vivo) setSalud(false); });
     cargar();
     const t = setInterval(cargar, 120000); // el vigilante comprueba cada 2 minutos
-    return () => { vivo = false; clearInterval(t); };
-  }, []);
-  useEffect(() => {
-    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
-    document.addEventListener("mousedown", fuera);
-    return () => document.removeEventListener("mousedown", fuera);
-  }, []);
+    return () => clearInterval(t);
+  }, [cargar]);
+  return [salud, cargar];
+}
 
+function resumenSalud(salud) {
   const lista = ((salud && salud.sistemas) || []).filter((x) => x.activo);
   const caidos = lista.filter((x) => x.estado === "caido");
   const lentos = lista.filter((x) => x.estado === "lento");
@@ -3880,45 +3880,107 @@ function SemaforoSistemas({ onIrVista }) {
   else if (lista.length) { color = "#10B981"; texto = "Todo en marcha"; sub = `${lista.length} sistemas`; }
   const ultima = lista.map((x) => x.ultima_comprobacion).filter(Boolean).sort().pop();
   const minutos = ultima ? Math.max(0, Math.round((Date.now() - new Date(ultima).getTime()) / 60000)) : null;
+  return { lista, caidos, lentos, callados, color, texto, sub, minutos };
+}
+
+function SemaforoSistemas({ onAbrir, activo }) {
+  const [salud] = useSaludSistemas();
+  const { color, texto, sub } = resumenSalud(salud);
+  return (
+    <button type="button" className={`fz-semaforo${activo ? " fz-on" : ""}`} style={{ "--sc": color }} onClick={onAbrir} aria-pressed={!!activo} title="Estado de tus sistemas y webs">
+      <i />
+      <span className="fz-semaforo-txt">{texto}</span>
+      {sub && <small>· {sub}</small>}
+    </button>
+  );
+}
+
+// Pantalla completa del semáforo: resumen grande y, en dos columnas, tus sistemas y tus webs
+function SemaforoPagina({ onIrVista }) {
+  const [salud, recargar] = useSaludSistemas();
+  const [comprobando, setComprobando] = useState(false);
+  const { lista, caidos, lentos, callados, color, minutos } = resumenSalud(salud);
   const COLOR = { ok: "#10B981", lento: "#F59E0B", caido: COLORS.rust };
   const TEXTO = { ok: "Funciona", lento: "Lento", caido: "Caído", desconocido: "Sin comprobar" };
-
+  const bien = lista.length - caidos.length - lentos.length;
+  async function comprobar() {
+    setComprobando(true);
+    try { await apiPost("/central/salud/comprobar", {}); await recargar(); } catch (e) { /* se ve en el resumen */ }
+    setComprobando(false);
+  }
+  const fila = (x) => {
+    const seg = x.ms != null ? x.ms / 1000 : null;
+    const c = COLOR[x.estado] || "#94A3B8";
+    let host = x.url;
+    try { host = new URL(x.url).hostname; } catch (e) { /* se deja tal cual */ }
+    return (
+      <div key={x.id} className="fz-pg-fila" style={{ "--c": c }}>
+        <span className="fz-pg-punto" />
+        <span className="fz-pg-nom"><b>{x.nombre}</b><small>{x.estado === "caido" ? (x.error || "No responde") : host}</small></span>
+        <span className="fz-pg-vel" title={x.disponibilidad_30d != null ? `Disponible el ${String(x.disponibilidad_30d).replace(".", ",")} % de los últimos 30 días` : ""}>
+          <i><u style={{ width: `${seg == null ? 0 : Math.min(100, Math.max(6, (seg / 3) * 100))}%` }} /></i>
+          {seg == null ? "—" : `${seg.toFixed(2).replace(".", ",")} s`}
+        </span>
+        <em className="fz-pg-chip">{TEXTO[x.estado] || x.estado}</em>
+        <a className="fz-pg-abrir" href={x.url} target="_blank" rel="noopener noreferrer">Abrir</a>
+      </div>
+    );
+  };
+  const sistemas = lista.filter((x) => x.tipo !== "web");
+  const webs = lista.filter((x) => x.tipo === "web");
   return (
-    <div ref={ref} style={{ position: "relative" }}>
-      <button type="button" className="fz-semaforo" style={{ "--sc": color }} onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} title="Estado de tus sistemas y webs">
-        <i />
-        <span className="fz-semaforo-txt">{texto}</span>
-        {sub && <small>· {sub}</small>}
-      </button>
-      {abierto && (
-        <div className="fz-desp fz-desp-semaforo">
-          <div className="fz-desp-cab"><b>Tus sistemas y webs</b><span>{minutos === null ? "" : minutos === 0 ? "comprobado ahora" : `comprobado hace ${minutos} min`}</span></div>
-          {!lista.length && <div className="fz-desp-vacio">{salud === false ? "No se ha podido consultar el vigilante de Central." : "Todavía no hay sistemas vigilados."}</div>}
-          {lista.map((x) => (
-            <div key={x.id} className="fz-sis" style={{ "--sc": COLOR[x.estado] || "#94A3B8" }} title={x.url}>
-              <span className="fz-sis-p" />
-              <b>{x.nombre}</b>
-              {x.estado === "caido"
-                ? <em className="fz-sis-error">{x.error || "No responde"}</em>
-                : <span className="fz-sis-ms">{x.ms != null ? `${(x.ms / 1000).toFixed(2).replace(".", ",")} s` : "—"}</span>}
-              <em>{TEXTO[x.estado] || x.estado}</em>
-            </div>
-          ))}
+    <>
+      <div className="fz-pg-resumen" style={{ "--rc": color }}>
+        <span className="fz-pg-resumen-ic">{caidos.length || lentos.length || callados.length ? "!" : "✓"}</span>
+        <div>
+          <b>{salud === null ? "Comprobando…" : salud === false ? "No se ha podido consultar el vigilante de Central" : `${bien} de ${lista.length} funcionando bien`}</b>
+          <span>
+            {[caidos.length && `${caidos.length} ${caidos.length === 1 ? "caído" : "caídos"}`, lentos.length && `${lentos.length} ${lentos.length === 1 ? "va lento" : "van lentos"}`,
+              minutos === null ? "" : minutos === 0 ? "comprobado ahora" : `comprobado hace ${minutos} min`, "se revisa solo cada 2 min"].filter(Boolean).join(" · ")}
+          </span>
+        </div>
+        <span className="fz-pg-resumen-acc">
+          <button type="button" onClick={comprobar} disabled={comprobando}><RefreshCw size={14} /> {comprobando ? "Comprobando…" : "Comprobar ahora"}</button>
+          <button type="button" onClick={() => onIrVista("estado-sistemas")}><Activity size={14} /> Historial y ajustes</button>
+        </span>
+      </div>
+      <div className="fz-pg-dos">
+        <div>
+          <div className="fz-pg-grupo">Sistemas <span className="fz-pg-cuenta">{sistemas.length}</span></div>
+          <div className="fz-pg-lista">{sistemas.length ? sistemas.map(fila) : <div className="fz-pg-vacio">Todavía no hay sistemas vigilados.</div>}</div>
+        </div>
+        <div>
+          <div className="fz-pg-grupo">Webs <span className="fz-pg-cuenta">{webs.length}</span></div>
+          <div className="fz-pg-lista">{webs.length ? webs.map(fila) : <div className="fz-pg-vacio">Todavía no hay webs vigiladas.</div>}</div>
           {callados.length > 0 && (
             <>
-              <div className="fz-desp-grupo">Sin enviar datos a Central</div>
-              {callados.map((x) => (
-                <div key={x.sistema} className="fz-sis" style={{ "--sc": "#F59E0B" }}>
-                  <span className="fz-sis-p" />
-                  <b>{x.nombre}</b>
-                  <em>{x.minutos >= 120 ? `${Math.round(x.minutos / 60)} h` : `${x.minutos} min`} callado</em>
-                </div>
-              ))}
+              <div className="fz-pg-grupo">Sin enviar datos a Central <span className="fz-pg-cuenta">{callados.length}</span></div>
+              <div className="fz-pg-lista">
+                {callados.map((x) => (
+                  <div key={x.sistema} className="fz-pg-fila fz-pg-fila-corta" style={{ "--c": "#F59E0B" }}>
+                    <span className="fz-pg-punto" />
+                    <span className="fz-pg-nom"><b>{x.nombre}</b><small>Su sistema no ha mandado su lista de clientes</small></span>
+                    <em className="fz-pg-chip">{x.minutos >= 120 ? `${Math.round(x.minutos / 60)} h` : `${x.minutos} min`} callado</em>
+                  </div>
+                ))}
+              </div>
             </>
           )}
-          <button type="button" className="fz-desp-pie" onClick={() => { onIrVista("estado-sistemas"); setAbierto(false); }}>Ver Estado de sistemas</button>
         </div>
-      )}
+      </div>
+    </>
+  );
+}
+
+// Marco común de las pantallas que abren los botones de la barra (semáforo, sistemas y avisos)
+function PaginaBarra({ titulo, sub, onVolver, children }) {
+  return (
+    <div className="fz-pg">
+      <button type="button" className="fz-pg-volver" onClick={onVolver}>← Volver</button>
+      <div className="fz-pg-hoja">
+        <div className="fz-pg-cab"><h1>{titulo}</h1><p>{sub}</p></div>
+        <div className="fz-pg-cuerpo">{children}</div>
+      </div>
     </div>
   );
 }
@@ -11876,6 +11938,15 @@ function FirztnetPanel({ onCerrarSesion }) {
     } catch { /* dirección rara: se abre el inicio */ }
     return "central";
   });
+  // Pantallas que abren los botones de la barra (semáforo, sistemas, avisos): al volver, se regresa a donde estabas
+  const [vistaPrevia, setVistaPrevia] = useState("central");
+  const abrirPaginaBarra = (v) => {
+    setMenuAbierto(false); setMostrarMasMovil(false);
+    if (vista === v) { setVista(vistaPrevia || "central"); return; }
+    if (!PAGINAS_BARRA.includes(vista)) setVistaPrevia(vista);
+    setVista(v);
+  };
+  const volverDePagina = () => setVista(vistaPrevia || "central");
 
   // Dos métricas de eficiencia, calculadas al vuelo de las reparaciones ya cargadas —
   // no dependen de ninguna ruta nueva del backend.
@@ -12667,8 +12738,8 @@ function FirztnetPanel({ onCerrarSesion }) {
               </button>
             </nav>
             <div className="fz-cabecera-der" style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
-              <SemaforoSistemas onIrVista={setVista} />
-              <LanzadorSistemas cargarSalud={cargarSaludLanzador} onIrVista={(v) => { setVista(v); setMenuAbierto(false); setMostrarMasMovil(false); }} />
+              <SemaforoSistemas onAbrir={() => abrirPaginaBarra("pg-estado")} activo={vista === "pg-estado"} />
+              <LanzadorSistemas onAbrir={() => abrirPaginaBarra("pg-sistemas")} activo={vista === "pg-sistemas"} />
               <button
                 type="button"
                 className={`fn-boton-buscar fz-lupa${vista === "buscar" ? " fz-on" : ""}`}
@@ -12678,13 +12749,13 @@ function FirztnetPanel({ onCerrarSesion }) {
               >
                 <Search size={18} />
               </button>
-              <CampanitaNotificaciones onIrVista={setVista} onAbrirTicket={(t) => setSelected(t)} />
+              <CampanitaNotificaciones onIrVista={setVista} onAbrirTicket={(t) => setSelected(t)} onAbrir={() => abrirPaginaBarra("pg-avisos")} activo={vista === "pg-avisos"} />
               <InsigniaUsuario onCerrarSesion={onCerrarSesion} onIrVista={setVista} tema={temaInicio} onTema={cambiarTemaInicio} />
             </div>
           </div>
           <div>
           {/* En Clientes no se repite el título: arriba ya está marcado «Clientes» */}
-          {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && (
+          {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && !PAGINAS_BARRA.includes(vista) && (
           <div className="fn-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
             <div>
               <h1 style={{ fontFamily: "Oswald", fontSize: 24, margin: 0, letterSpacing: 0.3 }}>
@@ -12751,6 +12822,21 @@ function FirztnetPanel({ onCerrarSesion }) {
           {vista === "garantias" && <GarantiasActivasView onAbrir={(t) => setSelected(t)} reparaciones={reparaciones} />}
           {vista === "ventas" && <VentasView />}
           {vista === "ingresos" && <IngresosView />}
+          {vista === "pg-estado" && (
+            <PaginaBarra titulo="Tus sistemas y webs" sub="Si funcionan y cuánto tardan en responder. Se comprueban solos cada 2 minutos." onVolver={volverDePagina}>
+              <SemaforoPagina onIrVista={setVista} />
+            </PaginaBarra>
+          )}
+          {vista === "pg-sistemas" && (
+            <PaginaBarra titulo="Abrir un sistema" sub="Entra directamente en cualquiera de tus sistemas. El punto de color es su estado ahora mismo." onVolver={volverDePagina}>
+              <LanzadorSistemas pagina cargarSalud={cargarSaludLanzador} onIrVista={setVista} />
+            </PaginaBarra>
+          )}
+          {vista === "pg-avisos" && (
+            <PaginaBarra titulo="Avisos" sub="Lo que necesita que hagas algo, ordenado por lo más urgente." onVolver={volverDePagina}>
+              <CampanitaNotificaciones pagina onIrVista={setVista} onAbrirTicket={(t) => setSelected(t)} />
+            </PaginaBarra>
+          )}
           {vista === "presupuestos" && <PresupuestosView />}
           {vista === "visitas-web" && <VisitasWebView />}
           {vista === "rendimiento" && <RendimientoView />}

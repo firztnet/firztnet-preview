@@ -62,6 +62,8 @@ const OBLIGATORIO = {
     ['import SuspensionesView', 'Central: suspensiones'],
     ['/central/cobros/todos', 'Central: Cobros con todos los clientes y su ficha'],
     ['/central/ingresos', 'Central: Ingresos por sección y por cliente'],
+    ['function SemaforoPagina', 'Central: pantalla completa del semáforo de sistemas'],
+    ['PAGINAS_BARRA', 'Central: pantallas completas de los botones de la barra'],
   ],
   'src/inicio-taller.jsx': [['export', 'Pantalla principal nueva']],
   'src/central-inicio.jsx': [['export default function CentralInicio', 'Central: pantalla de inicio'], ['/central/cobros', 'Central: inicio con los cobros']],
