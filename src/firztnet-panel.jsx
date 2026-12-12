@@ -3995,7 +3995,6 @@ function InsigniaUsuario({ onCerrarSesion, onIrVista, tema, onTema }) {
     document.addEventListener("mousedown", fuera);
     return () => document.removeEventListener("mousedown", fuera);
   }, []);
-  const inicial = (nombre || "?").charAt(0).toUpperCase();
   return (
     <div ref={ref} style={{ position: "relative" }}>
       <button type="button" className="fz-usuario" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} title="Tu cuenta">
@@ -4007,7 +4006,7 @@ function InsigniaUsuario({ onCerrarSesion, onIrVista, tema, onTema }) {
         // Menú de tu cuenta (opción B, 12/12/2026): accesos en mosaico, el tema como interruptor y «Salir» arriba
         <div className="fz-desp fz-desp-cuenta" role="menu">
           <div className="fz-cu-cab">
-            <span className="fz-ava fz-ava-g">{inicial}</span>
+            <img className="fz-ava-logo fz-ava-logo-g" src="/logo-firztnet-animado.svg" alt="" width={46} height={46} />
             <div className="fz-cu-quien"><b>{nombre}</b><small>Administrador · Sede principal</small></div>
             <button type="button" role="menuitem" className="fz-cu-salir" onClick={onCerrarSesion}><LogOut size={14} /> Salir</button>
           </div>
@@ -12374,6 +12373,7 @@ function FirztnetPanel({ onCerrarSesion }) {
         .fz-ava-g { width: 42px; height: 42px; font-size: 16px; }
         .fz-ava-logo { width: 40px; height: 40px; border-radius: 12px; display: block; flex-shrink: 0; filter: drop-shadow(0 3px 6px rgba(0,0,0,.22)); transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
         .fz-usuario:hover .fz-ava-logo { transform: rotate(-4deg) scale(1.06); }
+        .fz-ava-logo-g { width: 46px; height: 46px; border-radius: 14px; }
         .fz-desp { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; background: ${COLORS.surface}; border: 1px solid ${COLORS.line}; border-radius: 16px; box-shadow: 0 24px 50px -18px rgba(0,0,0,.5); padding: 8px; animation: fzAparece .16s ease; color: ${COLORS.text}; }
         @keyframes fzAparece { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
         .fz-desp-avisos { width: 400px; max-height: 70vh; overflow-y: auto; }
@@ -12616,7 +12616,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           style={{ width: 288, background: `linear-gradient(180deg, ${COLORS.menuBg}F7, ${COLORS.menuBg}EB)`, backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", borderRight: `1px solid ${COLORS.menuBorde}`, minHeight: "100vh", padding: "16px 14px 14px", flexShrink: 0, display: "flex", flexDirection: "column" }}
         >
           <div className="fn-logo fz-menu-cab">
-            <button type="button" className="fz-menu-logo" onClick={() => { setVista("reparaciones"); setMenuAbierto(false); }} title="Ir a la pantalla principal">
+            <button type="button" className="fz-menu-logo" onClick={() => { setVista("central"); setMenuAbierto(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} title="Ir al inicio de Central">
               <LogoAnimado key={menuAbierto ? "abierto" : "cerrado"} />
             </button>
             <button
@@ -12696,7 +12696,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           </div>
 
           <div className="fz-menu-pie">
-            <span className="fz-menu-avatar">{(nombreUsuarioDelToken() || "?").charAt(0).toUpperCase()}</span>
+            <img className="fz-ava-logo" src="/logo-firztnet-animado.svg" alt="" width={36} height={36} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.menuTexto, textTransform: "capitalize", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{nombreUsuarioDelToken()}</div>
               <div style={{ fontSize: 11, color: COLORS.textDim }}>Activo · Sede principal</div>
