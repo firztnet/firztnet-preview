@@ -12,6 +12,8 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const OBLIGATORIO = {
   'src/firztnet-panel.jsx': [
+    ['function PreciosModulos(', 'Central: precios generales de los módulos extra'],
+    ['<PrecioModulo f={f} m={m}', 'Central: precio de cada módulo en la ficha del cliente'],
     ['function ModulosExtra', 'Central: módulos extra (reseñas) en la ficha del cliente'],
     ['inicio-taller', 'Pantalla principal nueva'],
     ['<LanzadorSistemas', 'Central: botón ⊞ para abrir tus sistemas'],

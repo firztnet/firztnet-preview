@@ -6548,16 +6548,23 @@ function CuotaCliente({ f, onGuardada }) {
   }
   return (
     <div style={{ background: COLORS.surface, borderRadius: 8, padding: "8px 10px", marginBottom: 10 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: COLORS.textDim, textTransform: "uppercase" }}>Cuánto te paga al mes</div>
+      <div style={{ fontSize: 10, fontWeight: 700, color: COLORS.textDim, textTransform: "uppercase" }}>Cuota de su sistema al mes</div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
-        <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder={f.ingreso_mes_cents ? String(f.ingreso_mes_cents / 100).replace(".", ",") : "0"} style={{ width: 90, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "5px 8px", fontSize: 13, fontFamily: "Inter" }} />
+        <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder={f.cuota_base_cents ? String(f.cuota_base_cents / 100).replace(".", ",") : "0"} style={{ width: 90, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "5px 8px", fontSize: 13, fontFamily: "Inter" }} />
         <span style={{ fontSize: 13 }}>€</span>
         <button onClick={guardar} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "5px 10px", fontSize: 11.5 }}>Guardar</button>
         {aviso && <span style={{ fontSize: 11.5, color: aviso === "Guardado" ? COLORS.green : COLORS.rust }}>{aviso}</span>}
       </div>
       <div style={{ fontSize: 11, color: COLORS.textDim, marginTop: 4 }}>
-        {f.cuota_manual_cents !== null && f.cuota_manual_cents !== undefined ? "Puesto por ti." : f.ingreso_mes_cents ? `Según su sistema: ${euros(f.ingreso_mes_cents)} al mes. Escríbelo solo si es distinto.` : "Su sistema no lo indica: escríbelo para que cuente en tus ingresos."}
+        {f.cuota_manual_cents !== null && f.cuota_manual_cents !== undefined ? "Puesto por ti. Sin los módulos extra: esos se suman solos." : f.cuota_base_cents ? `Según su sistema: ${euros(f.cuota_base_cents)} al mes. Escríbelo solo si es distinto.` : "Su sistema no lo indica: escríbelo para que cuente en tus ingresos."}
       </div>
+      {f.extras_mes_cents > 0 && (
+        <div style={{ fontSize: 12.5, color: COLORS.text, marginTop: 6, paddingTop: 6, borderTop: `1px dashed ${COLORS.line}` }}>
+          Cuota {euros(f.cuota_base_cents)}
+          {(f.modulos || []).filter((m) => m.activo && m.precio_cents > 0).map((m) => <span key={m.clave}> + {m.nombre} {euros(m.precio_cents)}</span>)}
+          {" = "}<strong>{euros(f.ingreso_mes_cents)} al mes</strong>
+        </div>
+      )}
     </div>
   );
 }
@@ -6565,6 +6572,90 @@ function CuotaCliente({ f, onGuardada }) {
 // Módulos extra que activas o desactivas a este cliente (p. ej. Reseñas). Central solo guarda el sí/no:
 // sus datos (las opiniones de sus clientes) se quedan en su sistema y no se borran al desactivar.
 const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇" };
+// Qué aparece o desaparece en su sistema al activar o desactivar cada módulo
+const EFECTO_MODULO = {
+  resenas: { on: "le aparecen el botón «Pedir reseña» y el panel de opiniones", off: "desaparecen el botón «Pedir reseña» y el panel de opiniones. No se borra ninguna opinión" },
+  tarjeta: { on: "le aparecen su tarjeta digital con el QR y los botones para enviarla", off: "deja de verse su tarjeta digital (el enlace y el QR dejan de funcionar)" },
+};
+const aCentimos = (texto) => { const t = String(texto).trim().replace(",", "."); if (t === "") return null; const c = Math.round(Number(t) * 100); return Number.isFinite(c) && c >= 0 ? c : NaN; };
+const aTexto = (c) => (c === null || c === undefined ? "" : String(c / 100).replace(".", ","));
+
+// Precio de un módulo para este cliente: el general o uno propio (p. ej. un descuento)
+function PrecioModulo({ f, m, onCambiado }) {
+  const [editando, setEditando] = useState(false);
+  const [valor, setValor] = useState("");
+  const [aviso, setAviso] = useState("");
+  async function guardar(cents) {
+    if (Number.isNaN(cents)) { setAviso("Escribe un precio, por ejemplo 5 o 4,90"); return; }
+    try { onCambiado(await apiPatch(`/central/clientes/${f.id}/modulos/${m.clave}`, { precio_cents: cents })); setEditando(false); setAviso(""); }
+    catch (e) { setAviso(e.message); }
+  }
+  const propio = m.precio_propio_cents !== null && m.precio_propio_cents !== undefined;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12, marginTop: 6, color: COLORS.textDim }}>
+      {!editando ? (
+        <>
+          <span><strong style={{ color: COLORS.text }}>{euros(m.precio_cents)} al mes</strong> {propio ? `· precio para este cliente (el general es ${euros(m.precio_general_cents)})` : "· precio general"}</span>
+          <button type="button" onClick={() => { setValor(aTexto(m.precio_cents)); setEditando(true); }} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>{propio ? "Cambiar" : "Precio distinto"}</button>
+          {propio && <button type="button" onClick={() => guardar(null)} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>Volver al general</button>}
+        </>
+      ) : (
+        <>
+          <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" autoFocus aria-label={`Precio de ${m.nombre} para ${f.nombre}`}
+            style={{ width: 70, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "4px 7px", fontSize: 12.5, fontFamily: "Inter", background: COLORS.surface, color: COLORS.text }} />
+          <span>€ al mes para este cliente</span>
+          <button type="button" onClick={() => guardar(aCentimos(valor) ?? 0)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "3px 10px", fontSize: 11.5 }}>Guardar</button>
+          <button type="button" onClick={() => setEditando(false)} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>Cancelar</button>
+        </>
+      )}
+      {aviso && <span style={{ color: COLORS.rust, fontWeight: 600 }}>{aviso}</span>}
+    </div>
+  );
+}
+
+// Precio general al mes de cada módulo extra (se suma solo a cada cliente que lo tenga activado)
+function PreciosModulos() {
+  const [lista, setLista] = useState(null);
+  const [valores, setValores] = useState({});
+  const [aviso, setAviso] = useState({});
+  useEffect(() => {
+    apiGet("/central/modulos").then((d) => { setLista(d); setValores(Object.fromEntries(d.map((m) => [m.clave, aTexto(m.precio_cents)]))); }).catch(() => setLista([]));
+  }, []);
+  async function guardar(clave) {
+    const cents = aCentimos(valores[clave]);
+    if (cents === null || Number.isNaN(cents)) { setAviso({ [clave]: "Escribe un precio, por ejemplo 5 o 4,90" }); return; }
+    try { setLista(await apiPatch(`/central/modulos/${clave}`, { precio_cents: cents })); setAviso({ [clave]: "Guardado" }); setTimeout(() => setAviso({}), 2000); }
+    catch (e) { setAviso({ [clave]: e.message }); }
+  }
+  if (!lista || lista.length === 0) return null;
+  return (
+    <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${COLORS.amber}`, borderRadius: 12, padding: 14, marginBottom: 16 }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text }}>Precios de los módulos extra</div>
+      <div style={{ fontSize: 12, color: COLORS.textDim, margin: "3px 0 10px" }}>Lo que cobras al mes por cada módulo. Se suma solo a lo que te paga cada cliente que lo tenga activado. A un cliente concreto le puedes poner otro precio desde su ficha.</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
+        {lista.map((m) => (
+          <div key={m.clave} style={{ background: COLORS.surfaceRaised, borderRadius: 10, padding: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 18 }}>{ICONO_MODULO[m.clave] || "🧩"}</span>
+              <strong style={{ fontSize: 13.5, color: COLORS.text, flex: 1 }}>{m.nombre}</strong>
+            </div>
+            <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
+              <input value={valores[m.clave] ?? ""} onChange={(e) => setValores({ ...valores, [m.clave]: e.target.value })} inputMode="decimal" placeholder="0" aria-label={`Precio de ${m.nombre}`}
+                onKeyDown={(e) => { if (e.key === "Enter") guardar(m.clave); }}
+                style={{ width: 80, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "5px 8px", fontSize: 13, fontFamily: "Inter", background: COLORS.surface, color: COLORS.text }} />
+              <span style={{ fontSize: 13 }}>€ al mes</span>
+              <button type="button" onClick={() => guardar(m.clave)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "5px 10px", fontSize: 11.5 }}>Guardar</button>
+              {aviso[m.clave] && <span style={{ fontSize: 11.5, color: aviso[m.clave] === "Guardado" ? COLORS.green : COLORS.rust }}>{aviso[m.clave]}</span>}
+            </div>
+            <div style={{ fontSize: 11.5, color: COLORS.textDim, marginTop: 6 }}>
+              {m.activos ? `${m.activos} cliente${m.activos === 1 ? "" : "s"} lo tiene${m.activos === 1 ? "" : "n"} · ${euros(m.ingreso_mes_cents)} al mes` : "Ningún cliente lo tiene todavía"}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 function ModulosExtra({ f, onCambiado }) {
   const [pidiendo, setPidiendo] = useState(null); // módulo pendiente de confirmar
   const [motivo, setMotivo] = useState("");
@@ -6609,11 +6700,14 @@ function ModulosExtra({ f, onCambiado }) {
               </button>
             </div>
             <div style={{ fontSize: 12, color: estado.c, fontWeight: 600, marginTop: 8 }}>{estado.t}</div>
+            <PrecioModulo f={f} m={m} onCambiado={onCambiado} />
             {pidiendo?.clave === m.clave && (
               <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: COLORS.surfaceRaised, border: `1px solid ${m.activo ? COLORS.rust : COLORS.green}` }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: COLORS.text }}>{m.activo ? `¿Desactivar ${m.nombre.toLowerCase()} a ${f.nombre}?` : `¿Activar ${m.nombre.toLowerCase()} a ${f.nombre}?`}</div>
                 <div style={{ fontSize: 12, color: COLORS.textDim, margin: "4px 0 8px", lineHeight: 1.5 }}>
-                  {m.activo ? "En su próxima conexión desaparecen el botón «Pedir reseña» y el panel de opiniones. No se borra ninguna opinión." : "En su próxima conexión (como mucho 10 minutos) le aparecen el botón «Pedir reseña» y el panel de opiniones."}
+                  {m.activo
+                    ? `En su próxima conexión ${(EFECTO_MODULO[m.clave] || {}).off || "deja de verlo"}.${m.precio_cents ? ` Se dejan de sumar ${euros(m.precio_cents)} a lo que te paga al mes.` : ""}`
+                    : `En su próxima conexión (como mucho 10 minutos) ${(EFECTO_MODULO[m.clave] || {}).on || "le aparece"}.${m.precio_cents ? ` Se suman ${euros(m.precio_cents)} a lo que te paga al mes.` : ""}`}
                 </div>
                 <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={120} placeholder="Motivo (opcional): p. ej. «lo ha contratado» o «dejó de pagar el extra»"
                   style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "7px 9px", fontSize: 12.5, fontFamily: "Inter", marginBottom: 8, background: COLORS.surface, color: COLORS.text }} />
@@ -6913,7 +7007,7 @@ function CampusTotales() {
 function ClientesSistemasView({ onIrVista }) {
   // Tablero (11/12/2026): pestañas por sistema y por el taller, columnas por estado; la ficha se abre a la derecha
   return (
-    <ClientesTablero apiGet={apiGet} onIrVista={onIrVista} cabecera={<CampusTotales />}
+    <ClientesTablero apiGet={apiGet} onIrVista={onIrVista} cabecera={<><PreciosModulos /><CampusTotales /></>}
       renderFicha={(id, cerrar) => <FichaCliente id={id} onCerrar={cerrar} />} />
   );
 }

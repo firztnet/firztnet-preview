@@ -4,7 +4,7 @@
 //  · y un único panel con los estados de ese sistema como pestañas y su lista a lo ancho.
 // Colores: neutros; el acento del tema solo marca lo elegido; rojo = hay que actuar, ámbar = pronto.
 // Al pulsar un cliente se abre su ficha a la derecha.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Coffee, Scissors, Home, Truck, Recycle, Wallet, ShoppingBasket, Wrench, Layers } from "lucide-react";
 import "./central.css";
 
@@ -83,6 +83,9 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
     setError(a.status === "rejected" && b.status === "rejected" ? "No se pudieron cargar los clientes." : "");
   }, [apiGet]);
   useEffect(() => { cargar(); const t = setInterval(cargar, 120000); return () => clearInterval(t); }, [cargar]);
+  // Al cerrar una ficha se recarga la lista (p. ej. si le has activado un módulo, su cuota cambia)
+  const habiaFicha = useRef(false);
+  useEffect(() => { if (abierto) habiaFicha.current = true; else if (habiaFicha.current) { habiaFicha.current = false; cargar(); } }, [abierto, cargar]);
   useEffect(() => {
     if (!abierto) return undefined;
     const tecla = (e) => { if (e.key === "Escape") setAbierto(null); };
