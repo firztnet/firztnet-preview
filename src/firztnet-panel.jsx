@@ -1147,7 +1147,7 @@ function LogoAnimado() {
         <div style={{ fontFamily: "Sora, Inter, sans-serif", fontWeight: 800, fontSize: 23, letterSpacing: "-0.02em", color: COLORS.text }}>
           Firzt<span style={{ color: "#D4A03A" }}>net</span>
         </div>
-        <div style={{ marginTop: 5, fontSize: 10.5, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: "#C8902E" }}>Reparaciones</div>
+        <div style={{ marginTop: 5, fontSize: 10.5, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: "#C8902E" }}>Central</div>
       </div>
     </div>
   );
@@ -3999,7 +3999,7 @@ function InsigniaUsuario({ onCerrarSesion, onIrVista, tema, onTema }) {
   return (
     <div ref={ref} style={{ position: "relative" }}>
       <button type="button" className="fz-usuario" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} title="Tu cuenta">
-        <span className="fz-ava">{inicial}</span>
+        <img className="fz-ava-logo" src="/logo-firztnet-animado.svg" alt="" width={40} height={40} />
         <span className="fz-usuario-txt"><b>{nombre}</b><small>Administrador</small></span>
         <ChevronDown size={15} className="fz-usuario-chev" />
       </button>
@@ -12372,6 +12372,8 @@ function FirztnetPanel({ onCerrarSesion }) {
         .fz-ava { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(135deg, #3B82F6, #F59E0B); position: relative; flex-shrink: 0; }
         .fz-ava::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: #10B981; border: 2px solid ${COLORS.surface}; }
         .fz-ava-g { width: 42px; height: 42px; font-size: 16px; }
+        .fz-ava-logo { width: 40px; height: 40px; border-radius: 12px; display: block; flex-shrink: 0; filter: drop-shadow(0 3px 6px rgba(0,0,0,.22)); transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+        .fz-usuario:hover .fz-ava-logo { transform: rotate(-4deg) scale(1.06); }
         .fz-desp { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; background: ${COLORS.surface}; border: 1px solid ${COLORS.line}; border-radius: 16px; box-shadow: 0 24px 50px -18px rgba(0,0,0,.5); padding: 8px; animation: fzAparece .16s ease; color: ${COLORS.text}; }
         @keyframes fzAparece { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
         .fz-desp-avisos { width: 400px; max-height: 70vh; overflow-y: auto; }
@@ -12733,6 +12735,8 @@ function FirztnetPanel({ onCerrarSesion }) {
         )}
 
         <main className="fn-main" style={{ flex: 1, minWidth: 0, padding: "26px 32px", maxWidth: 1180 }}>
+          {/* Franja esmerilada detrás de la barra: lo que pasa por debajo al hacer scroll se difumina */}
+          <div className="fz-cbar-velo" aria-hidden="true" />
           <div className="fz-cbar">
             <div className="fn-menu-izquierda" style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <button
