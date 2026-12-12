@@ -200,6 +200,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                 <span className="cli">
                   <span className="ini">{iniciales(c.nombre)}</span>
                   <span><b>{c.nombre}</b>{!esTaller && (c.modulos || []).some((m) => m.clave === "resenas" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el módulo de reseñas">★ Reseñas</em>}
+                    {!esTaller && (c.modulos || []).some((m) => m.clave === "tarjeta" && m.activo) && <em className="fz-cl-extra" title="Tiene activada la tarjeta digital">📇 Tarjeta</em>}
                     <small>{esTaller ? [c.codigo, c.telefono].filter(Boolean).join(" · ") : [nombreSis(c.sistema), c.contacto_nombre, c.contacto_telefono].filter(Boolean).join(" · ")}</small>
                   </span>
                 </span>

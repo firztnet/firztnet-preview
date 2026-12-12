@@ -6564,7 +6564,7 @@ function CuotaCliente({ f, onGuardada }) {
 
 // Módulos extra que activas o desactivas a este cliente (p. ej. Reseñas). Central solo guarda el sí/no:
 // sus datos (las opiniones de sus clientes) se quedan en su sistema y no se borran al desactivar.
-const ICONO_MODULO = { resenas: "⭐" };
+const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇" };
 function ModulosExtra({ f, onCambiado }) {
   const [pidiendo, setPidiendo] = useState(null); // módulo pendiente de confirmar
   const [motivo, setMotivo] = useState("");
