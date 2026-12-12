@@ -7409,12 +7409,47 @@ function RiesgoView() {
 }
 
 // -------------------- vista: Cobros (Firztnet Central) --------------------
-// Las cuotas que se renuevan en los próximos 30 días y las vencidas, con el recordatorio preparado.
+// Todos los clientes que pagan o van a pagar, por apartados: los que te deben, los próximos 30 días,
+// los que no tienen fecha de renovación, los que están en prueba y los que están al día. Pulsando el nombre se abre su ficha.
+const GRUPOS_COBRO = [
+  { clave: "deben", titulo: "🔴 Te deben", ayuda: "Cuota vencida o sistema suspendido.", color: "#DC2626" },
+  { clave: "proximos", titulo: "🟠 Próximos 30 días", ayuda: "Con el recordatorio preparado.", color: "#D97706" },
+  { clave: "sin_fecha", titulo: "⚠️ Sin fecha de renovación", ayuda: "Pónsela en su panel: si no, Central no puede avisarte de su cobro.", color: "#CA8A04" },
+  { clave: "prueba", titulo: "🧪 En prueba", ayuda: "Su primer cobro llega cuando termina la prueba.", color: "#2563EB" },
+  { clave: "al_dia", titulo: "🟢 Al día", ayuda: "Renuevan dentro de más de 30 días.", color: "#16A34A" },
+];
+
+function plazoCobro(c) {
+  if (c.grupo === "deben") {
+    if (c.estado === "suspendido") return `Suspendido${c.motivo_suspension ? ` · ${c.motivo_suspension}` : ""}${c.renueva ? ` · cuota del ${fechaCorta(c.renueva)}` : ""}`;
+    return c.renueva ? `Vencida el ${fechaCorta(c.renueva)}` : "Cuota vencida";
+  }
+  if (c.grupo === "proximos") return c.dias === 0 ? "Se renueva hoy" : `Se renueva el ${fechaCorta(c.renueva)} (en ${c.dias} día${c.dias > 1 ? "s" : ""})`;
+  if (c.grupo === "al_dia") return `Renueva el ${fechaCorta(c.renueva)} (en ${c.dias} días)`;
+  if (c.grupo === "prueba") {
+    if (c.estado === "prueba_vencida") return c.prueba_hasta ? `La prueba terminó el ${fechaCorta(c.prueba_hasta)}` : "La prueba terminó";
+    if (c.dias === null || c.dias === undefined) return "En prueba";
+    return c.dias <= 0 ? "La prueba termina hoy" : `La prueba termina ${c.prueba_hasta ? `el ${fechaCorta(c.prueba_hasta)} ` : ""}(en ${c.dias} día${c.dias > 1 ? "s" : ""})`;
+  }
+  return "Sin fecha de renovación";
+}
+
 function CobrosView() {
-  const [lista, setLista] = useState(null);
+  const [datos, setDatos] = useState(null);
   const [aviso, setAviso] = useState("");
-  const cargar = useCallback(async () => { try { setLista(await apiGet("/central/cobros")); } catch (e) { setLista([]); } }, []);
-  useEffect(() => { cargar(); }, [cargar]);
+  const [abierto, setAbierto] = useState(null);
+  const [cerrados, setCerrados] = useState({});
+  const [buscar, setBuscar] = useState("");
+  const cargar = useCallback(async () => {
+    try { setDatos(await apiGet("/central/cobros/todos")); } catch (e) { setDatos({ clientes: [], resumen: {} }); setAviso(e.message); }
+  }, []);
+  useEffect(() => { if (!abierto) cargar(); }, [abierto, cargar]); // al cerrar una ficha, la lista se pone al día
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const tecla = (e) => { if (e.key === "Escape") setAbierto(null); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [abierto]);
 
   async function porCorreo(c) {
     if (!window.confirm(`¿Enviar el recordatorio de cobro por correo a ${c.contacto_email}?`)) return;
@@ -7436,43 +7471,92 @@ function CobrosView() {
     } catch (e) { setAviso(e.message); }
   }
 
-  if (!lista) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
-  const vencidas = lista.filter((c) => c.vencida);
-  const total = lista.reduce((s, c) => s + c.importe_cents, 0);
+  if (!datos) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
+  const { clientes = [], resumen = {} } = datos;
+  const q = buscar.trim().toLowerCase();
+  const visibles = q ? clientes.filter((c) => `${c.nombre} ${c.contacto_nombre || ""}`.toLowerCase().includes(q)) : clientes;
+  const boton = { flex: "none", padding: "6px 10px", fontSize: 11.5 };
   return (
-    <div>
+    <div className="fz-cl">
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 14 }}>
-        <StatCard label="Por cobrar (30 días)" value={euros(total)} icon={Banknote} accent={COLORS.green} />
-        <StatCard label="Renovaciones" value={lista.length} icon={Calendar} accent={COLORS.amber} />
-        <StatCard label="Vencidas" value={vencidas.length} icon={Flame} accent={COLORS.rust} />
+        <StatCard label="Total al mes (los que pagan)" value={euros(resumen.total_mes_cents || 0)} icon={TrendingUp} accent={COLORS.green} />
+        <StatCard label="Por cobrar (30 días y vencidas)" value={euros(resumen.por_cobrar_cents || 0)} icon={Banknote} accent={COLORS.amber} />
+        <StatCard label="Te deben" value={resumen.deben || 0} icon={Flame} accent={COLORS.rust} />
+        <StatCard label="Clientes" value={clientes.length} icon={Users} accent={COLORS.slate} />
       </div>
-      <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>Cada mañana a las 9:00 te llega un Telegram con las cuotas que se renuevan en 3 días o ya vencidas. Aquí tienes el mensaje preparado para cada cliente: por WhatsApp o por correo (solo sale cuando pulsas).</div>
+      <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>Aquí están todos tus clientes que pagan o van a pagar. Pulsa el nombre para abrir su ficha. Cada mañana a las 9:00 te llega un Telegram con las cuotas que se renuevan en 3 días o ya vencidas; el recordatorio por WhatsApp o por correo solo sale cuando pulsas.</div>
+      <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente…" aria-label="Buscar cliente"
+        style={{ width: "100%", maxWidth: 320, fontSize: 13, padding: "8px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text, marginBottom: 12, boxSizing: "border-box", fontFamily: "inherit" }} />
       {aviso && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: aviso.startsWith("✓") ? COLORS.green : COLORS.rust }}>{aviso}</div>}
-      {lista.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>Ninguna renovación en los próximos 30 días. (Solo salen los clientes activos con fecha de renovación en su sistema.)</div>}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {lista.map((c) => {
-          const info = SISTEMAS_AYUDA[c.sistema] || { label: c.sistema, color: COLORS.slate };
-          return (
-            <div key={c.id} style={{ background: COLORS.surface, border: `1px solid ${c.vencida ? "#FCA5A5" : COLORS.line}`, borderLeft: `4px solid ${info.color}`, borderRadius: 12, padding: "12px 14px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <div>
-                  <strong>{c.nombre}</strong> <span style={{ fontSize: 11, color: info.color, fontWeight: 700 }}>· {info.label}</span>
-                  <div style={{ fontSize: 12.5, color: c.vencida || c.dias <= 3 ? COLORS.rust : COLORS.textDim, fontWeight: c.vencida || c.dias <= 3 ? 700 : 400 }}>
-                    {c.vencida ? `Vencida el ${fechaCorta(c.renueva)}` : c.dias === 0 ? "Se renueva hoy" : `Se renueva el ${fechaCorta(c.renueva)} (en ${c.dias} día${c.dias > 1 ? "s" : ""})`}
-                    {c.importe_cents ? ` · ${euros(c.importe_cents)}` : " · sin cuota apuntada"}
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {c.whatsapp && <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>Recordar por WhatsApp</a>}
-                  {c.contacto_email && <button onClick={() => porCorreo(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "6px 10px", fontSize: 11.5 }}>✉️ Por correo</button>}
-                  <button onClick={() => registrar(c)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "6px 10px", fontSize: 11.5 }}><CheckCircle2 size={13} /> Apuntar cobro</button>
-                </div>
+      {clientes.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>Todavía no tienes clientes que paguen o estén en prueba.</div>}
+      {GRUPOS_COBRO.map((g) => {
+        const filas = visibles.filter((c) => c.grupo === g.clave);
+        if (!filas.length) return null;
+        const suma = filas.reduce((s, c) => s + (c.importe_cents || 0), 0);
+        const cerrado = cerrados[g.clave];
+        return (
+          <section key={g.clave} style={{ marginBottom: 18 }}>
+            <button type="button" onClick={() => setCerrados({ ...cerrados, [g.clave]: !cerrado })} aria-expanded={!cerrado}
+              style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", background: "none", border: "none", padding: "4px 0 8px", cursor: "pointer", color: COLORS.text, textAlign: "left", fontFamily: "inherit" }}>
+              <ChevronDown size={16} style={{ transform: cerrado ? "rotate(-90deg)" : "none", transition: "transform .15s" }} />
+              <span style={{ fontSize: 15, fontWeight: 800 }}>{g.titulo}</span>
+              <span style={{ fontSize: 11.5, fontWeight: 800, color: "#FFFFFF", background: g.color, borderRadius: 999, padding: "1px 8px" }}>{filas.length}</span>
+              {suma > 0 && <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>· {euros(suma)} al mes</span>}
+              <span style={{ fontSize: 12, color: COLORS.textDim, marginLeft: "auto" }}>{g.ayuda}</span>
+            </button>
+            {!cerrado && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {filas.map((c) => {
+                  const info = SISTEMAS_AYUDA[c.sistema] || { label: c.sistema, color: COLORS.slate };
+                  const urgente = c.grupo === "deben" || (c.grupo === "proximos" && c.dias <= 3);
+                  return (
+                    <div key={c.id} style={{ background: COLORS.surface, border: `1px solid ${c.grupo === "deben" ? "#FCA5A5" : COLORS.line}`, borderLeft: `4px solid ${info.color}`, borderRadius: 12, padding: "12px 14px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                        <div>
+                          <button type="button" onClick={() => setAbierto(c)} title="Abrir su ficha"
+                            style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: COLORS.text, fontSize: 14.5, fontWeight: 700, textDecoration: "underline", textDecorationColor: COLORS.line, textUnderlineOffset: 3, fontFamily: "inherit" }}>{c.nombre}</button>{" "}
+                          <span style={{ fontSize: 11, color: info.color, fontWeight: 700 }}>· {info.label}</span>
+                          <div style={{ fontSize: 12.5, color: urgente ? COLORS.rust : COLORS.textDim, fontWeight: urgente ? 700 : 400 }}>
+                            {plazoCobro(c)}
+                            {c.importe_cents ? ` · ${euros(c.importe_cents)}${c.grupo === "prueba" ? " al mes cuando pague" : ""}` : " · sin cuota apuntada"}
+                          </div>
+                          {(c.contacto_nombre || c.contacto_telefono) && <div style={{ fontSize: 11.5, color: COLORS.textDim }}>{c.contacto_nombre || ""}{c.contacto_telefono ? `${c.contacto_nombre ? " · " : ""}${c.contacto_telefono}` : ""}</div>}
+                        </div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <button onClick={() => setAbierto(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}><FileText size={13} /> Ficha</button>
+                          {c.whatsapp && <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), ...boton, textDecoration: "none" }}>Recordar por WhatsApp</a>}
+                          {c.texto && c.contacto_email && <button onClick={() => porCorreo(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}>✉️ Por correo</button>}
+                          <button onClick={() => registrar(c)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), ...boton }}><CheckCircle2 size={13} /> Apuntar cobro</button>
+                        </div>
+                      </div>
+                      {c.texto && <div style={{ fontSize: 12, color: COLORS.textDim, background: COLORS.surfaceRaised, borderRadius: 8, padding: "6px 9px", marginTop: 8 }}>{c.texto}</div>}
+                    </div>
+                  );
+                })}
               </div>
-              <div style={{ fontSize: 12, color: COLORS.textDim, background: COLORS.surfaceRaised, borderRadius: 8, padding: "6px 9px", marginTop: 8 }}>{c.texto}</div>
+            )}
+          </section>
+        );
+      })}
+      {q && visibles.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim }}>Ningún cliente coincide con «{buscar}».</div>}
+      {abierto && (
+        <>
+          <div className="fz-cl-velo" onClick={() => setAbierto(null)} />
+          <aside className="fz-cl-ficha" role="dialog" aria-label={`Ficha de ${abierto.nombre}`}>
+            <div className="fz-cl-ficha-cab">
+              <button type="button" className="x" onClick={() => setAbierto(null)} aria-label="Cerrar">✕</button>
+              <div>
+                <small>{(SISTEMAS_AYUDA[abierto.sistema] || { label: abierto.sistema }).label}</small>
+                <h2>{abierto.nombre}</h2>
+                <div style={{ fontSize: 12.5, color: COLORS.textDim }}>{plazoCobro(abierto)}</div>
+              </div>
             </div>
-          );
-        })}
-      </div>
+            <div className="fz-cl-ficha-cuerpo">
+              <FichaCliente id={abierto.id} onCerrar={() => setAbierto(null)} />
+            </div>
+          </aside>
+        </>
+      )}
     </div>
   );
 }

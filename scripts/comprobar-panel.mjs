@@ -60,6 +60,7 @@ const OBLIGATORIO = {
     ['const MENU_CENTRAL', 'Central: barra de arriba con el menú'],
     ['["suspensiones", ', 'Menú: suspensiones'],
     ['import SuspensionesView', 'Central: suspensiones'],
+    ['/central/cobros/todos', 'Central: Cobros con todos los clientes y su ficha'],
   ],
   'src/inicio-taller.jsx': [['export', 'Pantalla principal nueva']],
   'src/central-inicio.jsx': [['export default function CentralInicio', 'Central: pantalla de inicio'], ['/central/cobros', 'Central: inicio con los cobros']],
