@@ -12,6 +12,7 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const OBLIGATORIO = {
   'src/firztnet-panel.jsx': [
+    ['function BotonesResenaTarjeta(', 'Reparaciones: pedir reseña y enviar mi tarjeta por WhatsApp'],
     ['function PreciosModulos(', 'Central: precios generales de los módulos extra'],
     ['<PrecioModulo f={f} m={m}', 'Central: precio de cada módulo en la ficha del cliente'],
     ['function ModulosExtra', 'Central: módulos extra (reseñas) en la ficha del cliente'],

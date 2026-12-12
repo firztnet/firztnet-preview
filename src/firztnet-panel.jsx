@@ -2246,6 +2246,13 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           </div>
         )}
 
+        {["entregado", "completado"].includes(t.estado_actual) && t.cliente?.telefono && (
+          <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
+            <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>Ya entregado</div>
+            <BotonesResenaTarjeta nombre={t.cliente.nombre} telefono={t.cliente.telefono} equipo={t.equipo} soloResena />
+          </div>
+        )}
+
         {t.tipo_trabajo === "domicilio" && (
           <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
             <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>Mano de obra</div>
@@ -3160,6 +3167,39 @@ function esClienteEliminado(c) {
   return (c?.nombre || "").startsWith("Cliente eliminado (RGPD");
 }
 
+// Pedir reseña en Google y enviar tu tarjeta digital por WhatsApp (ficha del cliente y reparaciones entregadas)
+let configuracionTaller = null;
+const cargarConfiguracionTaller = () => (configuracionTaller = configuracionTaller || apiGet("/configuracion").catch(() => { configuracionTaller = null; return {}; }));
+function BotonesResenaTarjeta({ nombre, telefono, equipo, soloResena = false }) {
+  const [conf, setConf] = useState(null);
+  const [aviso, setAviso] = useState("");
+  useEffect(() => { cargarConfiguracionTaller().then(setConf); }, []);
+  const tel = telWhatsApp(telefono);
+  if (!tel) return null;
+  const negocio = conf?.nombre_negocio || "FIRZTNET";
+  const pila = (nombre || "").trim().split(" ")[0];
+  const abrir = (texto) => window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+  function pedirResena() {
+    const enlace = (conf?.enlace_resenas_google || "").trim();
+    if (!enlace) { setAviso("Falta el enlace de tu ficha de Google: ponlo en Configuración → Reseñas."); return; }
+    setAviso("");
+    abrir(`Hola${pila ? ` ${pila}` : ""}, gracias por confiar en ${negocio}${equipo ? ` con tu ${equipo}` : ""}. Si te ha gustado el servicio, ¿nos dejas una reseña en Google? Nos ayuda muchísimo y solo lleva un minuto: ${enlace}`);
+  }
+  function enviarTarjeta() {
+    abrir(`Hola${pila ? ` ${pila}` : ""}, te dejo mi tarjeta de ${negocio} para que me tengas a mano: reparaciones, WhatsApp y teléfono. Guárdala en tu móvil: ${TARJETA_DIGITAL.url}`);
+  }
+  const boton = (color) => ({ ...btnStyle("transparent", color, COLORS.line), flex: "none", padding: "7px 12px", fontSize: 12 });
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <button type="button" onClick={pedirResena} style={boton(COLORS.statusAmber)}>⭐ Pedir reseña</button>
+        {!soloResena && <button type="button" onClick={enviarTarjeta} style={boton(COLORS.green)}>📇 Enviar mi tarjeta</button>}
+      </div>
+      {aviso && <div style={{ fontSize: 11.5, color: COLORS.rust, marginTop: 4 }}>{aviso}</div>}
+    </div>
+  );
+}
+
 function ClientesView() {
   const [clientes, setClientes] = useState([]);
   const [query, setQuery] = useState("");
@@ -3466,6 +3506,8 @@ function ClientesView() {
                   </div>
                 </div>
               )}
+
+              {!editando && !esClienteEliminado(detalle) && <BotonesResenaTarjeta nombre={detalle.nombre} telefono={detalle.telefono} />}
 
               {detalle.resumen && (detalle.resumen.sin_cobrar?.length > 0 || detalle.resumen.en_garantia?.length > 0) && (
                 <div style={{ marginBottom: 14, display: "flex", flexDirection: "column", gap: 8 }}>
