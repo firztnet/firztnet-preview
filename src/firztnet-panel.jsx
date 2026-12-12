@@ -7561,6 +7561,250 @@ function CobrosView() {
   );
 }
 
+// -------------------- vista: Ingresos (Firztnet Central) --------------------
+// Todo lo que te han pagado, en tres niveles: general (arriba y gráfico de 12 meses), por sección
+// (cada sistema, el taller y las otras ventas) y por cliente, con el historial de cada pago.
+const COLOR_SECCION_INGRESOS = { reparaciones: "#F59E0B", otras: "#64748B" };
+const colorSeccion = (k) => (SISTEMAS_AYUDA[k] || {}).color || COLOR_SECCION_INGRESOS[k] || COLORS.slate;
+const ESTADO_INGRESOS = {
+  al_dia: ["Al día", "#16A34A"], debe: ["Debe", "#DC2626"], suspendido: ["Suspendido", "#DC2626"],
+  prueba: ["En prueba", "#2563EB"], sin_fecha: ["Sin fecha", "#CA8A04"], baja: ["De baja", "#64748B"],
+};
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+function periodoIngresos(clave) {
+  const h = new Date();
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (clave === "mes") return { desde: iso(new Date(h.getFullYear(), h.getMonth(), 1)), hasta: iso(h) };
+  if (clave === "anterior") return { desde: iso(new Date(h.getFullYear(), h.getMonth() - 1, 1)), hasta: iso(new Date(h.getFullYear(), h.getMonth(), 0)) };
+  if (clave === "ano") return { desde: iso(new Date(h.getFullYear(), 0, 1)), hasta: iso(h) };
+  return { desde: "", hasta: "" };
+}
+
+function IngresosView() {
+  const [periodo, setPeriodo] = useState("ano");
+  const [rango, setRango] = useState(() => periodoIngresos("ano"));
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState("");
+  const [seccion, setSeccion] = useState("todas");
+  const [buscar, setBuscar] = useState("");
+  const [abiertos, setAbiertos] = useState({});
+  const [ficha, setFicha] = useState(null);
+
+  const cargar = useCallback(async () => {
+    try {
+      const q = new URLSearchParams();
+      if (rango.desde) q.set("desde", rango.desde);
+      if (rango.hasta) q.set("hasta", rango.hasta);
+      setDatos(await apiGet(`/central/ingresos${q.toString() ? `?${q}` : ""}`));
+      setError("");
+    } catch (e) { setError(e.message); }
+  }, [rango]);
+  useEffect(() => { if (!ficha) cargar(); }, [cargar, ficha]);
+  useEffect(() => {
+    if (!ficha) return undefined;
+    const tecla = (e) => { if (e.key === "Escape") setFicha(null); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [ficha]);
+
+  function elegirPeriodo(k) { setPeriodo(k); if (k !== "otro") setRango(periodoIngresos(k)); }
+
+  if (error && !datos) return <div style={{ fontSize: 13, color: COLORS.rust }}>{error}</div>;
+  if (!datos) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
+
+  const { resumen, grafico, secciones } = datos;
+  const q = buscar.trim().toLowerCase();
+  const visibles = secciones.filter((s) => seccion === "todas" || s.clave === seccion);
+  const variacion = resumen.mes_anterior_cents ? Math.round(((resumen.este_mes_cents - resumen.mes_anterior_cents) / resumen.mes_anterior_cents) * 100) : null;
+  const textoPeriodo = { mes: "este mes", anterior: "el mes pasado", ano: "este año", todo: "desde siempre", otro: "en el periodo elegido" }[periodo];
+  const datosGrafico = grafico.map((g) => {
+    const fila = { mes: `${MESES_CORTOS[parseInt(g.mes.slice(5), 10) - 1]} ${g.mes.slice(2, 4)}` };
+    secciones.forEach((s) => { fila[s.clave] = (g[s.clave] || 0) / 100; });
+    return fila;
+  });
+  const chip = (activo) => ({ fontSize: 12.5, fontWeight: 700, padding: "7px 12px", borderRadius: 999, cursor: "pointer", fontFamily: "inherit",
+    border: `1px solid ${activo ? COLORS.amber : COLORS.line}`, background: activo ? COLORS.amber : COLORS.surface, color: activo ? "#FFFFFF" : COLORS.text });
+  const celda = { padding: "9px 10px", fontSize: 13, borderBottom: `1px solid ${COLORS.line}`, textAlign: "left", verticalAlign: "top" };
+  const cabecera = { ...celda, fontSize: 11, fontWeight: 800, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.4 };
+
+  function exportar() {
+    const filas = [["Sección", "Cliente", "Fecha", "Importe (€)", "Concepto", "Método"]];
+    visibles.forEach((s) => s.clientes.forEach((c) => c.pagos.forEach((p) => filas.push([s.nombre, c.nombre, p.fecha, (p.importe_cents / 100).toFixed(2).replace(".", ","), p.concepto, p.metodo]))));
+    const csv = "\uFEFF" + filas.map((f) => f.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `ingresos-firztnet-${rango.desde || "inicio"}-a-${rango.hasta || "hoy"}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  return (
+    <div className="fz-cl">
+      {/* Nivel 1: general */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 14 }}>
+        <StatCard label="Cobrado este mes" value={euros(resumen.este_mes_cents)} icon={Banknote} accent={COLORS.green}
+          sub={variacion === null ? "Sin cobros el mes pasado" : `${variacion >= 0 ? "▲" : "▼"} ${Math.abs(variacion)} % frente al mes pasado (${euros(resumen.mes_anterior_cents)})`} />
+        <StatCard label="Cobrado este año" value={euros(resumen.este_ano_cents)} icon={TrendingUp} accent={COLORS.amber} />
+        <StatCard label="Cuotas fijas al mes" value={euros(resumen.cuotas_mes_cents)} icon={Calendar} accent="#6366F1" sub="Lo que te dejan cada mes los clientes que pagan" />
+        <StatCard label="Cobrado en total" value={euros(resumen.total_cents)} icon={Layers} accent={COLORS.slate} />
+      </div>
+
+      <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "14px 14px 6px", marginBottom: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 2 }}>Lo cobrado en los últimos 12 meses</div>
+        <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>Cada color es una sección.</div>
+        <div style={{ width: "100%", height: 230 }}>
+          <ResponsiveContainer>
+            <BarChart data={datosGrafico} margin={{ top: 4, right: 6, left: -8, bottom: 0 }}>
+              <XAxis dataKey="mes" tick={{ fontSize: 11, fill: COLORS.textDim }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: COLORS.textDim }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v} €`} width={60} />
+              <Tooltip formatter={(v, k) => [`${Number(v).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`, (secciones.find((s) => s.clave === k) || {}).nombre || k]}
+                contentStyle={{ borderRadius: 10, fontSize: 12 }} cursor={{ fill: "rgba(100,116,139,.08)" }} />
+              {secciones.map((s, n) => <Bar key={s.clave} dataKey={s.clave} stackId="a" fill={colorSeccion(s.clave)} radius={n === secciones.length - 1 ? [4, 4, 0, 0] : 0} />)}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", padding: "6px 4px 8px" }}>
+          {secciones.map((s) => <span key={s.clave} style={{ fontSize: 11.5, color: COLORS.textDim, display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: colorSeccion(s.clave) }} />{s.nombre}</span>)}
+        </div>
+      </div>
+
+      {/* Periodo, búsqueda y exportar */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 12 }}>
+        {[["mes", "Este mes"], ["anterior", "Mes pasado"], ["ano", "Este año"], ["todo", "Todo"], ["otro", "Elegir fechas"]].map(([k, t]) => (
+          <button key={k} type="button" onClick={() => elegirPeriodo(k)} style={chip(periodo === k)}>{t}</button>
+        ))}
+        {periodo === "otro" && (
+          <span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5, color: COLORS.textDim }}>
+            del <input type="date" value={rango.desde} onChange={(e) => setRango({ ...rango, desde: e.target.value })} style={{ fontSize: 12.5, padding: "5px 7px", borderRadius: 7, border: `1px solid ${COLORS.line}` }} />
+            al <input type="date" value={rango.hasta} onChange={(e) => setRango({ ...rango, hasta: e.target.value })} style={{ fontSize: 12.5, padding: "5px 7px", borderRadius: 7, border: `1px solid ${COLORS.line}` }} />
+          </span>
+        )}
+        <span style={{ flex: 1 }} />
+        <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente…" aria-label="Buscar cliente"
+          style={{ fontSize: 13, padding: "8px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text, minWidth: 200, fontFamily: "inherit" }} />
+        <button type="button" onClick={exportar} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "8px 12px", fontSize: 12.5 }}><FileText size={14} /> Exportar a Excel</button>
+      </div>
+
+      {/* Nivel 2: por sección */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 10, marginBottom: 16 }}>
+        <button type="button" onClick={() => setSeccion("todas")}
+          style={{ textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: COLORS.text, background: COLORS.surface, borderRadius: 12, padding: "11px 13px",
+            border: `2px solid ${seccion === "todas" ? COLORS.amber : COLORS.line}` }}>
+          <div style={{ fontSize: 11.5, fontWeight: 800, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.4 }}>Todas las secciones</div>
+          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{euros(datos.periodo_total_cents)}</div>
+          <div style={{ fontSize: 11.5, color: COLORS.textDim }}>cobrado {textoPeriodo}</div>
+        </button>
+        {secciones.map((s) => (
+          <button key={s.clave} type="button" onClick={() => setSeccion(s.clave)}
+            style={{ textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: COLORS.text, background: COLORS.surface, borderRadius: 12, padding: "11px 13px",
+              borderStyle: "solid", borderWidth: "2px 2px 2px 6px", borderColor: `${seccion === s.clave ? colorSeccion(s.clave) : COLORS.line} ${seccion === s.clave ? colorSeccion(s.clave) : COLORS.line} ${seccion === s.clave ? colorSeccion(s.clave) : COLORS.line} ${colorSeccion(s.clave)}` }}>
+            <div style={{ fontSize: 11.5, fontWeight: 800, color: colorSeccion(s.clave), textTransform: "uppercase", letterSpacing: 0.4 }}>{s.nombre}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{euros(s.total_cents)}</div>
+            <div style={{ fontSize: 11.5, color: COLORS.textDim }}>
+              {s.n_clientes} cliente{s.n_clientes === 1 ? "" : "s"} · {s.n_pagos} pago{s.n_pagos === 1 ? "" : "s"}{s.cuotas_mes_cents ? ` · ${euros(s.cuotas_mes_cents)}/mes` : ""}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Nivel 3: por cliente */}
+      {visibles.map((s) => {
+        const filas = s.clientes.filter((c) => !q || c.nombre.toLowerCase().includes(q));
+        if (!filas.length) return null;
+        const esSistema = !["reparaciones", "otras"].includes(s.clave);
+        return (
+          <section key={s.clave} style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderTop: `4px solid ${colorSeccion(s.clave)}`, borderRadius: 14, padding: "12px 14px", marginBottom: 14, overflowX: "auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
+              <div style={{ fontSize: 15.5, fontWeight: 800 }}>{s.nombre}</div>
+              <div style={{ fontSize: 13, color: COLORS.textDim }}><b style={{ color: COLORS.text }}>{euros(s.total_cents)}</b> cobrado {textoPeriodo}</div>
+            </div>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 620 }}>
+              <thead>
+                <tr>
+                  <th style={cabecera}>Cliente</th>
+                  {esSistema && <th style={cabecera}>Estado</th>}
+                  {esSistema && <th style={{ ...cabecera, textAlign: "right" }}>Cuota/mes</th>}
+                  <th style={{ ...cabecera, textAlign: "right" }}>Pagos</th>
+                  <th style={cabecera}>Último pago</th>
+                  <th style={{ ...cabecera, textAlign: "right" }}>Total cobrado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filas.map((c) => {
+                  const k = `${s.clave}:${c.clave}`;
+                  const abierto = abiertos[k];
+                  const est = ESTADO_INGRESOS[c.estado];
+                  return (
+                    <React.Fragment key={k}>
+                      <tr onClick={() => setAbiertos({ ...abiertos, [k]: !abierto })} style={{ cursor: "pointer", background: abierto ? COLORS.surfaceRaised : "transparent" }}>
+                        <td style={{ ...celda, fontWeight: 700 }}>
+                          <ChevronDown size={14} style={{ verticalAlign: -2, marginRight: 4, transform: abierto ? "none" : "rotate(-90deg)", transition: "transform .15s" }} />
+                          {c.nombre}
+                        </td>
+                        {esSistema && <td style={celda}>{est ? <span style={{ fontSize: 11, fontWeight: 800, color: "#FFFFFF", background: est[1], borderRadius: 999, padding: "2px 8px" }}>{est[0]}</span> : "—"}</td>}
+                        {esSistema && <td style={{ ...celda, textAlign: "right" }}>{c.cuota_mes_cents ? euros(c.cuota_mes_cents) : "—"}</td>}
+                        <td style={{ ...celda, textAlign: "right" }}>{c.n_pagos}</td>
+                        <td style={celda}>{c.ultimo ? fechaCorta(c.ultimo) : <span style={{ color: COLORS.textDim }}>Sin pagos {textoPeriodo}</span>}</td>
+                        <td style={{ ...celda, textAlign: "right", fontWeight: 800 }}>{euros(c.total_cents)}</td>
+                      </tr>
+                      {abierto && (
+                        <tr>
+                          <td colSpan={esSistema ? 6 : 4} style={{ ...celda, background: COLORS.surfaceRaised, padding: "8px 12px 12px 30px" }}>
+                            {c.pagos.length === 0
+                              ? <div style={{ fontSize: 12.5, color: COLORS.textDim }}>No hay pagos apuntados {textoPeriodo}.{esSistema ? " Cuando te pague, pulsa «Apuntar cobro» en Cobros." : ""}</div>
+                              : (
+                                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                                  <thead><tr><th style={cabecera}>Fecha</th><th style={cabecera}>Concepto</th><th style={cabecera}>Método</th><th style={{ ...cabecera, textAlign: "right" }}>Importe</th></tr></thead>
+                                  <tbody>
+                                    {c.pagos.map((p, n) => (
+                                      <tr key={n}>
+                                        <td style={{ ...celda, whiteSpace: "nowrap" }}>{fechaCorta(p.fecha)}</td>
+                                        <td style={{ ...celda, color: COLORS.textDim }}>{p.concepto}</td>
+                                        <td style={celda}>{p.metodo || "—"}</td>
+                                        <td style={{ ...celda, textAlign: "right", fontWeight: 700, color: p.importe_cents < 0 ? COLORS.rust : COLORS.text }}>{euros(p.importe_cents)}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              )}
+                            {c.id && (
+                              <button type="button" onClick={(e) => { e.stopPropagation(); setFicha({ ...c, sistema: s.clave }); }}
+                                style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "6px 10px", fontSize: 11.5, marginTop: 8 }}><FileText size={13} /> Abrir su ficha</button>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        );
+      })}
+      {secciones.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>Todavía no hay cobros apuntados.</div>}
+
+      {ficha && (
+        <>
+          <div className="fz-cl-velo" onClick={() => setFicha(null)} />
+          <aside className="fz-cl-ficha" role="dialog" aria-label={`Ficha de ${ficha.nombre}`}>
+            <div className="fz-cl-ficha-cab">
+              <button type="button" className="x" onClick={() => setFicha(null)} aria-label="Cerrar">✕</button>
+              <div>
+                <small>{(SISTEMAS_AYUDA[ficha.sistema] || { label: ficha.sistema }).label}</small>
+                <h2>{ficha.nombre}</h2>
+                <div style={{ fontSize: 12.5, color: COLORS.textDim }}>{euros(ficha.total_cents)} cobrado {textoPeriodo}</div>
+              </div>
+            </div>
+            <div className="fz-cl-ficha-cuerpo"><FichaCliente id={ficha.id} onCerrar={() => setFicha(null)} /></div>
+          </aside>
+        </>
+      )}
+    </div>
+  );
+}
+
 // -------------------- vista: Punto de venta (Firztnet POS en las tiendas) --------------------
 // Alta de tiendas con su código de activación, cuota o pago único, cobros, ordenadores y copias.
 const ESTADO_TIENDA = {
@@ -11513,7 +11757,7 @@ function PropuestaPublica() {
 const MENU_GRUPOS = [
   // Firztnet Central (10/12/2026): todo el negocio arriba; Reparaciones (el taller) es una sección más
   { seccion: "Central", key: "central", icon: LayoutGrid, label: "Inicio", movil: "principal", pestanas: [["central", "Resumen"], ["cuadro", "Cuadro de mando"]] },
-  { seccion: "Central", key: "cobros", icon: Banknote, label: "Cobros", movil: "mas", pestanas: [["cobros", "Cobros"], ["ventas", "Ventas"]] },
+  { seccion: "Central", key: "cobros", icon: Banknote, label: "Cobros", movil: "mas", pestanas: [["cobros", "Cobros"], ["ingresos", "Ingresos"], ["ventas", "Ventas"]] },
   { seccion: "Central", key: "suspensiones", icon: Pause, label: "Suspensiones", movil: "mas", pestanas: [["suspensiones", "Suspensiones"]] },
   { seccion: "Central", key: "clientes-sistemas", icon: Layers, label: "Clientes", movil: "mas",
     pestanas: [["clientes-sistemas", "Todos"], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
@@ -12454,6 +12698,7 @@ function FirztnetPanel({ onCerrarSesion }) {
                 {vista === "rma" && "Garantías con proveedores (RMA)"}
                 {vista === "garantias" && "Garantías activas de clientes"}
                 {vista === "ventas" && "Ventas de tus otros negocios"}
+                {vista === "ingresos" && "Ingresos por sección y por cliente"}
                 {vista === "presupuestos" && "Presupuestos de webs y sistemas"}
                 {vista === "visitas-web" && "Visitas de tus webs"}
                 {vista === "rendimiento" && "Rendimiento de técnicos"}
@@ -12505,6 +12750,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           {vista === "rma" && <RmaView />}
           {vista === "garantias" && <GarantiasActivasView onAbrir={(t) => setSelected(t)} reparaciones={reparaciones} />}
           {vista === "ventas" && <VentasView />}
+          {vista === "ingresos" && <IngresosView />}
           {vista === "presupuestos" && <PresupuestosView />}
           {vista === "visitas-web" && <VisitasWebView />}
           {vista === "rendimiento" && <RendimientoView />}
