@@ -12719,9 +12719,9 @@ function FirztnetPanel({ onCerrarSesion }) {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
                 title="Ir al inicio de Central"
-                aria-label="Firztnet Central: ir al inicio"
+                aria-label="Central: ir al inicio"
               >
-                <i>F</i>Firztnet
+                Central
               </button>
             </div>
             <nav className="fz-cnav" aria-label="Secciones de Central">
