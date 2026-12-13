@@ -496,3 +496,15 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
 /* Cuando la ficha ya cabe entera (se ajusta sola), sin barras de desplazamiento */
 @media (min-width:1100px){.fzb>.fzb-mitad{overflow:hidden}.fzb.fzb-nocabe>.fzb-mitad{overflow-y:auto}}
 .fzb-mitad{scrollbar-width:thin}
+/* Eliminar un cliente */
+.fzb-b-rojo{color:#B91C1C;border-color:#DC262699;margin-left:auto}
+.fzb-b-peligro{background:#DC2626;border-color:#DC2626;color:#fff}
+.fzb-velo{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:16px}
+.fzb-borrar{width:min(520px,100%);background:var(--cl-sup);color:var(--tx);border:1px solid var(--cl-linea);border-top:4px solid #DC2626;border-radius:16px;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:13.5px;line-height:1.5}
+.fzb-borrar h3{margin:0 0 10px;font-size:17px}
+.fzb-borrar ul{margin:0 0 12px;padding-left:18px}.fzb-borrar li{margin:3px 0}
+.fzb-borrar p{margin:0 0 12px}
+.fzb-borrar label{display:block;font-weight:600}
+.fzb-borrar input{display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid var(--cl-suave);border-radius:9px;padding:8px 10px;font:inherit;background:var(--cl-sup);color:var(--tx)}
+.fzb-borrar-error{margin-top:8px;color:#B91C1C;font-weight:600}
+.fzb-borrar-botones{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}

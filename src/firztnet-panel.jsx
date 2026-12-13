@@ -6869,6 +6869,7 @@ function FichaCliente({ id, onCerrar }) {
   const [f, setF] = useState(null);
   const [notas, setNotas] = useState("");
   const [guardado, setGuardado] = useState("");
+  const [borrar, setBorrar] = useState(null); // null, o { texto, error, enviando }
 
   useEffect(() => {
     apiGet(`/central/clientes/${id}`).then((d) => { setF(d); setNotas(d.notas || ""); }).catch(() => setGuardado("No se pudo cargar la ficha"));
@@ -6908,6 +6909,17 @@ function FichaCliente({ id, onCerrar }) {
     window.addEventListener("resize", pedir);
     return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener("resize", pedir); cancelAnimationFrame(pendiente); };
   }, [hayFicha]);
+
+  // Eliminar al cliente: se lo ordena a su sistema (allí sus datos se guardan aparte) y se quita de Central
+  async function eliminar() {
+    setBorrar((b) => ({ ...b, enviando: true, error: "" }));
+    try {
+      await apiPost(`/central/clientes/${id}/eliminar`, { confirm: borrar.texto.trim() });
+      onCerrar();
+    } catch (e) {
+      setBorrar((b) => ({ ...b, enviando: false, error: e.message }));
+    }
+  }
 
   async function guardarNotas() {
     try {
@@ -6952,6 +6964,45 @@ function FichaCliente({ id, onCerrar }) {
   ];
 
   return (
+    <>
+      {borrar && (
+        <div className="fzb-velo" role="dialog" aria-modal="true" aria-label={`Eliminar a ${f.nombre}`} onClick={(ev) => { if (ev.target === ev.currentTarget && !borrar.enviando) setBorrar(null); }}>
+          <div className="fzb-borrar">
+            <h3>🗑 Eliminar a {f.nombre}</h3>
+            {f.sistema === "pos" && f.estado !== "baja" ? (
+              <p>Las tiendas del Punto de venta se eliminan desde la sección <b>Punto de venta</b>.</p>
+            ) : !(f.estado === "baja" || ["hosteleria", "peluquerias"].includes(f.sistema)) ? (
+              <p>Su sistema (<b>{SISTEMAS_AYUDA[f.sistema]?.label || f.sistema}</b>) todavía no permite eliminar desde Central.
+                Elimínalo en su panel de superadministrador: cuando aquí salga <b>«De baja»</b>, vuelve a esta ficha y podrás quitarlo de Central.</p>
+            ) : (
+              <>
+                {f.estado === "baja" ? (
+                  <p>Ya no está en su sistema. Se quitará su ficha de Central. Los cobros que ya apuntaste en Ventas se quedan.</p>
+                ) : (
+                  <ul>
+                    <li>Desaparece de su sistema y de Central; su web y su panel dejan de funcionar y su dirección queda libre.</li>
+                    <li>Sus datos no se borran del todo: su sistema los guarda aparte (carpeta «eliminados») por si hubiera que recuperarlos.</li>
+                    <li>Los cobros que ya apuntaste en Ventas se quedan (son tu contabilidad).</li>
+                  </ul>
+                )}
+                <label>Para confirmar, escribe su dirección: <b>{f.slug}</b>
+                  <input autoFocus value={borrar.texto} onChange={(ev) => setBorrar({ ...borrar, texto: ev.target.value, error: "" })}
+                    onKeyDown={(ev) => { if (ev.key === "Enter" && borrar.texto.trim().toLowerCase() === f.slug.toLowerCase() && !borrar.enviando) eliminar(); }} placeholder={f.slug} />
+                </label>
+                {borrar.error && <div className="fzb-borrar-error">{borrar.error}</div>}
+              </>
+            )}
+            <div className="fzb-borrar-botones">
+              <button className="fzb-b" disabled={borrar.enviando} onClick={() => setBorrar(null)}>Cancelar</button>
+              {(f.sistema !== "pos" || f.estado === "baja") && (f.estado === "baja" || ["hosteleria", "peluquerias"].includes(f.sistema)) && (
+                <button className="fzb-b fzb-b-peligro" disabled={borrar.enviando || borrar.texto.trim().toLowerCase() !== f.slug.toLowerCase()} onClick={eliminar}>
+                  {borrar.enviando ? "Eliminando…" : "Eliminar definitivamente"}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     <div className="fzb" ref={raiz}>
       {/* ============ Lo que te paga ============ */}
       <div className="fzb-mitad fzb-din">
@@ -7061,12 +7112,14 @@ function FichaCliente({ id, onCerrar }) {
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
               <button onClick={guardarNotas} disabled={notas === (f.notas || "")} className={`fzb-b${notas === (f.notas || "") ? "" : " az"}`}>Guardar notas</button>
               <button onClick={onCerrar} className="fzb-b">Cerrar ficha</button>
+              <button onClick={() => setBorrar({ texto: "", error: "", enviando: false })} className="fzb-b fzb-b-rojo" title="Eliminar a este cliente">🗑 Eliminar cliente</button>
               {guardado && <span style={{ fontSize: 12, color: guardado.startsWith("No") ? COLORS.rust : COLORS.green, fontWeight: 600 }}>{guardado}</span>}
             </div>
           </div>
         </div>
       </div>
     </div>
+    </>
   );
 }
 
