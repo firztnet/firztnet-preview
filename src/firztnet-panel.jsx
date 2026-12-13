@@ -2071,19 +2071,38 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
   const siguiente = idx >= 0 && idx < pasosLineales - 1 ? listaEstados[idx + 1] : null;
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 }} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="fn-modal-box" style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, width: 400, maxWidth: "100%", maxHeight: "90vh", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: 24, position: "relative", boxShadow: "0 20px 60px rgba(0,0,0,0.25)" }}>
+    <div className="fn-ticket-velo" style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="fn-modal-box fn-ticket" style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, width: 400, maxWidth: "100%", maxHeight: "90vh", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: 24, position: "relative", boxShadow: "0 20px 60px rgba(0,0,0,0.25)" }}>
         <button onClick={onClose} style={{ position: "absolute", top: 16, right: 16, background: "none", border: "none", color: COLORS.textDim, cursor: "pointer" }}>
           <X size={18} />
         </button>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
+        <div className="fn-ticket-cab" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
           <div style={{ width: 22, height: 22, borderRadius: "50%", border: `2px solid ${COLORS.amber}`, flexShrink: 0 }} />
           <div>
             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, color: COLORS.amber }}>#{t.numero_orden}</div>
             <div style={{ fontFamily: "Oswald", fontSize: 18, color: COLORS.text }}>{stage.label}</div>
           </div>
+          {/* Solo en pantalla grande: quién es, por dónde va y el siguiente paso, sin bajar */}
+          <div className="fn-ticket-quien">
+            <b>{t.cliente?.nombre || "Sin cliente"}</b>
+            <span>{[t.equipo, t.cliente?.telefono].filter(Boolean).join(" · ")}</span>
+          </div>
+          <ol className="fn-ticket-etapas" aria-label="Etapas">
+            {listaEstados.slice(0, pasosLineales).map((s, i) => (
+              <li key={s.key} className={s.key === t.estado_actual ? "actual" : idx >= 0 && i < idx ? "hecha" : ""}>{s.label}</li>
+            ))}
+            {t.estado_actual === "no_reparable" && <li className="actual fallo">{stage.label}</li>}
+          </ol>
+          {!esFinal && siguiente && (
+            <button className="fn-ticket-avanzar" disabled={guardando} onClick={() => avanzar(siguiente.key)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "9px 16px" }}>
+              {guardando ? <Loader2 size={13} className="spin" /> : `→ ${siguiente.label}`}
+            </button>
+          )}
+          {error && <div className="fn-ticket-error" role="alert">{error}</div>}
         </div>
+
+        <div className="fn-ticket-cols">
 
         <div style={{ borderTop: `1px dashed ${COLORS.line}`, paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
           <Row label="Cliente" value={t.cliente?.nombre} />
@@ -2882,6 +2901,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
               Esta es una factura rectificativa (corrige a {facturaExistente.factura_original_numero}).
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>
