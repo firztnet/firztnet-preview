@@ -387,7 +387,7 @@ function VentanaDialogo({ titulo, subtitulo, onCerrar, children, ancho = 480 }) 
       onMouseDown={(e) => e.stopPropagation()}
       style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(15,23,42,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "Inter, sans-serif" }}
     >
-      <div role="dialog" aria-modal="true" aria-label={titulo} style={{ width: "100%", maxWidth: ancho, maxHeight: "90vh", overflowY: "auto", background: COLORS.surface, borderRadius: 14, boxShadow: "0 24px 60px rgba(15,23,42,0.3)" }}>
+      <div role="dialog" aria-modal="true" aria-label={titulo} className="fn-ventana" style={{ width: "100%", maxWidth: ancho, maxHeight: "90vh", overflowY: "auto", background: COLORS.surface, borderRadius: 14, boxShadow: "0 24px 60px rgba(15,23,42,0.3)" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, padding: "16px 18px", borderBottom: `1px solid ${COLORS.line}` }}>
           <div>
             <div style={{ fontSize: 15.5, fontWeight: 800, color: COLORS.text }}>{titulo}</div>
@@ -2997,16 +2997,16 @@ function NuevaReparacionModal({ onClose, onCreada }) {
   const inputStyle = { width: "100%", fontSize: 13, padding: "9px 11px", borderRadius: 7, border: `1px solid ${COLORS.line}`, boxSizing: "border-box", marginTop: 4 };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 }} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="fn-modal-box" style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, width: 380, maxWidth: "100%", maxHeight: "90vh", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: 24, position: "relative" }}>
+    <div className="fn-ticket-velo" style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="fn-modal-box fn-ticket fn-nueva" style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, width: 380, maxWidth: "100%", maxHeight: "90vh", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: 24, position: "relative" }}>
         <button onClick={onClose} style={{ position: "absolute", top: 16, right: 16, background: "none", border: "none", color: COLORS.textDim, cursor: "pointer" }}>
           <X size={18} />
         </button>
+        {/* En el ordenador: cabecera fija con el tipo de trabajo y «Dar de alta», y el formulario en tres tarjetas */}
+        <div className="fn-ticket-cab fn-nueva-cab">
         <div style={{ fontFamily: "Oswald", fontSize: 18, color: COLORS.text, marginBottom: 16 }}>Nueva reparación</div>
 
-        {error && <div style={{ fontSize: 12, color: COLORS.rust, marginBottom: 10 }}>{error}</div>}
-
-        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+        <div className="fn-nueva-tipo" style={{ display: "flex", gap: 8, marginBottom: 14 }}>
           <button
             type="button"
             onClick={() => setForm((f) => ({ ...f, tipoTrabajo: "taller" }))}
@@ -3022,11 +3022,20 @@ function NuevaReparacionModal({ onClose, onCreada }) {
             <MapPin size={13} /> A domicilio
           </button>
         </div>
+        <button className="fn-ticket-avanzar" disabled={guardando} onClick={guardar} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "9px 18px", marginLeft: "auto" }}>
+          {guardando ? "Guardando..." : "Dar de alta"}
+        </button>
+        {error && <div className="fn-nueva-error" style={{ fontSize: 12, color: COLORS.rust, marginBottom: 10 }}>{error}</div>}
+        </div>
+
+        <div className="fn-nueva-cols">
+        <div className="fn-nueva-tarjeta">
+          <div className="fn-nueva-titulo">Cliente</div>
 
         <label style={{ fontSize: 12, color: COLORS.textDim, position: "relative", display: "block" }}>Cliente
           <input style={inputStyle} value={form.nombreCliente} onChange={set("nombreCliente")} placeholder="Nombre y apellidos" autoComplete="off" />
           {sugerencias.length > 0 && (
-            <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 8, marginTop: 2, zIndex: 5, boxShadow: "0 6px 16px rgba(0,0,0,0.1)", maxHeight: 160, overflowY: "auto" }}>
+            <div className="fn-sugerencias" style={{ position: "absolute", top: "100%", left: 0, right: 0, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 8, marginTop: 2, zIndex: 5, boxShadow: "0 6px 16px rgba(0,0,0,0.1)", maxHeight: 160, overflowY: "auto" }}>
               {sugerencias.map((c) => (
                 <button
                   key={c.id}
@@ -3063,6 +3072,10 @@ function NuevaReparacionModal({ onClose, onCreada }) {
           <input style={inputStyle} type="email" value={form.email} onChange={set("email")} placeholder="cliente@email.com" />
         </label>
 
+        </div>
+
+        <div className="fn-nueva-tarjeta">
+          <div className="fn-nueva-titulo">{form.tipoTrabajo === "domicilio" ? "Servicio" : "Equipo y avería"}</div>
         {form.tipoTrabajo === "domicilio" && (
           <>
             <label style={{ fontSize: 12, color: COLORS.textDim, display: "block", marginTop: 10 }}>Dirección del servicio
@@ -3137,6 +3150,10 @@ function NuevaReparacionModal({ onClose, onCreada }) {
             )}
           </div>
         )}
+        </div>
+
+        <div className="fn-nueva-tarjeta">
+          <div className="fn-nueva-titulo">Plazo y prioridad</div>
         <label style={{ fontSize: 12, color: COLORS.textDim, display: "block", marginTop: 10 }}>Fecha estimada de entrega <span style={{ fontWeight: 400 }}>(opcional)</span>
           <input style={inputStyle} type="date" value={form.fechaEstimada} onChange={set("fechaEstimada")} />
         </label>
@@ -3156,6 +3173,8 @@ function NuevaReparacionModal({ onClose, onCreada }) {
         <button disabled={guardando} onClick={guardar} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), width: "100%", marginTop: 18, padding: "10px 12px" }}>
           {guardando ? "Guardando..." : "Dar de alta"}
         </button>
+        </div>
+        </div>
       </div>
     </div>
   );

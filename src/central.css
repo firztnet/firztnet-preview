@@ -514,7 +514,7 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
    siguiente paso; debajo, todas las secciones como tarjetas repartidas en columnas, para verlo
    todo de un vistazo sin bajar. En el móvil sigue siendo la ventana de siempre. */
 /* Las ventanas de Reparaciones (orden y nueva reparación) con fondo esmerilado: que no se transparente lo de detrás */
-.fn-modal-box { -webkit-backdrop-filter: blur(30px) saturate(1.2); backdrop-filter: blur(30px) saturate(1.2); }
+.fn-modal-box, .fn-ventana { -webkit-backdrop-filter: blur(30px) saturate(1.2); backdrop-filter: blur(30px) saturate(1.2); }
 .fn-ticket-quien, .fn-ticket-etapas, .fn-ticket-avanzar, .fn-ticket-error { display: none !important; }
 @media (min-width: 1000px) {
   .fn-ticket-velo { padding: 14px !important; }
@@ -552,4 +552,28 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
     background: rgba(127, 127, 127, 0.045); box-sizing: border-box;
   }
   .fn-ticket-cols > :first-child { border-top-style: solid !important; }
+}
+
+/* ---------- «Nueva reparación» a pantalla completa, como la ficha de la orden ---------- */
+.fn-nueva-titulo { display: none; }
+.fn-sugerencias { -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); }
+@media (min-width: 1000px) {
+  .fn-nueva { height: auto !important; max-width: 1240px !important; max-height: 100% !important; }
+  .fn-nueva-cab { display: flex; align-items: center; gap: 22px !important; padding-right: 64px; }
+  .fn-nueva .fn-ticket-cab > * { margin-bottom: 0 !important; }
+  .fn-nueva .fn-ticket-avanzar { display: none !important; } /* «Dar de alta» ya se ve abajo, sin bajar */
+  .fn-nueva-cols { padding-bottom: 20px !important; }
+  .fn-nueva-tipo { width: 360px; }
+  .fn-nueva-error { flex-basis: 100%; font-weight: 600; }
+  .fn-nueva-cols {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start;
+  }
+  .fn-nueva-tarjeta {
+    padding: 16px 18px; border: 1px solid rgba(127, 127, 127, 0.2); border-radius: 12px; background: rgba(127, 127, 127, 0.045);
+  }
+  .fn-nueva-titulo {
+    display: block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; margin-bottom: 4px;
+  }
+  .fn-nueva-tarjeta > label:first-of-type { margin-top: 6px !important; }
 }
