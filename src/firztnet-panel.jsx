@@ -6881,31 +6881,32 @@ function FichaCliente({ id, onCerrar }) {
   useLayoutEffect(() => {
     const el = raiz.current;
     if (!el) return undefined;
-    let propio = false;
+    let midiendo = false;
+    let pendiente = 0;
     const ajustar = () => {
-      if (propio) return;
-      propio = true;
-      if (window.innerWidth < 1100) { el.style.zoom = ""; el.classList.remove("fzb-ajustada"); }
+      midiendo = true;
+      if (window.innerWidth < 1100) { el.style.zoom = ""; el.classList.remove("fzb-nocabe"); }
       else {
-        let z = 1;
-        el.style.zoom = "1";
-        for (let i = 0; i < 6; i++) {
+        let z = Number(el.style.zoom) || 1;
+        for (let i = 0; i < 8; i++) {
           const r = Math.max(...[...el.children].map((m) => m.scrollHeight / Math.max(1, m.clientHeight)));
-          if (r <= 1.002) break;
-          z = Math.max(0.6, (z / r) * 0.99);
+          // Si sobra bastante sitio, vuelve a crecer (hasta el 100 %)
+          const nuevo = r > 1.002 ? Math.max(0.6, (z / r) * 0.99) : r < 0.9 && z < 1 ? Math.min(1, z / r * 0.98) : z;
+          if (Math.abs(nuevo - z) < 0.004) break;
+          z = nuevo;
           el.style.zoom = String(z);
-          if (z === 0.6) break;
         }
-        const cabe = [...el.children].every((m) => m.scrollHeight <= m.clientHeight + 1);
-        el.classList.toggle("fzb-ajustada", cabe);
+        el.classList.toggle("fzb-nocabe", ![...el.children].every((m) => m.scrollHeight <= m.clientHeight + 1));
       }
-      requestAnimationFrame(() => requestAnimationFrame(() => { propio = false; }));
+      midiendo = false;
     };
+    const pedir = () => { if (midiendo || pendiente) return; pendiente = requestAnimationFrame(() => { pendiente = 0; ajustar(); }); };
     ajustar();
-    const ro = new ResizeObserver(() => ajustar());
-    [...el.children].forEach((m) => [...m.children].forEach((c) => ro.observe(c)));
-    ro.observe(el.parentElement || el);
-    return () => ro.disconnect();
+    const ro = new ResizeObserver(pedir);
+    const mo = new MutationObserver(pedir);
+    [...el.children].forEach((m) => { ro.observe(m); mo.observe(m, { childList: true, subtree: true }); });
+    window.addEventListener("resize", pedir);
+    return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener("resize", pedir); cancelAnimationFrame(pendiente); };
   }, [hayFicha]);
 
   async function guardarNotas() {
