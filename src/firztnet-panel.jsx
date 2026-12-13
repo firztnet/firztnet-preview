@@ -6971,7 +6971,7 @@ function FichaCliente({ id, onCerrar }) {
             <h3>🗑 Eliminar a {f.nombre}</h3>
             {f.sistema === "pos" && f.estado !== "baja" ? (
               <p>Las tiendas del Punto de venta se eliminan desde la sección <b>Punto de venta</b>.</p>
-            ) : !(f.estado === "baja" || ["hosteleria", "peluquerias"].includes(f.sistema)) ? (
+            ) : !(f.estado === "baja" || ["hosteleria", "peluquerias", "talleres", "reformas", "logistica", "reciclaje", "finanzas"].includes(f.sistema)) ? (
               <p>Su sistema (<b>{SISTEMAS_AYUDA[f.sistema]?.label || f.sistema}</b>) todavía no permite eliminar desde Central.
                 Elimínalo en su panel de superadministrador: cuando aquí salga <b>«De baja»</b>, vuelve a esta ficha y podrás quitarlo de Central.</p>
             ) : (
@@ -6994,7 +6994,7 @@ function FichaCliente({ id, onCerrar }) {
             )}
             <div className="fzb-borrar-botones">
               <button className="fzb-b" disabled={borrar.enviando} onClick={() => setBorrar(null)}>Cancelar</button>
-              {(f.sistema !== "pos" || f.estado === "baja") && (f.estado === "baja" || ["hosteleria", "peluquerias"].includes(f.sistema)) && (
+              {(f.sistema !== "pos" || f.estado === "baja") && (f.estado === "baja" || ["hosteleria", "peluquerias", "talleres", "reformas", "logistica", "reciclaje", "finanzas"].includes(f.sistema)) && (
                 <button className="fzb-b fzb-b-peligro" disabled={borrar.enviando || borrar.texto.trim().toLowerCase() !== f.slug.toLowerCase()} onClick={eliminar}>
                   {borrar.enviando ? "Eliminando…" : "Eliminar definitivamente"}
                 </button>
