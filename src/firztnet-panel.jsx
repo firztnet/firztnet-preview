@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import {
   Wrench, LayoutGrid, Users, FileBarChart, Ticket, Search,
   ChevronRight, CircleDot, TriangleAlert, ShieldCheck, Banknote,
@@ -6874,6 +6874,40 @@ function FichaCliente({ id, onCerrar }) {
     apiGet(`/central/clientes/${id}`).then((d) => { setF(d); setNotas(d.notas || ""); }).catch(() => setGuardado("No se pudo cargar la ficha"));
   }, [id]);
 
+  // Que la ficha entre siempre en la pantalla, sin barras de desplazamiento: si no cabe
+  // (pantalla baja o con zoom), se reduce un poco hasta que quepa entera.
+  const raiz = useRef(null);
+  const hayFicha = Boolean(f);
+  useLayoutEffect(() => {
+    const el = raiz.current;
+    if (!el) return undefined;
+    let propio = false;
+    const ajustar = () => {
+      if (propio) return;
+      propio = true;
+      if (window.innerWidth < 1100) { el.style.zoom = ""; el.classList.remove("fzb-ajustada"); }
+      else {
+        let z = 1;
+        el.style.zoom = "1";
+        for (let i = 0; i < 6; i++) {
+          const r = Math.max(...[...el.children].map((m) => m.scrollHeight / Math.max(1, m.clientHeight)));
+          if (r <= 1.002) break;
+          z = Math.max(0.6, (z / r) * 0.99);
+          el.style.zoom = String(z);
+          if (z === 0.6) break;
+        }
+        const cabe = [...el.children].every((m) => m.scrollHeight <= m.clientHeight + 1);
+        el.classList.toggle("fzb-ajustada", cabe);
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => { propio = false; }));
+    };
+    ajustar();
+    const ro = new ResizeObserver(() => ajustar());
+    [...el.children].forEach((m) => [...m.children].forEach((c) => ro.observe(c)));
+    ro.observe(el.parentElement || el);
+    return () => ro.disconnect();
+  }, [hayFicha]);
+
   async function guardarNotas() {
     try {
       const d = await apiPatch(`/central/clientes/${id}`, { notas });
@@ -6917,7 +6951,7 @@ function FichaCliente({ id, onCerrar }) {
   ];
 
   return (
-    <div className="fzb">
+    <div className="fzb" ref={raiz}>
       {/* ============ Lo que te paga ============ */}
       <div className="fzb-mitad fzb-din">
         <h3 className="fzb-h">💶 Lo que te paga</h3>
