@@ -6607,7 +6607,7 @@ function InformeVisitas({ local }) {
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button onClick={() => imprimirInforme(inf)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "6px 10px", fontSize: 11.5 }}><Printer size={13} /> Imprimir o guardar PDF</button>
           {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>Enviar resumen por WhatsApp</a>}
-          {correo && <a href={correo} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>✉️ Por correo</a>}
+          {correo && <a href={correo} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>✉️ Por correo</a>}
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, marginBottom: 10 }}>
@@ -6628,7 +6628,7 @@ function InformeVisitas({ local }) {
         <div style={{ fontSize: 12.5, color: COLORS.textDim, padding: "8px 0" }}>Todavía no hay visitas contadas este mes. Se empiezan a contar desde que se activó el contador.</div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
-          <div style={{ background: COLORS.surface, borderRadius: 8, padding: 10, height: 190 }}>
+          <div className="fz-graf" style={{ background: COLORS.surface, borderRadius: 8, padding: 10, height: 190 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.textDim, marginBottom: 4 }}>Visitas cada día</div>
             <ResponsiveContainer width="100%" height={155}>
               <BarChart data={inf.por_dia.map((d) => ({ dia: Number(d.fecha.slice(8)), visitas: d.visitas }))}>
@@ -6672,7 +6672,7 @@ function CuotaCliente({ f, onGuardada }) {
     <div style={{ background: COLORS.surface, borderRadius: 8, padding: "8px 10px", marginBottom: 10 }}>
       <div style={{ fontSize: 10, fontWeight: 700, color: COLORS.textDim, textTransform: "uppercase" }}>Cuota de su sistema al mes</div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
-        <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder={f.cuota_base_cents ? String(f.cuota_base_cents / 100).replace(".", ",") : "0"} style={{ width: 90, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "5px 8px", fontSize: 13, fontFamily: "Inter" }} />
+        <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder={f.cuota_base_cents ? String(f.cuota_base_cents / 100).replace(".", ",") : "0"} style={{ width: 90, border: `1px solid ${COLORS.textDim}`, borderRadius: 6, padding: "5px 8px", fontSize: 13, fontFamily: "Inter", background: COLORS.surface, color: COLORS.text }} />
         <span style={{ fontSize: 13 }}>€</span>
         <button onClick={guardar} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "5px 10px", fontSize: 11.5 }}>Guardar</button>
         {aviso && <span style={{ fontSize: 11.5, color: aviso === "Guardado" ? COLORS.green : COLORS.rust }}>{aviso}</span>}
@@ -6693,11 +6693,12 @@ function CuotaCliente({ f, onGuardada }) {
 
 // Módulos extra que activas o desactivas a este cliente (p. ej. Reseñas). Central solo guarda el sí/no:
 // sus datos (las opiniones de sus clientes) se quedan en su sistema y no se borran al desactivar.
-const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇" };
+const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇", web: "🌐" };
 // Qué aparece o desaparece en su sistema al activar o desactivar cada módulo
 const EFECTO_MODULO = {
   resenas: { on: "le aparecen el botón «Pedir reseña» y el panel de opiniones", off: "desaparecen el botón «Pedir reseña» y el panel de opiniones. No se borra ninguna opinión" },
   tarjeta: { on: "le aparecen su tarjeta digital con el QR y los botones para enviarla", off: "deja de verse su tarjeta digital (el enlace y el QR dejan de funcionar)" },
+  web: { on: "su dirección muestra su web (servicios, precios, opiniones y «Pide cita») y le aparece «Extras → Web» en su panel", off: "su dirección vuelve a abrir solo su panel. No se borra nada de lo que puso en la web" },
 };
 const aCentimos = (texto) => { const t = String(texto).trim().replace(",", "."); if (t === "") return null; const c = Math.round(Number(t) * 100); return Number.isFinite(c) && c >= 0 ? c : NaN; };
 const aTexto = (c) => (c === null || c === undefined ? "" : String(c / 100).replace(".", ","));
@@ -6718,8 +6719,8 @@ function PrecioModulo({ f, m, onCambiado }) {
       {!editando ? (
         <>
           <span><strong style={{ color: COLORS.text }}>{euros(m.precio_cents)} al mes</strong> {propio ? `· precio para este cliente (el general es ${euros(m.precio_general_cents)})` : "· precio general"}</span>
-          <button type="button" onClick={() => { setValor(aTexto(m.precio_cents)); setEditando(true); }} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>{propio ? "Cambiar" : "Precio distinto"}</button>
-          {propio && <button type="button" onClick={() => guardar(null)} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>Volver al general</button>}
+          <button type="button" onClick={() => { setValor(aTexto(m.precio_cents)); setEditando(true); }} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>{propio ? "Cambiar" : "Precio distinto"}</button>
+          {propio && <button type="button" onClick={() => guardar(null)} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>Volver al general</button>}
         </>
       ) : (
         <>
@@ -6727,7 +6728,7 @@ function PrecioModulo({ f, m, onCambiado }) {
             style={{ width: 70, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "4px 7px", fontSize: 12.5, fontFamily: "Inter", background: COLORS.surface, color: COLORS.text }} />
           <span>€ al mes para este cliente</span>
           <button type="button" onClick={() => guardar(aCentimos(valor) ?? 0)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "3px 10px", fontSize: 11.5 }}>Guardar</button>
-          <button type="button" onClick={() => setEditando(false)} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>Cancelar</button>
+          <button type="button" onClick={() => setEditando(false)} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", padding: "3px 8px", fontSize: 11.5 }}>Cancelar</button>
         </>
       )}
       {aviso && <span style={{ color: COLORS.rust, fontWeight: 600 }}>{aviso}</span>}
@@ -6808,17 +6809,18 @@ function ModulosExtra({ f, onCambiado }) {
           : (m.cambio && !m.recogido ? { c: COLORS.statusAmber, t: "⏳ Desactivadas. Su sistema lo recogerá en su próxima conexión. Sus opiniones no se borran." }
                                      : { c: COLORS.textDim, t: m.historial?.length ? "○ Desactivadas. Sus opiniones siguen guardadas en su sistema: si las activas, vuelven a aparecer." : "○ Desactivadas." });
         return (
-          <div key={m.clave} style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 10 }}>
+          <div key={m.clave} style={{ background: COLORS.surface, border: `1px solid ${m.activo ? COLORS.green : "#94A3B8"}`, borderLeft: `4px solid ${m.activo ? COLORS.green : "#94A3B8"}`, borderRadius: 10, padding: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ fontSize: 18 }}>{ICONO_MODULO[m.clave] || "🧩"}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <strong style={{ fontSize: 13.5, color: COLORS.text }}>{m.nombre}</strong>
                 <span style={{ display: "block", fontSize: 12, color: COLORS.textDim }}>{m.detalle}</span>
               </span>
+              <span style={{ fontSize: 11.5, fontWeight: 800, color: m.activo ? COLORS.green : COLORS.textDim, flex: "none" }}>{m.activo ? "Activado" : "Desactivado"}</span>
               <button type="button" role="switch" aria-checked={m.activo} aria-label={`${m.nombre}: ${m.activo ? "activadas" : "desactivadas"}`}
                 onClick={() => { setPidiendo(m); setMotivo(""); setError(""); }}
-                style={{ width: 46, height: 26, borderRadius: 99, border: 0, background: m.activo ? COLORS.green : COLORS.line, position: "relative", cursor: "pointer", flex: "none" }}>
-                <span style={{ position: "absolute", top: 3, left: m.activo ? 23 : 3, width: 20, height: 20, borderRadius: "50%", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .15s" }} />
+                style={{ width: 50, height: 28, borderRadius: 99, border: `2px solid ${m.activo ? COLORS.green : "#64748B"}`, background: m.activo ? COLORS.green : "#94A3B8", position: "relative", cursor: "pointer", flex: "none", boxSizing: "border-box" }}>
+                <span style={{ position: "absolute", top: 2, left: m.activo ? 24 : 2, width: 20, height: 20, borderRadius: "50%", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(0,0,0,.35)", transition: "left .15s" }} />
               </button>
             </div>
             <div style={{ fontSize: 12, color: estado.c, fontWeight: 600, marginTop: 8 }}>{estado.t}</div>
@@ -6835,7 +6837,7 @@ function ModulosExtra({ f, onCambiado }) {
                   style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "7px 9px", fontSize: 12.5, fontFamily: "Inter", marginBottom: 8, background: COLORS.surface, color: COLORS.text }} />
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <button type="button" disabled={ocupado} onClick={confirmar} style={{ ...btnStyle(m.activo ? COLORS.rust : COLORS.green, "#FFFFFF"), flex: "none", padding: "6px 12px" }}>{m.activo ? "Desactivar" : "Activar"}</button>
-                  <button type="button" onClick={() => setPidiendo(null)} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "6px 12px" }}>Cancelar</button>
+                  <button type="button" onClick={() => setPidiendo(null)} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", padding: "6px 12px" }}>Cancelar</button>
                   {error && <span style={{ fontSize: 12, color: COLORS.rust, fontWeight: 600 }}>{error}</span>}
                 </div>
               </div>
@@ -6878,11 +6880,12 @@ function FichaCliente({ id, onCerrar }) {
   const e = ESTADO_LOCAL[f.estado] || ESTADO_LOCAL.baja;
   const sistema = SISTEMAS_AYUDA[f.sistema] || { label: f.sistema, color: COLORS.slate };
   const whatsapp = enlaceWhatsapp(f.contacto_telefono, `Hola ${f.contacto_nombre || ""}, te escribimos de Firztnet: `);
-  const caja = { background: COLORS.surfaceRaised, borderRadius: 10, padding: 12 };
+  const caja = { background: COLORS.surfaceRaised, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 12, flex: "none" };
   const titulo = { fontSize: 11.5, fontWeight: 800, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 8 };
 
   return (
-    <div style={{ borderTop: `1px solid ${COLORS.line}`, marginTop: 12, paddingTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+    <div className="fz-fc">
+      <div className="fz-fc-col">
       <div style={caja}>
         <div style={titulo}>Contacto</div>
         <div style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.text }}>{f.contacto_nombre || "—"}</div>
@@ -6891,8 +6894,8 @@ function FichaCliente({ id, onCerrar }) {
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
           {f.contacto_telefono && <a href={`tel:${f.contacto_telefono}`} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>📞 Llamar</a>}
           {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>WhatsApp</a>}
-          {f.contacto_email && <a href={`mailto:${f.contacto_email}`} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>✉️ Correo</a>}
-          {f.direccion_web && <a href={`https://${f.direccion_web}`} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>🌐 Su web</a>}
+          {f.contacto_email && <a href={`mailto:${f.contacto_email}`} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>✉️ Correo</a>}
+          {f.direccion_web && <a href={`https://${f.direccion_web}`} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>🌐 Su web</a>}
         </div>
       </div>
       <div style={caja}>
@@ -6917,10 +6920,14 @@ function FichaCliente({ id, onCerrar }) {
           </div>
         )}
       </div>
+      </div>
+      <div className="fz-fc-col">
       <div style={caja}>
         <div style={titulo}>Módulos extra</div>
         <ModulosExtra f={f} onCambiado={(d) => setF(d)} />
       </div>
+      </div>
+      <div className="fz-fc-col">
       <div style={caja}>
         <div style={titulo}>Uso este mes</div>
         {f.uso ? (
@@ -6957,11 +6964,7 @@ function FichaCliente({ id, onCerrar }) {
           );
         })}
       </div>
-      <div style={{ ...caja, gridColumn: "1 / -1" }}>
-        <div style={titulo}>Informe de visitas de su web</div>
-        <InformeVisitas local={f} />
-      </div>
-      <div style={{ ...caja, gridColumn: "1 / -1" }}>
+      <div style={caja}>
         <div style={titulo}>Peticiones de ayuda ({f.ayudas.length})</div>
         {f.ayudas.length === 0 && <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Nunca ha pedido ayuda.</div>}
         {f.ayudas.slice(0, 15).map((p) => {
@@ -6974,15 +6977,22 @@ function FichaCliente({ id, onCerrar }) {
           );
         })}
       </div>
-      <div style={{ ...caja, gridColumn: "1 / -1" }}>
+      <div style={caja}>
         <div style={titulo}>Tus notas sobre este cliente (solo las ves tú)</div>
-        <textarea value={notas} onChange={(ev) => setNotas(ev.target.value)} rows={3} maxLength={4000} placeholder="Qué tiene instalado, cuánto paga, acuerdos, cosas a tener en cuenta..." style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "8px 10px", fontSize: 13, fontFamily: "Inter", resize: "vertical" }} />
+        <textarea value={notas} onChange={(ev) => setNotas(ev.target.value)} rows={2} maxLength={4000} placeholder="Qué tiene instalado, cuánto paga, acuerdos, cosas a tener en cuenta..." style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.textDim}`, borderRadius: 8, padding: "8px 10px", fontSize: 13, fontFamily: "Inter", resize: "vertical", background: COLORS.surface, color: COLORS.text }} />
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 8 }}>
           <button onClick={guardarNotas} disabled={notas === (f.notas || "")} style={{ ...btnStyle(notas === (f.notas || "") ? COLORS.surface : COLORS.amber, notas === (f.notas || "") ? COLORS.textDim : "#FFFFFF", COLORS.line), flex: "none", padding: "7px 12px" }}>Guardar notas</button>
-          <button onClick={onCerrar} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "7px 12px" }}>Cerrar ficha</button>
+          <button onClick={onCerrar} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", padding: "7px 12px" }}>Cerrar ficha</button>
           {guardado && <span style={{ fontSize: 12, color: guardado.startsWith("No") ? COLORS.rust : COLORS.green, fontWeight: 600 }}>{guardado}</span>}
         </div>
         <div style={{ fontSize: 11, color: COLORS.textDim, marginTop: 8 }}>Datos actualizados {haceCorto(f.sincronizado)}. Llegan solos de su plataforma cada 10 minutos.</div>
+      </div>
+      </div>
+      <div className="fz-fc-col">
+      <div style={caja}>
+        <div style={titulo}>Informe de visitas de su web</div>
+        <InformeVisitas local={f} />
+      </div>
       </div>
     </div>
   );
