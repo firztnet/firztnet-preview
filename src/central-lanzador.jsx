@@ -2,11 +2,12 @@
 // completa con tus sistemas en tarjetas grandes (opción C). Un clic abre el sistema en otra pestaña (el Punto de venta, aquí mismo). El punto de color es su estado
 // según el vigilante de Central (verde funciona, ámbar lento, rojo caído).
 import React, { useEffect, useState } from "react";
-import { LayoutGrid, Coffee, Scissors, Home, Truck, Recycle, GraduationCap, ArrowUpRight, ShoppingBasket, ChevronRight, Wallet } from "lucide-react";
+import { LayoutGrid, Coffee, Scissors, Home, Truck, Recycle, GraduationCap, ArrowUpRight, ShoppingBasket, ChevronRight, Wallet, Car } from "lucide-react";
 
 export const SISTEMAS_LANZADOR = [
   { nombre: "Hostelería", sub: "Bares y restaurantes", url: "https://hosteleria.firztnet.es/", c1: "#E0A04A", c2: "#A24F22", Icono: Coffee },
   { nombre: "Peluquerías", sub: "Salones de belleza", url: "https://peluquerias.firztnet.es/", c1: "#D06A9A", c2: "#7A3F93", Icono: Scissors },
+  { nombre: "Talleres", sub: "Talleres mecánicos · altas de clientes", url: "https://talleres.firztnet.es/", c1: "#3B82F6", c2: "#C2410C", Icono: Car },
   { nombre: "Reformas", sub: "Obras y presupuestos", url: "https://reformas.firztnet.es/", c1: "#3D6FA3", c2: "#0E1B33", Icono: Home },
   { nombre: "Logística", sub: "Rutas y repartos", url: "https://logistica.firztnet.es/", c1: "#4F8EF7", c2: "#1E40AF", Icono: Truck },
   { nombre: "Reciclaje", sub: "Chatarrerías", url: "https://admin.reciclar.firztnet.es/plataforma/", c1: "#E98A46", c2: "#3A3F44", Icono: Recycle },

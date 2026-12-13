@@ -5,16 +5,16 @@
 // Colores: neutros; el acento del tema solo marca lo elegido; rojo = hay que actuar, ámbar = pronto.
 // Al pulsar un cliente se abre su ficha a la derecha.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Coffee, Scissors, Home, Truck, Recycle, Wallet, ShoppingBasket, Wrench, Layers } from "lucide-react";
+import { Coffee, Scissors, Home, Truck, Recycle, Wallet, ShoppingBasket, Wrench, Layers, Car } from "lucide-react";
 import "./central.css";
 
 export const NOMBRES_SISTEMA_CLIENTES = {
-  hosteleria: "Hostelería", peluquerias: "Peluquerías", reformas: "Reformas", logistica: "Logística",
+  hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", reformas: "Reformas", logistica: "Logística",
   reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta", taller: "Reparaciones",
 };
-const ORDEN_SISTEMAS = ["hosteleria", "peluquerias", "reformas", "logistica", "reciclaje", "finanzas", "pos"];
+const ORDEN_SISTEMAS = ["hosteleria", "peluquerias", "talleres", "reformas", "logistica", "reciclaje", "finanzas", "pos"];
 // Iconos de una sola tinta (sin colores de marca) para el selector de sistema
-const ICONO_SISTEMA = { hosteleria: Coffee, peluquerias: Scissors, reformas: Home, logistica: Truck, reciclaje: Recycle, finanzas: Wallet, pos: ShoppingBasket, taller: Wrench };
+const ICONO_SISTEMA = { hosteleria: Coffee, peluquerias: Scissors, talleres: Car, reformas: Home, logistica: Truck, reciclaje: Recycle, finanzas: Wallet, pos: ShoppingBasket, taller: Wrench };
 const nombreSis = (k) => NOMBRES_SISTEMA_CLIENTES[k] || k || "Otro";
 
 // [clave, nombre de la pestaña, tono, nombre en cada fila]: tono "mal" (actuar ya), "aviso" (pronto) o "" (neutro)

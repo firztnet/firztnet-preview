@@ -3720,7 +3720,7 @@ function CampanitaNotificaciones({ onIrVista, onAbrirTicket, onAbrir, activo, pa
       // Quedan guardadas para siempre en «Ayuda a clientes»; aquí salen mientras estén sin atender.
       const ayudaNuevas = (ayudas || []).filter((p) => p.estado === "nueva")
         .sort((a, b) => Number(b.urgente) - Number(a.urgente) || String(b.fecha).localeCompare(String(a.fecha)));
-      const NOMBRE_SIS = { hosteleria: "Hostelería", peluquerias: "Peluquerías", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta" };
+      const NOMBRE_SIS = { hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta" };
       ayudaNuevas.slice(0, 8).forEach((p) => nuevos.push({
         tipo: "ayuda",
         texto: `${p.urgente ? "🚨 URGENTE · " : "🛟 "}${p.negocio} (${NOMBRE_SIS[p.sistema] || p.sistema}) pide ayuda: ${(p.mensaje || "").slice(0, 70)}${(p.mensaje || "").length > 70 ? "…" : ""} · ${p.referencia}`,
@@ -6032,6 +6032,7 @@ function SolicitudesView({ onCrearReparacion }) {
 const SISTEMAS_AYUDA = {
   hosteleria: { label: "Hostelería", color: "#D97706" },
   peluquerias: { label: "Peluquerías", color: "#C2457A" },
+  talleres: { label: "Talleres", color: "#2563EB" },
   reformas: { label: "Reformas", color: "#1E3A5F" },
   logistica: { label: "Logística", color: "#2563EB" },
   reciclaje: { label: "Reciclaje", color: "#EA580C" },
