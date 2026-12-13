@@ -227,7 +227,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
       {abierto && (
         <>
           <div className="fz-cl-velo" onClick={() => setAbierto(null)} />
-          <aside className="fz-cl-ficha" role="dialog" aria-label={`Ficha de ${abierto.c.nombre}`}>
+          <aside className={`fz-cl-ficha${abierto.tipo === "taller" ? "" : " ancha"}`} role="dialog" aria-label={`Ficha de ${abierto.c.nombre}`}>
             <div className="fz-cl-ficha-cab">
               <button type="button" className="x" onClick={() => setAbierto(null)} aria-label="Cerrar">✕</button>
               <span className="ini">{iniciales(abierto.c.nombre)}</span>

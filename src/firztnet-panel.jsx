@@ -6876,7 +6876,10 @@ function FichaCliente({ id, onCerrar }) {
     }
   }
 
-  if (!f) return <div style={{ padding: 16, fontSize: 12.5, color: COLORS.textDim }}>{guardado || "Cargando la ficha..."}</div>;
+  // Mientras llega: ya con su forma de cuatro columnas (la ventana no cambia de tamaño al cargar)
+  if (!f) return guardado
+    ? <div style={{ padding: 16, fontSize: 12.5, color: COLORS.rust }}>{guardado}</div>
+    : <div className="fz-fc" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="fz-fc-col"><div className="fz-fc-skel" /><div className="fz-fc-skel corto" /></div>)}</div>;
   const e = ESTADO_LOCAL[f.estado] || ESTADO_LOCAL.baja;
   const sistema = SISTEMAS_AYUDA[f.sistema] || { label: f.sistema, color: COLORS.slate };
   const whatsapp = enlaceWhatsapp(f.contacto_telefono, `Hola ${f.contacto_nombre || ""}, te escribimos de Firztnet: `);
@@ -7632,7 +7635,7 @@ function CobrosView() {
       {abierto && (
         <>
           <div className="fz-cl-velo" onClick={() => setAbierto(null)} />
-          <aside className="fz-cl-ficha" role="dialog" aria-label={`Ficha de ${abierto.nombre}`}>
+          <aside className="fz-cl-ficha ancha" role="dialog" aria-label={`Ficha de ${abierto.nombre}`}>
             <div className="fz-cl-ficha-cab">
               <button type="button" className="x" onClick={() => setAbierto(null)} aria-label="Cerrar">✕</button>
               <div>
@@ -7878,7 +7881,7 @@ function IngresosView() {
       {ficha && (
         <>
           <div className="fz-cl-velo" onClick={() => setFicha(null)} />
-          <aside className="fz-cl-ficha" role="dialog" aria-label={`Ficha de ${ficha.nombre}`}>
+          <aside className="fz-cl-ficha ancha" role="dialog" aria-label={`Ficha de ${ficha.nombre}`}>
             <div className="fz-cl-ficha-cab">
               <button type="button" className="x" onClick={() => setFicha(null)} aria-label="Cerrar">✕</button>
               <div>

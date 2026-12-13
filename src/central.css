@@ -378,16 +378,23 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
 @media (max-width:600px){.fz-pg-cuerpo{padding:16px}.fz-pg-cab{padding:18px 16px 14px}.fz-pg-sistemas{grid-template-columns:1fr}.fz-pg-fila{grid-template-columns:auto minmax(0,1fr) auto;row-gap:6px}.fz-pg-vel{grid-column:2}.fz-pg-abrir{grid-column:3;grid-row:2}}
 
 /* Ficha de un cliente de tus sistemas: a pantalla completa y en cuatro columnas, sin desplazar la página */
-.fz-cl-ficha:has(.fz-fc){left:12px;width:auto}
-.fz-cl-ficha-cuerpo:has(.fz-fc){overflow:hidden;padding:14px}
+.fz-cl-ficha.ancha{left:12px;width:auto}
+.fz-cl-ficha.ancha .fz-cl-ficha-cuerpo{overflow:hidden;padding:14px}
 .fz-fc{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .fz-fc-col{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px}
-@media (max-width:1350px){.fz-fc{grid-template-columns:repeat(2,minmax(0,1fr))}.fz-cl-ficha-cuerpo:has(.fz-fc){overflow:auto}.fz-fc-col{overflow:visible}}
-@media (max-width:760px){.fz-cl-ficha:has(.fz-fc){left:6px;right:6px;top:6px;bottom:6px}.fz-fc{grid-template-columns:1fr}}
-.fz-cl-ficha:has(.fz-fc) .fz-cl-ficha-cab{padding:12px 18px;align-items:center}
-.fz-cl-ficha:has(.fz-fc) .fz-cl-ficha-cab h2{font-size:19px;margin-bottom:2px}
-.fz-cl-ficha:has(.fz-fc) .fz-cl-ficha-cab .x{top:12px}
+@media (max-width:1350px){.fz-fc{grid-template-columns:repeat(2,minmax(0,1fr))}.fz-cl-ficha.ancha .fz-cl-ficha-cuerpo{overflow:auto}.fz-fc-col{overflow:visible}}
+@media (max-width:760px){.fz-cl-ficha.ancha{left:6px;right:6px;top:6px;bottom:6px}.fz-fc{grid-template-columns:1fr}}
+.fz-cl-ficha.ancha .fz-cl-ficha-cab{padding:12px 18px;align-items:center}
+.fz-cl-ficha.ancha .fz-cl-ficha-cab h2{font-size:19px;margin-bottom:2px}
+.fz-cl-ficha.ancha .fz-cl-ficha-cab .x{top:12px}
 .fz-fc{gap:10px}
 .fz-fc-col{gap:10px}
 .fz-fc .fz-graf{height:155px !important}
 .fz-fc .fz-graf .recharts-responsive-container{height:120px !important}
+/* La ficha ancha entra ya con su tamaño: sin deslizarse desde el lado ni ensancharse luego */
+.fz-cl-ficha.ancha{animation:fzClAparece .16s ease-out}
+@keyframes fzClAparece{from{opacity:0;transform:scale(.99)}to{opacity:1;transform:none}}
+.fz-fc-skel{height:260px;border-radius:12px;background:linear-gradient(90deg,var(--cl-linea) 25%,transparent 50%,var(--cl-linea) 75%);background-size:200% 100%;animation:fzSkel 1.1s linear infinite;flex:none}
+.fz-fc-skel.corto{height:140px}
+@keyframes fzSkel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.fz-fc-skel,.fz-cl-ficha.ancha{animation:none}}
