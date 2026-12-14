@@ -205,6 +205,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                   <span><b>{c.nombre}</b>{!esTaller && (c.modulos || []).some((m) => m.clave === "resenas" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el módulo de reseñas">★ Reseñas</em>}
                     {!esTaller && (c.modulos || []).some((m) => m.clave === "tarjeta" && m.activo) && <em className="fz-cl-extra" title="Tiene activada la tarjeta digital">📇 Tarjeta</em>}
                     {!esTaller && (c.modulos || []).some((m) => m.clave === "web" && m.activo) && <em className="fz-cl-extra" title="Tiene activada su web">🌐 Web</em>}
+                    {(c.modulos || []).some((m) => m.clave === "verifactu" && m.activo) && <em className="fz-cl-extra" title="Tiene contratado Veri*Factu (Hacienda)">🧾 Veri*Factu</em>}
                     <small>{esTaller ? [c.codigo, c.telefono].filter(Boolean).join(" · ") : [nombreSis(c.sistema), c.contacto_nombre, c.contacto_telefono].filter(Boolean).join(" · ")}</small>
                   </span>
                 </span>
