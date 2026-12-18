@@ -6745,13 +6745,14 @@ function CuotaCliente({ f, onGuardada, compacto = false }) {
 
 // Módulos extra que activas o desactivas a este cliente (p. ej. Reseñas). Central solo guarda el sí/no:
 // sus datos (las opiniones de sus clientes) se quedan en su sistema y no se borran al desactivar.
-const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇", web: "🌐", lavados: "🧽", web_parking: "🌐" };
+const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇", web: "🌐", lavados: "🧽", web_parking: "🌐", ventas_movil: "📱" };
 // Qué aparece o desaparece en su sistema al activar o desactivar cada módulo
 const EFECTO_MODULO = {
   resenas: { on: "le aparecen el botón «Pedir reseña» y el panel de opiniones", off: "desaparecen el botón «Pedir reseña» y el panel de opiniones. No se borra ninguna opinión" },
   tarjeta: { on: "le aparecen su tarjeta digital con el QR y los botones para enviarla", off: "deja de verse su tarjeta digital (el enlace y el QR dejan de funcionar)" },
   web: { on: "su dirección muestra su web (servicios, precios, opiniones y «Pide cita») y le aparece «Extras → Web» en su panel", off: "su dirección vuelve a abrir solo su panel. No se borra nada de lo que puso en la web" },
   lavados: { on: "le aparecen el lavadero, los servicios de lavado y la opción de lavado al dar entrada a un coche y en su web", off: "desaparecen el lavadero y los lavados nuevos. Los que ya estaban en marcha se pueden terminar y cobrar, y no se borra nada" },
+  ventas_movil: { on: "le aparece en Configuración el QR para el móvil del titular, y el enlace (que puedes mandarle por WhatsApp desde aquí) empieza a mostrar sus ventas", off: "su enlace deja de mostrar las ventas y desaparece el QR de su Configuración" },
   web_parking: { on: "su dirección muestra la web del parking (plazas libres, precios, mapa y reservas online) y le aparece «Ajustes → Web» en su panel", off: "su web pública deja de verse y no entran reservas por internet. No se borra nada de lo que puso en la web" },
 };
 const aCentimos = (texto) => { const t = String(texto).trim().replace(",", "."); if (t === "") return null; const c = Math.round(Number(t) * 100); return Number.isFinite(c) && c >= 0 ? c : NaN; };
@@ -6833,6 +6834,52 @@ function PreciosModulos() {
     </div>
   );
 }
+// «Ventas en el móvil» (punto de venta): el enlace privado del titular, para mandárselo por WhatsApp
+function EnlaceVentasMovil({ f }) {
+  const [d, setD] = useState(null);
+  const [aviso, setAviso] = useState("");
+  const [cambiando, setCambiando] = useState(false);
+  useEffect(() => { apiGet(`/central/pos/clientes/${f.id}/movil`).then(setD).catch((e) => setD({ error: e.message })); }, [f.id]);
+  if (!d) return <div className="fzb-movil"><span style={{ fontSize: 12, color: COLORS.textDim }}>Cargando el enlace…</span></div>;
+  if (d.error || !d.activo) return d.error ? <div className="fzb-movil"><span style={{ fontSize: 12, color: COLORS.rust }}>{d.error}</span></div> : null;
+  const nombre = (d.contacto || "").trim().split(" ")[0];
+  const mensaje = `Hola${nombre ? " " + nombre : ""}, ya tienes activado «Ventas en el móvil» de Firztnet 📱\n\n`
+    + `Abre este enlace y guárdalo en la pantalla de inicio de tu móvil (menú del navegador → «Añadir a pantalla de inicio»). `
+    + `Ahí verás las ventas de ${f.nombre}: lo vendido hoy, la ganancia, la caja y los cierres, y cualquier día anterior:\n\n${d.enlace}\n\n`
+    + `Es tu enlace privado: no lo compartas. Si pierdes el móvil, avísanos y lo cambiamos.`;
+  const tel = (d.telefono || "").replace(/\D/g, "");
+  const telWa = tel.length === 9 ? "34" + tel : tel;
+  const copiar = (texto, ok) => {
+    (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject()).then(() => { setAviso(ok); setTimeout(() => setAviso(""), 2500); }, () => window.prompt("Cópialo:", texto));
+  };
+  async function cambiar() {
+    if (!window.confirm("¿Hacer un enlace nuevo? El que tiene ahora el titular deja de funcionar al momento y tendrás que mandarle el nuevo.")) return;
+    setCambiando(true);
+    try { setD(await apiPost(`/central/pos/clientes/${f.id}/movil/nuevo`, {})); setAviso("Enlace nuevo listo: mándaselo"); }
+    catch (e) { setAviso(e.message); } finally { setCambiando(false); }
+  }
+  return (
+    <div className="fzb-movil">
+      <div className="fzb-movil-cab">
+        <strong>Enlace del titular</strong>
+        <small>{d.recibido ? `Última vez que la tienda mandó sus ventas: ${new Date(d.recibido).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "La tienda aún no ha mandado ventas (como mucho 20 minutos tras activarlo). El enlace ya se puede enviar."}</small>
+      </div>
+      <div className="fzb-movil-url"><code>{d.enlace}</code></div>
+      <div className="fzb-movil-bots">
+        <a className="fzb-b" style={{ background: "#25D366", color: "#fff", borderColor: "#25D366", textDecoration: "none" }}
+          href={`https://wa.me/${telWa}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noopener noreferrer">
+          WhatsApp{tel ? ` a ${d.telefono}` : " (elige el contacto)"}
+        </a>
+        <button type="button" className="fzb-b" onClick={() => copiar(mensaje, "Mensaje copiado")}>Copiar mensaje</button>
+        <button type="button" className="fzb-b" onClick={() => copiar(d.enlace, "Enlace copiado")}>Copiar enlace</button>
+        <a className="fzb-b" href={d.enlace} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>Ver lo que ve él</a>
+        <button type="button" className="fzb-b" disabled={cambiando} onClick={cambiar}>Cambiar enlace</button>
+        {aviso && <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.green }}>{aviso}</span>}
+      </div>
+    </div>
+  );
+}
+
 function ModulosExtra({ f, onCambiado }) {
   const [pidiendo, setPidiendo] = useState(null); // módulo pendiente de confirmar
   const [motivo, setMotivo] = useState("");
@@ -6876,6 +6923,7 @@ function ModulosExtra({ f, onCambiado }) {
               <span className="fzb-mod-info" style={{ color: estado.c }} title={(m.historial || []).slice().reverse().slice(0, 6).map((h) => `${fechaCorta(h.fecha)} · ${h.activo ? "Activadas" : "Desactivadas"}${h.motivo ? ` (${h.motivo})` : ""}`).join("\n") || undefined}>{estado.t}</span>
               <PrecioModulo f={f} m={m} onCambiado={onCambiado} />
             </div>
+            {m.clave === "ventas_movil" && m.activo && <EnlaceVentasMovil f={f} />}
             {pidiendo?.clave === m.clave && (
               <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: COLORS.surfaceRaised, border: `1px solid ${m.activo ? COLORS.rust : COLORS.green}` }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: COLORS.text }}>{m.activo ? `¿Desactivar ${m.nombre.toLowerCase()} a ${f.nombre}?` : `¿Activar ${m.nombre.toLowerCase()} a ${f.nombre}?`}</div>

@@ -466,7 +466,7 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
 .fzb-notas{flex:1;min-height:70px;width:100%;box-sizing:border-box;border:1px solid var(--cl-suave);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;resize:none;background:var(--cl-sup);color:var(--tx)}
 .fzb .fz-graf{height:150px !important}
 .fzb .fz-graf .recharts-responsive-container{height:115px !important}
-@media (max-width:1100px){.fzb{grid-template-columns:1fr;overflow-y:auto}.fzb-mitad{overflow:visible}.fzb-din{border-right:0;border-bottom:1px solid var(--cl-linea)}}
+@media (max-width:1100px){.fzb{grid-template-columns:1fr;grid-template-rows:max-content max-content;overflow-y:auto}.fzb-mitad{overflow:visible}.fzb-din{border-right:0;border-bottom:1px solid var(--cl-linea)}}
 @media (max-width:640px){.fzb-suma{grid-template-columns:1fr}.fzb-op{display:none}.fzb-dos{grid-template-columns:1fr}.fzb-usos{grid-template-columns:1fr 1fr}.fzb-contacto{flex-direction:column;align-items:stretch}}
 .fzb-mod-pie{display:flex;align-items:center;gap:10px;margin-top:5px;flex-wrap:wrap}
 .fzb-mod-pie .fzb-mod-info{flex:1 1 220px;margin:0;min-width:0}
@@ -577,3 +577,12 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
   }
   .fn-nueva-tarjeta > label:first-of-type { margin-top: 6px !important; }
 }
+
+/* Ficha → «Ventas en el móvil»: enlace del titular */
+.fzb-movil{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--cl-sup);border:1px dashed var(--cl-suave)}
+.fzb-movil-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.fzb-movil-cab strong{font-size:13px;color:var(--tx)}
+.fzb-movil-cab small{font-size:11.5px;color:var(--tx2,#64748b)}
+.fzb-movil-url{margin:7px 0 9px;overflow:hidden}
+.fzb-movil-url code{display:block;font-size:12px;padding:6px 8px;border-radius:7px;background:rgba(15,118,110,.08);color:#0f766e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all}
+.fzb-movil-bots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
