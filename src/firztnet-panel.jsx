@@ -8468,6 +8468,11 @@ function ActualizacionesPos({ tiendas, onCambio }) {
     if (texto && !window.confirm(texto)) return;
     try { await apiPatch(`/central/pos/versiones/${v.id}`, cambios); setAviso(""); cargar(); onCambio?.(); } catch (e) { setAviso(e.message); }
   }
+  async function liberar() {
+    if (!window.confirm("¿Borrar los .zip de las versiones viejas que ya no se ofrecen a ninguna tienda? Se guardan siempre las 3 más nuevas y las que alguna tienda puede recibir todavía. Las fichas de las versiones se quedan como historial.")) return;
+    try { const r = await apiPost("/central/pos/versiones/limpiar", {}); setAviso(`✓ Liberados ${Math.round(r.liberado / 1048576)} MB.`); cargar(); }
+    catch (e) { setAviso(e.message); }
+  }
   async function borrar(v) {
     if (!window.confirm(`¿Borrar la versión ${v.version}? Las tiendas que aún no la tengan dejarán de recibirla.`)) return;
     try { await apiDelete(`/central/pos/versiones/${v.id}`); cargar(); } catch (e) { setAviso(e.message); }
@@ -8485,6 +8490,25 @@ function ActualizacionesPos({ tiendas, onCambio }) {
         Sube el paquete de <b>compilar.ps1</b> con sus novedades. Central lo firma; cada ordenador lo descarga solo, comprueba la firma
         y la tienda ve un aviso con las novedades para actualizar (si algo falla, vuelve sola a la versión anterior).
       </div>
+      {datos?.espacio?.total > 0 && (() => {
+        const e = datos.espacio, mb = (n) => (n >= 1073741824 ? `${(n / 1073741824).toLocaleString("es-ES", { maximumFractionDigits: 1 })} GB` : `${Math.round(n / 1048576)} MB`);
+        const uso = e.usado / e.total, color = uso > 0.9 ? COLORS.rust : uso > 0.75 ? "#D97706" : "#16A34A";
+        return (
+          <div style={{ ...caja, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ flex: "1 1 320px", minWidth: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12.5, color: COLORS.text, fontWeight: 700 }}>
+                <span>💽 Disco de Central</span><span style={{ color }}>{mb(e.libre)} libres de {mb(e.total)}</span>
+              </div>
+              <div style={{ height: 8, borderRadius: 99, background: COLORS.line, overflow: "hidden", margin: "6px 0 5px" }}>
+                <div style={{ width: `${Math.min(100, uso * 100)}%`, height: "100%", background: color, borderRadius: 99 }} />
+              </div>
+              <div style={{ fontSize: 11.5, color: COLORS.textDim }}>Actualizaciones {mb(e.versiones)} · copias de las tiendas {mb(e.copias)} · el resto, base de datos y archivos de Central.
+                {uso > 0.9 ? " Casi lleno: si se llena, Central deja de guardar." : ""}</div>
+            </div>
+            <button onClick={liberar} style={boton("transparent", COLORS.text, COLORS.line)}>🧹 Liberar espacio</button>
+          </div>
+        );
+      })()}
       {datos && !datos.firma_lista && <div style={{ ...caja, color: COLORS.rust, fontSize: 12.5 }}>Falta la variable POS_CLAVE_PRIVADA en Railway: sin ella no se pueden firmar las actualizaciones.</div>}
       <div style={caja}>
         <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10, color: COLORS.text }}>Subir una versión nueva</div>
@@ -8513,6 +8537,7 @@ function ActualizacionesPos({ tiendas, onCambio }) {
               <strong style={{ fontSize: 15, color: COLORS.text }}>Versión {v.version}</strong>
               <span style={{ fontSize: 11.5, fontWeight: 700, padding: "2px 9px", borderRadius: 999, background: `${colorEstado}22`, color: colorEstado }}>{textoEstado}</span>
               <span style={{ fontSize: 12, color: COLORS.textDim }}>{(v.tamano / 1048576).toFixed(1).replace(".", ",")} MB · subida {haceCuanto(v.subida)}</span>
+              {v.archivo_guardado === false && <span style={{ fontSize: 11.5, fontWeight: 700, padding: "2px 9px", borderRadius: 999, background: "#64748B22", color: "#64748B" }} title="Ya no se ofrecía a ninguna tienda: se borró el .zip para ahorrar espacio. Queda como historial.">Zip borrado para ahorrar espacio</span>}
               {v.estado === "publicada" && (
                 <span style={{ fontSize: 12, fontWeight: 600, color: COLORS.text }}>
                   · {v.equipos_al_dia} de {v.equipos_destino} ordenador(es) ya la tienen{v.fallidas ? ` · ⚠️ ${v.fallidas} fallida(s)` : ""}
@@ -8547,7 +8572,7 @@ function ActualizacionesPos({ tiendas, onCambio }) {
               <label><input type="radio" checked={v.destino === "todas"} onChange={() => cambiar(v, { destino: "todas" })} /> Todas las tiendas</label>
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-              {v.estado !== "publicada" && (
+              {v.estado !== "publicada" && v.archivo_guardado !== false && (
                 <button onClick={() => cambiar(v, { estado: "publicada" }, `¿Publicar la versión ${v.version} para ${v.destino === "todas" ? "TODAS las tiendas" : "las tiendas de prueba elegidas"}? Los ordenadores la descargarán en su próxima conexión (máximo 10 minutos) y la tienda verá el aviso.`)}
                   style={boton("#16A34A", "#FFFFFF")}>Publicar</button>
               )}
