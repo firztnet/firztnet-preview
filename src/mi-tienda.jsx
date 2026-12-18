@@ -1,7 +1,7 @@
 // «Ventas en el móvil» (extra del punto de venta): la página del titular, central.firztnet.es/mi-tienda?t=<enlace privado>.
 // No hay usuario ni contraseña: el enlace largo es la llave (se cambia desde la Configuración del POS).
 // Los datos los manda la tienda en su parte (cada 10 min y al cerrar caja). Nunca hay datos de sus clientes.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./mi-tienda.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "https://firztnet-backend-production.up.railway.app/api";
@@ -22,13 +22,17 @@ const nombreDia = (iso, hoyIso) => {
 };
 const hace = (iso, ahora) => {
   if (!iso) return "sin datos todavía";
-  const min = Math.max(0, Math.round((new Date(ahora) - new Date(iso)) / 60000));
-  if (min < 1) return "ahora mismo";
+  const seg = Math.max(0, Math.round((new Date(ahora) - new Date(iso)) / 1000));
+  if (seg < 10) return "ahora mismo";
+  if (seg < 60) return `hace ${seg} s`;
+  const min = Math.round(seg / 60);
   if (min < 60) return `hace ${min} min`;
   const h = Math.floor(min / 60);
   if (h < 24) return `hace ${h} h ${min % 60 ? (min % 60) + " min" : ""}`.trim();
   return `hace ${Math.floor(h / 24)} días`;
 };
+const DESCONECTADA_MS = 25 * 60000;   // la tienda informa al menos cada 10 min (y tras cada venta): más de 25 min sin nada = apagada o sin internet
+const horaDe = (iso) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
 const sumar = (filas) => filas.reduce((s, d) => ({ vendido: s.vendido + d[1], ganancia: s.ganancia + d[2], ventas: s.ventas + d[3], efectivo: s.efectivo + d[4], tarjeta: s.tarjeta + d[5] }),
   { vendido: 0, ganancia: 0, ventas: 0, efectivo: 0, tarjeta: 0 });
@@ -114,19 +118,29 @@ export default function MiTienda() {
   const [dia, setDia] = useState(null);
   const [topDe, setTopDe] = useState("hoy");
 
+  const ultimo = useRef(null);   // «recibido» de lo que ya tenemos: Central solo manda datos si hay algo nuevo
   const cargar = useCallback(async () => {
     if (!token) { setError("Falta el enlace. Ábrelo desde el código QR de la Configuración de tu punto de venta."); setCargando(false); return; }
     try {
-      const res = await fetch(`${API_BASE}/central/pos/entrada/movil/${encodeURIComponent(token)}`);
+      const desde = ultimo.current ? `?desde=${encodeURIComponent(ultimo.current)}` : "";
+      const res = await fetch(`${API_BASE}/central/pos/entrada/movil/${encodeURIComponent(token)}${desde}`);
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(j.error || "No se pudo abrir"); setR(null); }
-      else { setR(j); setError(null); }
+      if (!res.ok) { setError(j.error || "No se pudo abrir"); setR(null); ultimo.current = null; }
+      else if (j.sin_cambios) { setR((x) => (x ? { ...x, ahora: j.ahora } : x)); setError(null); }   // nada nuevo: pocos bytes
+      else { setR(j); setError(null); ultimo.current = j.recibido || null; }
     } catch {
       setError("Sin conexión. Se volverá a intentar solo.");
     } finally { setCargando(false); }
   }, [token]);
 
-  useEffect(() => { cargar(); const t = setInterval(cargar, 60000); return () => clearInterval(t); }, [cargar]);
+  // Casi en directo: cada 30 s, solo con la página a la vista (con la pantalla apagada no gasta nada)
+  useEffect(() => {
+    cargar();
+    const t = setInterval(() => { if (!document.hidden) cargar(); }, 30000);
+    const alVolver = () => { if (!document.hidden) cargar(); };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", alVolver); };
+  }, [cargar]);
   useEffect(() => { localStorage.setItem("mt-tema", tema); document.documentElement.style.colorScheme = tema === "oscuro" ? "dark" : "light"; }, [tema]);
   useEffect(() => { document.title = r?.negocio ? `${r.negocio} · Ventas` : "Mis ventas · Firztnet"; }, [r?.negocio]);
 
@@ -164,8 +178,8 @@ export default function MiTienda() {
       const h = new Date(d.generado).getHours();
       if (min >= 90 && h >= 9 && h < 21) l.push({ t: "info", txt: `Llevan ${Math.floor(min / 60)} h ${min % 60} min sin vender nada.` });
     }
-    if (r?.recibido && new Date(r.ahora) - new Date(r.recibido) > 40 * 60000)
-      l.push({ t: "info", txt: `La tienda no informa desde ${hace(r.recibido, r.ahora)}: el ordenador puede estar apagado o sin internet.` });
+    if (r?.recibido && new Date(r.ahora) - new Date(r.recibido) > DESCONECTADA_MS)
+      l.push({ t: "ojo", txt: `La tienda está desconectada desde las ${horaDe(r.recibido)} (${hace(r.recibido, r.ahora)}): el ordenador está apagado o sin internet. Ves las últimas ventas que llegaron; cuando se conecte se pone al día solo.` });
     if (d.sin_coste_hoy > 0 && vista === "dia" && elegido === hoyIso) l.push({ t: "info", txt: `Hoy se vendieron ${eur(d.sin_coste_hoy)} de productos sin precio de coste: la ganancia real es algo menor.` });
     return l;
   }, [d, r, hoyIso, vista, elegido]);
@@ -185,7 +199,9 @@ export default function MiTienda() {
               <h2>{bloque.titulo}</h2>
               {bloque.sub && <small>{bloque.sub}</small>}
             </div>
-            {esHoy && <span className="mt-vivo"><i />en directo</span>}
+            {esHoy && (r?.recibido && new Date(r.ahora) - new Date(r.recibido) <= DESCONECTADA_MS
+              ? <span className="mt-vivo"><i />en directo</span>
+              : <span className="mt-vivo mt-vivo-off">sin conexión</span>)}
           </div>
           <div className="mt-grande">{eur(bloque.vendido)}</div>
           <div className="mt-grande-et">vendido{esHoy ? " hasta ahora" : ""}</div>
@@ -287,7 +303,11 @@ export default function MiTienda() {
       <header className="mt-cab">
         <div className="mt-marca">
           <span className="mt-logo">{(r?.negocio || "F").trim().charAt(0).toUpperCase()}</span>
-          <div><h1>{r?.negocio || "Mis ventas"}</h1><small>{r ? `Actualizado ${hace(r.recibido, r.ahora)}` : "Firztnet · Punto de venta"}</small></div>
+          <div><h1>{r?.negocio || "Mis ventas"}</h1><small>{r?.recibido
+            ? (new Date(r.ahora) - new Date(r.recibido) > DESCONECTADA_MS
+              ? <span className="mt-con off">○ Tienda desconectada desde las {horaDe(r.recibido)}</span>
+              : <span className="mt-con on">● Tienda conectada · {hace(r.recibido, r.ahora)}</span>)
+            : "Firztnet · Punto de venta"}</small></div>
         </div>
         <div className="mt-cab-bot">
           <button type="button" onClick={cargar} aria-label="Actualizar">↻</button>

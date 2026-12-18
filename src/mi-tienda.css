@@ -152,3 +152,7 @@
 .mt-spin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--mt-cs); border-top-color: var(--mt-c2); margin: 0 auto 12px; animation: mt-gira .8s linear infinite; }
 @keyframes mt-gira { to { transform: rotate(360deg); } }
 .mt-pie { text-align: center; color: var(--mt-tx2); font-size: 12px; padding: 10px 16px 0; }
+.mt-con { font-weight: 650; }
+.mt-con.on { color: var(--mt-verde); }
+.mt-con.off { color: var(--mt-ambar); }
+.mt-vivo-off { background: rgba(0, 0, 0, .22); opacity: .9; }
