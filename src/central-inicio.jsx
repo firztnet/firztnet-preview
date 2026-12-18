@@ -6,14 +6,14 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./central.css";
 
 const NOMBRE_SISTEMA = {
-  hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", pos: "Punto de venta", reparaciones: "Reparaciones", central: "Central",
+  hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", pos: "Punto de venta", reparaciones: "Reparaciones", central: "Central",
   reformas: "Reformas", logistica: "Logística", campus: "Campus", reciclaje: "Reciclaje", finanzas: "Finanzas", webs: "Webs",
 };
 const COLOR_SISTEMA = {
-  hosteleria: ["#f97316", "#ea580c"], peluquerias: ["#ec4899", "#db2777"], talleres: ["#2563eb", "#f97316"], pos: ["#3b82f6", "#2563eb"], reparaciones: ["#f59e0b", "#d97706"], central: ["#6366f1", "#7c3aed"],
+  hosteleria: ["#f97316", "#ea580c"], peluquerias: ["#ec4899", "#db2777"], talleres: ["#2563eb", "#f97316"], parking: ["#facc15", "#ca8a04"], pos: ["#3b82f6", "#2563eb"], reparaciones: ["#f59e0b", "#d97706"], central: ["#6366f1", "#7c3aed"],
   reformas: ["#8b5cf6", "#7c3aed"], logistica: ["#14b8a6", "#0d9488"], campus: ["#64748b", "#475569"], reciclaje: ["#22c55e", "#16a34a"], finanzas: ["#34d399", "#0e7490"],
 };
-const LETRA_SISTEMA = { hosteleria: "H", peluquerias: "P", talleres: "T", pos: "PV", reparaciones: "R", central: "F", reformas: "Rf", logistica: "L", campus: "C", reciclaje: "Rc", finanzas: "Fi" };
+const LETRA_SISTEMA = { hosteleria: "H", peluquerias: "P", talleres: "T", parking: "Pk", pos: "PV", reparaciones: "R", central: "F", reformas: "Rf", logistica: "L", campus: "C", reciclaje: "Rc", finanzas: "Fi" };
 const ETAPAS = [
   ["recibido", "Recibido", "#8b5cf6", ["recibido", "contratado"]],
   ["diagnostico", "Diagnóstico", "#f59e0b", ["diagnostico"]],
@@ -33,6 +33,7 @@ function sistemaDeVigilado(nombre) {
   if (n.includes("central")) return "central";
   if (n.includes("repar")) return "reparaciones";
   if (n.includes("taller")) return "talleres";
+  if (n.includes("parking") || n.includes("lavado")) return "parking";
   if (n.includes("reform")) return "reformas";
   if (n.includes("log")) return "logistica";
   if (n.includes("campus") || n.includes("derecho")) return "campus";

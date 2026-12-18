@@ -3759,7 +3759,7 @@ function CampanitaNotificaciones({ onIrVista, onAbrirTicket, onAbrir, activo, pa
       // Quedan guardadas para siempre en «Ayuda a clientes»; aquí salen mientras estén sin atender.
       const ayudaNuevas = (ayudas || []).filter((p) => p.estado === "nueva")
         .sort((a, b) => Number(b.urgente) - Number(a.urgente) || String(b.fecha).localeCompare(String(a.fecha)));
-      const NOMBRE_SIS = { hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta" };
+      const NOMBRE_SIS = { hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta" };
       ayudaNuevas.slice(0, 8).forEach((p) => nuevos.push({
         tipo: "ayuda",
         texto: `${p.urgente ? "🚨 URGENTE · " : "🛟 "}${p.negocio} (${NOMBRE_SIS[p.sistema] || p.sistema}) pide ayuda: ${(p.mensaje || "").slice(0, 70)}${(p.mensaje || "").length > 70 ? "…" : ""} · ${p.referencia}`,
@@ -6072,6 +6072,7 @@ const SISTEMAS_AYUDA = {
   hosteleria: { label: "Hostelería", color: "#D97706" },
   peluquerias: { label: "Peluquerías", color: "#C2457A" },
   talleres: { label: "Talleres", color: "#2563EB" },
+  parking: { label: "Parking", color: "#CA8A04" },
   reformas: { label: "Reformas", color: "#1E3A5F" },
   logistica: { label: "Logística", color: "#2563EB" },
   reciclaje: { label: "Reciclaje", color: "#EA580C" },
@@ -6744,12 +6745,14 @@ function CuotaCliente({ f, onGuardada, compacto = false }) {
 
 // Módulos extra que activas o desactivas a este cliente (p. ej. Reseñas). Central solo guarda el sí/no:
 // sus datos (las opiniones de sus clientes) se quedan en su sistema y no se borran al desactivar.
-const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇", web: "🌐" };
+const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇", web: "🌐", lavados: "🧽", web_parking: "🌐" };
 // Qué aparece o desaparece en su sistema al activar o desactivar cada módulo
 const EFECTO_MODULO = {
   resenas: { on: "le aparecen el botón «Pedir reseña» y el panel de opiniones", off: "desaparecen el botón «Pedir reseña» y el panel de opiniones. No se borra ninguna opinión" },
   tarjeta: { on: "le aparecen su tarjeta digital con el QR y los botones para enviarla", off: "deja de verse su tarjeta digital (el enlace y el QR dejan de funcionar)" },
   web: { on: "su dirección muestra su web (servicios, precios, opiniones y «Pide cita») y le aparece «Extras → Web» en su panel", off: "su dirección vuelve a abrir solo su panel. No se borra nada de lo que puso en la web" },
+  lavados: { on: "le aparecen el lavadero, los servicios de lavado y la opción de lavado al dar entrada a un coche y en su web", off: "desaparecen el lavadero y los lavados nuevos. Los que ya estaban en marcha se pueden terminar y cobrar, y no se borra nada" },
+  web_parking: { on: "su dirección muestra la web del parking (plazas libres, precios, mapa y reservas online) y le aparece «Ajustes → Web» en su panel", off: "su web pública deja de verse y no entran reservas por internet. No se borra nada de lo que puso en la web" },
 };
 const aCentimos = (texto) => { const t = String(texto).trim().replace(",", "."); if (t === "") return null; const c = Math.round(Number(t) * 100); return Number.isFinite(c) && c >= 0 ? c : NaN; };
 const aTexto = (c) => (c === null || c === undefined ? "" : String(c / 100).replace(".", ","));
@@ -7010,7 +7013,7 @@ function FichaCliente({ id, onCerrar }) {
             <h3>🗑 Eliminar a {f.nombre}</h3>
             {f.sistema === "pos" && f.estado !== "baja" ? (
               <p>Las tiendas del Punto de venta se eliminan desde la sección <b>Punto de venta</b>.</p>
-            ) : !(f.estado === "baja" || ["hosteleria", "peluquerias", "talleres", "reformas", "logistica", "reciclaje", "finanzas"].includes(f.sistema)) ? (
+            ) : !(f.estado === "baja" || ["hosteleria", "peluquerias", "talleres", "parking", "reformas", "logistica", "reciclaje", "finanzas"].includes(f.sistema)) ? (
               <p>Su sistema (<b>{SISTEMAS_AYUDA[f.sistema]?.label || f.sistema}</b>) todavía no permite eliminar desde Central.
                 Elimínalo en su panel de superadministrador: cuando aquí salga <b>«De baja»</b>, vuelve a esta ficha y podrás quitarlo de Central.</p>
             ) : (
@@ -7033,7 +7036,7 @@ function FichaCliente({ id, onCerrar }) {
             )}
             <div className="fzb-borrar-botones">
               <button className="fzb-b" disabled={borrar.enviando} onClick={() => setBorrar(null)}>Cancelar</button>
-              {(f.sistema !== "pos" || f.estado === "baja") && (f.estado === "baja" || ["hosteleria", "peluquerias", "talleres", "reformas", "logistica", "reciclaje", "finanzas"].includes(f.sistema)) && (
+              {(f.sistema !== "pos" || f.estado === "baja") && (f.estado === "baja" || ["hosteleria", "peluquerias", "talleres", "parking", "reformas", "logistica", "reciclaje", "finanzas"].includes(f.sistema)) && (
                 <button className="fzb-b fzb-b-peligro" disabled={borrar.enviando || borrar.texto.trim().toLowerCase() !== f.slug.toLowerCase()} onClick={eliminar}>
                   {borrar.enviando ? "Eliminando…" : "Eliminar definitivamente"}
                 </button>

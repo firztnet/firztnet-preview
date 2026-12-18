@@ -5,16 +5,16 @@
 // Colores: neutros; el acento del tema solo marca lo elegido; rojo = hay que actuar, ámbar = pronto.
 // Al pulsar un cliente se abre su ficha a la derecha.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Coffee, Scissors, Home, Truck, Recycle, Wallet, ShoppingBasket, Wrench, Layers, Car } from "lucide-react";
+import { Coffee, Scissors, Home, Truck, Recycle, Wallet, ShoppingBasket, Wrench, Layers, Car, CircleParking } from "lucide-react";
 import "./central.css";
 
 export const NOMBRES_SISTEMA_CLIENTES = {
-  hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", reformas: "Reformas", logistica: "Logística",
+  hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", reformas: "Reformas", logistica: "Logística",
   reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta", taller: "Reparaciones",
 };
-const ORDEN_SISTEMAS = ["hosteleria", "peluquerias", "talleres", "reformas", "logistica", "reciclaje", "finanzas", "pos"];
+const ORDEN_SISTEMAS = ["hosteleria", "peluquerias", "talleres", "parking", "reformas", "logistica", "reciclaje", "finanzas", "pos"];
 // Iconos de una sola tinta (sin colores de marca) para el selector de sistema
-const ICONO_SISTEMA = { hosteleria: Coffee, peluquerias: Scissors, talleres: Car, reformas: Home, logistica: Truck, reciclaje: Recycle, finanzas: Wallet, pos: ShoppingBasket, taller: Wrench };
+const ICONO_SISTEMA = { hosteleria: Coffee, peluquerias: Scissors, talleres: Car, parking: CircleParking, reformas: Home, logistica: Truck, reciclaje: Recycle, finanzas: Wallet, pos: ShoppingBasket, taller: Wrench };
 const nombreSis = (k) => NOMBRES_SISTEMA_CLIENTES[k] || k || "Otro";
 
 // [clave, nombre de la pestaña, tono, nombre en cada fila]: tono "mal" (actuar ya), "aviso" (pronto) o "" (neutro)
@@ -204,7 +204,8 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                   <span className="ini">{iniciales(c.nombre)}</span>
                   <span><b>{c.nombre}</b>{!esTaller && (c.modulos || []).some((m) => m.clave === "resenas" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el módulo de reseñas">★ Reseñas</em>}
                     {!esTaller && (c.modulos || []).some((m) => m.clave === "tarjeta" && m.activo) && <em className="fz-cl-extra" title="Tiene activada la tarjeta digital">📇 Tarjeta</em>}
-                    {!esTaller && (c.modulos || []).some((m) => m.clave === "web" && m.activo) && <em className="fz-cl-extra" title="Tiene activada su web">🌐 Web</em>}
+                    {!esTaller && (c.modulos || []).some((m) => (m.clave === "web" || m.clave === "web_parking") && m.activo) && <em className="fz-cl-extra" title="Tiene activada su web">🌐 Web</em>}
+                    {!esTaller && (c.modulos || []).some((m) => m.clave === "lavados" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el lavadero">🧽 Lavados</em>}
                     {(c.modulos || []).some((m) => m.clave === "verifactu" && m.activo) && <em className="fz-cl-extra" title="Tiene contratado Veri*Factu (Hacienda)">🧾 Veri*Factu</em>}
                     <small>{esTaller ? [c.codigo, c.telefono].filter(Boolean).join(" · ") : [nombreSis(c.sistema), c.contacto_nombre, c.contacto_telefono].filter(Boolean).join(" · ")}</small>
                   </span>
