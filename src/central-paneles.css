@@ -1,0 +1,49 @@
+/* Firztnet Central · Paneles: los superadministradores de tus sistemas dentro de Central */
+.fzp{display:grid;grid-template-columns:270px 1fr;gap:16px;align-items:start}
+.fzp-lista{border-radius:22px;padding:12px;position:sticky;top:12px}
+.fzp-lista h3{margin:4px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx2)}
+.fzp-mu{margin:0 8px 10px;font-size:12px;color:var(--tx2);line-height:1.4}
+.fzp-sis{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;padding:9px 10px;border-radius:15px;cursor:pointer;text-align:left;color:var(--tx);font:inherit}
+.fzp-sis:hover{background:var(--card2)}
+.fzp-sis.fzp-on{background:color-mix(in srgb,var(--c1) 16%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c1) 55%,transparent)}
+.fzp-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;background:linear-gradient(135deg,var(--c1),var(--c2));flex:none;box-shadow:0 6px 16px -8px var(--c1)}
+.fzp-ico.fzp-mini{width:24px;height:24px;border-radius:8px;font-size:10px}
+.fzp-txt{min-width:0}
+.fzp-txt b{display:block;font-size:13.5px}
+.fzp-txt small{color:var(--tx2);font-size:11.5px}
+.fzp-punto{width:8px;height:8px;border-radius:50%;margin-left:auto;flex:none}
+.fzp-atajos{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:4px}
+.fzp-atajos>button{display:flex;align-items:center;gap:9px;border:0;background:transparent;color:var(--tx);font:inherit;font-size:13px;padding:8px 10px;border-radius:12px;cursor:pointer;text-align:left}
+.fzp-atajos>button:hover{background:var(--card2)}
+.fzp-elige{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px 4px 8px}
+.fzp-elige button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:12px;padding:5px 7px;border-radius:10px;cursor:pointer}
+.fzp-elige button:hover{border-color:var(--c1)}
+.fzp-marco{border-radius:24px;overflow:hidden;display:flex;flex-direction:column;min-height:calc(100vh - 150px);padding:0}
+.fzp-cab{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 14%,transparent),transparent 60%)}
+.fzp-tit{min-width:0;flex:1}
+.fzp-tit h2{margin:0;font-size:16px}
+.fzp-sesion{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok)}
+.fzp-sesion i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent)}
+.fzp-sesion.fzp-sin{color:var(--tx2)}
+.fzp-url{font-size:12px;color:var(--tx2);background:var(--card2);border:1px solid var(--line);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.fzp-bt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;height:34px;min-width:34px;justify-content:center;padding:0 9px;border-radius:11px;cursor:pointer;text-decoration:none}
+.fzp-bt:hover{border-color:var(--c1)}
+.fzp-cuerpo{position:relative;flex:1;display:flex;background:#fff}
+.fzp-cuerpo iframe{flex:1;width:100%;border:0;min-height:calc(100vh - 215px);background:#fff}
+.fzp-aviso{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:30px;color:#334155;background:#F8FAFC;font-size:14px}
+.fzp-aviso b{font-size:16px;color:#0F172A}
+.fzp-acc{display:flex;gap:8px;margin-top:6px}
+.fzp-acc button,.fzp-acc a{border:0;border-radius:11px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;background:#E2E8F0;color:#0F172A}
+.fzp-acc button{background:var(--c1);color:#fff}
+.fzp-gira{width:28px;height:28px;border-radius:50%;border:3px solid color-mix(in srgb,var(--c1) 25%,transparent);border-top-color:var(--c1);animation:fzp-gira .8s linear infinite}
+@keyframes fzp-gira{to{transform:rotate(360deg)}}
+.fzp-grande .fzp-marco{position:fixed;inset:10px;z-index:900;min-height:0}
+.fzp-grande .fzp-cuerpo iframe{min-height:0}
+@media (max-width:1100px){
+  .fzp{grid-template-columns:1fr}
+  .fzp-lista{position:static;display:flex;gap:6px;overflow-x:auto}
+  .fzp-lista h3,.fzp-mu,.fzp-atajos,.fzp-txt small,.fzp-punto{display:none}
+  .fzp-sis{flex:none;width:auto}
+  .fzp-url,.fzp-ancho{display:none}
+}
+.fz-cnav .fz-nuevo{font-size:8.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:999px;padding:2px 6px;margin-left:5px}

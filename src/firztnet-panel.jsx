@@ -3,12 +3,13 @@ import {
   Wrench, LayoutGrid, Users, FileBarChart, Ticket, Search,
   ChevronRight, CircleDot, TriangleAlert, ShieldCheck, Banknote,
   Printer, Plus, X, ArrowUpRight, ArrowDownRight, Loader2, Settings, LogOut, Camera, Trash2, Package, MessageSquare, CheckCircle2, XCircle, Flame, Eye, MapPin, Bell, RotateCcw, MoreHorizontal, Truck, ChevronDown, Target, TrendingUp, Clock, Menu, User, Lock, EyeOff, UserPlus,
-  PhoneOff, UserX, FileText, MoreVertical, Pencil, Paperclip, Calendar, Tag, Check, Layers, CalendarCheck, LifeBuoy, Activity, Server, Globe, RefreshCw, Pause, Play, Car, Gauge, Store, PanelLeftClose, PanelLeftOpen, BellRing
+  PhoneOff, UserX, FileText, MoreVertical, Pencil, Paperclip, Calendar, Tag, Check, Layers, CalendarCheck, LifeBuoy, Activity, Server, Globe, RefreshCw, Pause, Play, Car, Gauge, PanelsTopLeft, Store, PanelLeftClose, PanelLeftOpen, BellRing
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
 import CentralInicio from "./central-inicio.jsx";
 import SuspensionesView from "./central-suspensiones.jsx";
+import PanelesView from "./central-paneles.jsx";
 import ClientesTablero from "./central-clientes.jsx";
 import LanzadorSistemas from "./central-lanzador.jsx";
 import {
@@ -12089,6 +12090,7 @@ const MENU_GRUPOS = [
   // Firztnet Central (10/12/2026): todo el negocio arriba; Reparaciones (el taller) es una sección más
   { seccion: "Central", key: "central", icon: LayoutGrid, label: "Inicio", movil: "principal", pestanas: [["central", "Resumen"], ["cuadro", "Cuadro de mando"]] },
   { seccion: "Central", key: "cobros", icon: Banknote, label: "Cobros", movil: "mas", pestanas: [["cobros", "Cobros"], ["ingresos", "Ingresos"], ["ventas", "Ventas"]] },
+  { seccion: "Central", key: "paneles", icon: PanelsTopLeft, label: "Paneles", nuevo: true, movil: "mas", pestanas: [["paneles", "Paneles de tus sistemas"]] },
   { seccion: "Central", key: "suspensiones", icon: Pause, label: "Suspensiones", movil: "mas", pestanas: [["suspensiones", "Suspensiones"]] },
   { seccion: "Central", key: "clientes-sistemas", icon: Layers, label: "Clientes", movil: "mas",
     pestanas: [["clientes-sistemas", "Todos"], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
@@ -12115,7 +12117,7 @@ const MENU_GRUPOS = [
 ];
 // Barra de arriba de Central: [grupo del menú, texto, icono]. «Reparaciones» abre el taller.
 const MENU_CENTRAL = [
-  ["cobros", "Cobros", Banknote], ["suspensiones", "Suspensiones", Pause], ["clientes-sistemas", "Clientes", Layers], ["sistemas", "Sistemas", Activity],
+  ["paneles", "Paneles", PanelsTopLeft], ["cobros", "Cobros", Banknote], ["suspensiones", "Suspensiones", Pause], ["clientes-sistemas", "Clientes", Layers], ["sistemas", "Sistemas", Activity],
   ["soporte", "Soporte", LifeBuoy], ["webs", "Webs", Globe], ["presupuestos", "Presupuestos", FileText],
 ];
 const grupoDeVista = (v) => MENU_GRUPOS.find((g) => g.pestanas.some(([k]) => k === v));
@@ -13022,7 +13024,7 @@ function FirztnetPanel({ onCerrarSesion }) {
                 const g = MENU_GRUPOS.find((x) => x.key === grupo);
                 return (
                   <button key={grupo} type="button" className={grupoDeVista(vista)?.key === grupo ? "fz-on" : ""} onClick={() => { setVista(g.pestanas[0][0]); setMenuAbierto(false); }}>
-                    <Icono size={15} />{texto}
+                    <Icono size={15} />{texto}{g.nuevo && <span className="fz-nuevo">NUEVO</span>}
                   </button>
                 );
               })}
@@ -13077,6 +13079,7 @@ function FirztnetPanel({ onCerrarSesion }) {
                 {vista === "riesgo" && "Clientes que podrías perder"}
                 {vista === "cobros" && "Cobros de cuotas"}
                 {vista === "suspensiones" && "Suspensiones"}
+                {vista === "paneles" && "Paneles de tus sistemas"}
                 {vista === "punto-venta" && "Punto de venta: tus tiendas"}
                 {vista === "estado-sistemas" && "Estado de tus sistemas y webs"}
                 {vista === "ayuda" && "Ayuda a clientes de tus sistemas"}
@@ -13101,6 +13104,7 @@ function FirztnetPanel({ onCerrarSesion }) {
 
           {vista === "central" && <CentralInicio apiGet={apiGet} nombre={nombreUsuarioDelToken()} reparaciones={reparaciones} onIrVista={setVista} />}
           {vista === "suspensiones" && <SuspensionesView apiGet={apiGet} apiPost={apiPost} onIrVista={setVista} />}
+          {vista === "paneles" && <PanelesView apiGet={apiGet} apiPost={apiPost} cargarSalud={cargarSaludLanzador} onIrVista={setVista} />}
           {vista === "clientes" && <ClientesView />}
           {vista === "mantenimientos" && <MantenimientosView onCambio={cargarTodo} />}
           {vista === "flota" && <FlotaView onCambio={cargarTodo} />}
