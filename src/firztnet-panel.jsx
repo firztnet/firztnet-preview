@@ -12095,9 +12095,9 @@ const MENU_GRUPOS = [
   // Firztnet Central (10/12/2026): todo el negocio arriba; Reparaciones (el taller) es una sección más
   { seccion: "Central", key: "central", icon: LayoutGrid, label: "Inicio", movil: "principal", pestanas: [["central", "Resumen"], ["cuadro", "Cuadro de mando"]] },
   { seccion: "Central", key: "cobros", icon: Banknote, label: "Cobros", movil: "mas", pestanas: [["cobros", "Cobros"], ["ingresos", "Ingresos"], ["ventas", "Ventas"]] },
-  { seccion: "Central", key: "paneles", icon: PanelsTopLeft, label: "Paneles", nuevo: true, movil: "mas", pestanas: [["paneles", "Paneles de tus sistemas"]] },
+  { seccion: "Central", key: "paneles", icon: PanelsTopLeft, label: "Paneles", movil: "mas", pestanas: [["paneles", "Paneles de tus sistemas"]] },
   { seccion: "Central", key: "suspensiones", icon: Pause, label: "Suspensiones", movil: "mas", pestanas: [["suspensiones", "Suspensiones"]] },
-  { seccion: "Central", key: "mensajes", icon: MessagesSquare, label: "Mensajes", nuevo: true, movil: "mas", pestanas: [["mensajes", "Mensajes a tus clientes"]] },
+  { seccion: "Central", key: "mensajes", icon: MessagesSquare, label: "Mensajes", movil: "mas", pestanas: [["mensajes", "Mensajes a tus clientes"]] },
   { seccion: "Central", key: "clientes-sistemas", icon: Layers, label: "Clientes", movil: "mas",
     pestanas: [["clientes-sistemas", "Todos"], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
   { seccion: "Central", key: "sistemas", icon: Activity, label: "Sistemas", movil: "mas", pestanas: [["estado-sistemas", "Estado de sistemas y webs"]] },
