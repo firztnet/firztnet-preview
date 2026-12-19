@@ -67,7 +67,7 @@ function Estado({ tono, children }) {
   return <span className={`fz-cl-estado ${tono || ""}`}><i />{children}</span>;
 }
 
-export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabecera }) {
+export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabecera, accion }) {
   const [sistemas, setSistemas] = useState(null);
   const [taller, setTaller] = useState(null);
   const [error, setError] = useState("");
@@ -132,6 +132,8 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
 
   return (
     <div className="fz-cl">
+      {/* Arriba a la derecha: «Nuevo cliente» (da de alta en cualquier sistema sin salir de Central) */}
+      {accion && <div className="fz-cl-acciones">{accion({ recargar: cargar, sistema: pestana })}</div>}
       {/* Sistema */}
       <div className="fz-cl-sistemas" role="tablist" aria-label="Sistema">
         {[...selector, ["taller", "Reparaciones", taller.length]].map(([k, n, num]) => {

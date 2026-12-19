@@ -10,6 +10,7 @@ import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-
 import CentralInicio from "./central-inicio.jsx";
 import SuspensionesView from "./central-suspensiones.jsx";
 import PanelesView from "./central-paneles.jsx";
+import NuevoClienteCentral from "./central-alta.jsx";
 import ImpagoAutomatico from "./central-impagos.jsx";
 import ClientesTablero from "./central-clientes.jsx";
 import LanzadorSistemas from "./central-lanzador.jsx";
@@ -7357,6 +7358,7 @@ function ClientesSistemasView({ onIrVista }) {
   // Tablero (11/12/2026): pestañas por sistema y por el taller, columnas por estado; la ficha se abre a la derecha
   return (
     <ClientesTablero apiGet={apiGet} onIrVista={onIrVista} cabecera={<><PreciosModulos /><CampusTotales /></>}
+      accion={({ recargar, sistema }) => <NuevoClienteCentral apiGet={apiGet} apiPost={apiPost} sistemaInicial={sistema} onCreado={() => { setTimeout(recargar, 4000); setTimeout(recargar, 15000); }} />}
       renderFicha={(id, cerrar) => <FichaCliente id={id} onCerrar={cerrar} />} />
   );
 }
