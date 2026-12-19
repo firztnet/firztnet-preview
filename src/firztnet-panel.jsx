@@ -10,6 +10,7 @@ import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-
 import CentralInicio from "./central-inicio.jsx";
 import SuspensionesView from "./central-suspensiones.jsx";
 import PanelesView from "./central-paneles.jsx";
+import ImpagoAutomatico from "./central-impagos.jsx";
 import ClientesTablero from "./central-clientes.jsx";
 import LanzadorSistemas from "./central-lanzador.jsx";
 import {
@@ -7791,6 +7792,7 @@ function CobrosView() {
         <StatCard label="Clientes" value={clientes.length} icon={Users} accent={COLORS.slate} />
       </div>
       <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>Aquí están todos tus clientes que pagan o van a pagar. Pulsa el nombre para abrir su ficha. Cada mañana a las 9:00 te llega un Telegram con las cuotas que se renuevan en 3 días o ya vencidas; el recordatorio por WhatsApp o por correo solo sale cuando pulsas.</div>
+      <ImpagoAutomatico apiGet={apiGet} apiPost={apiPost} recargar={datos} />
       <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente…" aria-label="Buscar cliente"
         style={{ width: "100%", maxWidth: 320, fontSize: 13, padding: "8px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text, marginBottom: 12, boxSizing: "border-box", fontFamily: "inherit" }} />
       {aviso && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: aviso.startsWith("✓") ? COLORS.green : COLORS.rust }}>{aviso}</div>}
