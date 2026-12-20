@@ -105,6 +105,14 @@ function Seguimiento({ token, slug }) {
     <div className="pd"><div className="pd-cont">
       <div className="pd-cab"><button onClick={() => { window.location.href = `/pedir/${d.slug}`; }} aria-label="Volver a la tienda">←</button>Pedido #{String(p.numero).padStart(4, "0")}<small style={{ marginLeft: "auto", fontSize: 13, color: "#64748b", fontWeight: 600 }}>{d.negocio}</small></div>
       <div className="pd-seg"><div className="big">{cab.big}</div><h3>{cab.t}</h3><p>{cab.s}</p></div>
+      {p.estado === "en_camino" && (p.portal || p.minutos) && (
+        <div className={`pd-llega${p.portal ? " portal" : ""}`}>
+          {p.portal ? <>🚪 <b>{p.repartidor || "Tu repartidor"} está en tu portal</b></> : <>🛵 {p.repartidor || "Tu repartidor"} está a <b>~{p.minutos} min</b></>}
+        </div>
+      )}
+      {p.codigo_entrega && (
+        <div className="pd-codigo"><small>Código de entrega</small><b>{p.codigo_entrega}</b><span>Dáselo al repartidor cuando te entregue el pedido</span></div>
+      )}
       {!malo && (
         <div className="pd-pasos">
           {pasos.map(([k, t, s], i) => (

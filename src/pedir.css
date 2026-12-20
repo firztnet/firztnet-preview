@@ -257,3 +257,32 @@
 .rp-guia-puntos span.on{ width:20px; border-radius:99px; background:var(--c); }
 .rp-guia .pd-boton{ width:100%; margin:0; }
 .rp-guia-saltar{ margin-top:8px; border:0; background:none; color:#64748b; font-size:13px; text-decoration:underline; }
+
+/* Reparto: código de entrega, portal, dinero para la tienda y mi resumen */
+.rp-codigo p{ margin:0 0 8px; font-size:13px; color:#475569; }
+.rp-codigo input{ width:100%; font-size:34px; letter-spacing:14px; text-align:center; font-weight:900; border:2px solid #cbd5e1; border-radius:14px; padding:8px; }
+.rp-codigo input:focus{ outline:0; border-color:var(--c); box-shadow:0 0 0 3px var(--cs); }
+.rp-sin{ display:block; margin:8px auto 0; border:0; background:none; color:#64748b; font-size:13px; text-decoration:underline; }
+.rp-portal{ display:block; width:100%; border:0; border-top:1px solid #f1f5f9; padding:11px; background:#fffbeb; color:#92400e; font-weight:800; font-size:14px; }
+.rp-portal.on{ background:#f0fdf4; color:#166534; }
+.rp-dinero .fl.gr b{ font-size:22px; }
+.rp-detalle{ border:0; background:none; color:var(--c2); font-weight:800; font-size:13px; padding:4px 0; display:block; }
+.rp-fin{ width:100% !important; margin:10px 0 0 !important; }
+.pd-boton.sec{ background:#fff; color:var(--tinta); border:1.5px solid #cbd5e1; box-shadow:none; }
+.rp-per{ display:flex; gap:6px; margin-bottom:10px; }
+.rp-per button{ flex:1; border:1.5px solid #e2e8f0; background:#fff; border-radius:10px; padding:7px; font-weight:800; font-size:13px; color:#334155; }
+.rp-per button.on{ border-color:var(--c); background:var(--cs); color:var(--c2); }
+.rp-kpis{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.rp-kpis > div{ background:#f8fafc; border-radius:12px; padding:8px; text-align:center; }
+.rp-kpis b{ display:block; font-size:20px; }
+.rp-kpis small{ font-size:11px; color:#64748b; font-weight:700; }
+.rp-kpis .ok{ background:#dcfce7; } .rp-kpis .mal{ background:#fee2e2; }
+
+/* Seguimiento: código de entrega y «está en el portal» */
+.pd-codigo{ margin:12px 14px; padding:12px 14px; border-radius:16px; background:#0f172a; color:#fff; text-align:center; }
+.pd-codigo small{ display:block; font-size:12px; letter-spacing:1px; text-transform:uppercase; opacity:.7; font-weight:700; }
+.pd-codigo b{ display:block; font-size:40px; letter-spacing:14px; font-weight:900; margin:2px 0 2px 14px; }
+.pd-codigo span{ font-size:13px; opacity:.85; }
+.pd-llega{ margin:12px 14px 0; padding:12px 14px; border-radius:14px; background:#ecfeff; border:1px solid #a5f3fc; color:#155e75; font-size:15px; text-align:center; }
+.pd-llega.portal{ background:#fef3c7; border-color:#fcd34d; color:#92400e; animation:pd-lat 1.6s ease-in-out infinite; }
+@keyframes pd-lat{ 50%{ transform:scale(1.02); } }

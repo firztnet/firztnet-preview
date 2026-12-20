@@ -66,8 +66,10 @@ const PASOS_GUIA = [
   ["📷", "Escanea cada bolsa", "Pulsa «Escanear etiqueta» y enfoca el QR de cada ticket. Así confirmas que lo llevas todo. Si una bolsa no es tuya, la app te avisa."],
   ["🚦", "Espera la salida", "Cuando todo cuadra, la tienda te da la salida: verás la ruta, cuánto cobrar en cada casa y el cambio que tienes que llevar."],
   ["🧭", "Llega a la puerta exacta", "«Cómo llegar» abre el GPS hasta el portal. PORTAL, PLANTA y PUERTA salen en grande. Si el cliente espera en el portal, llámale al llegar."],
-  ["✅", "Cobra y marca «Entregado»", "Cobra en efectivo, con el datáfono o por Bizum y pulsa «Entregado y cobrado». La tienda lo ve al momento. Si no puedes entregarlo, pulsa «No he podido entregarlo»."],
-  ["💶", "Al volver, a la caja", "Deja el efectivo en la caja de la tienda. Allí lo marcan como recibido y tu cuenta del día queda a cero."],
+  ["🚪", "Avisa al llegar", "Pulsa «Estoy en el portal» y el cliente lo verá en su móvil. Si espera en el portal, llámale también."],
+  ["🔑", "Pide el código de entrega", "Cada cliente tiene un código de 4 cifras en su pedido. Pídeselo y tecléalo: así queda claro que se lo has dado a él. Si no lo tiene, podrás indicar el motivo."],
+  ["✅", "Cobra y marca «Entregado»", "Cobra en efectivo, con el datáfono o por Bizum y pulsa «Entregado y cobrado». Si no puedes entregarlo, pulsa «No he podido entregarlo» y vuelve con la bolsa a la tienda."],
+  ["💶", "Al terminar, cierra tu turno", "En «Dinero para la tienda» ves, pedido a pedido, lo que tienes que entregar: el fondo de cambio más el efectivo cobrado. Pulsa «Terminar turno» y entrégalo en la caja."],
 ];
 
 function Guia({ nombre, cerrar }) {
@@ -221,7 +223,11 @@ function Entregar({ p, cerrar, hecho, llave, pos }) {
   const [otro, setOtro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [sinCodigo, setSinCodigo] = useState("");
+  const [verSin, setVerSin] = useState(false);
   const cambio = pago === "efectivo" && p.paga_con && !p.paga_justo ? p.paga_con - p.total : null;
+  const faltaCodigo = p.pide_codigo && codigo.length !== 4 && !(verSin && sinCodigo.trim().length >= 3);
   const enviar = async (cuerpo) => {
     setEnviando(true); setError("");
     try { await api("/entregar", { id: p.id, lat: pos?.lat, lng: pos?.lng, ...cuerpo }, llave); hecho(cuerpo.accion === "incidencia" ? "incidencia" : "entregado"); }
@@ -240,8 +246,32 @@ function Entregar({ p, cerrar, hecho, llave, pos }) {
                 <button key={k} className={`pd-pago${pago === k ? " on" : ""}`} onClick={() => setPago(k)}><span className="ic">{t.split(" ")[0]}</span><span>{t.split(" ").slice(1).join(" ")}{k === p.pago && <small>Lo que eligió al pedir</small>}</span><span className="rd" /></button>
               ))}
             </div>
+            {p.pide_codigo && (
+              <div className="pd-caja rp-codigo">
+                <h4>🔑 Código de entrega</h4>
+                {!verSin ? (
+                  <>
+                    <p>Pide al cliente el código de 4 cifras que tiene en su pedido.</p>
+                    <input inputMode="numeric" autoComplete="off" maxLength={4} value={codigo} placeholder="····"
+                      onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 4))} />
+                    <button className="rp-sin" onClick={() => setVerSin(true)}>El cliente no tiene el código</button>
+                  </>
+                ) : (
+                  <>
+                    <div className="rp-motivos" style={{ margin: "0 0 8px" }}>
+                      {["No tiene el móvil a mano", "Persona mayor sin móvil", "Lo recoge un familiar o vecino"].map((m) => (
+                        <button key={m} className={sinCodigo === m ? "on" : ""} onClick={() => setSinCodigo(m)}>{m}</button>
+                      ))}
+                    </div>
+                    <button className="rp-sin" onClick={() => { setVerSin(false); setSinCodigo(""); }}>← Tengo el código</button>
+                  </>
+                )}
+              </div>
+            )}
             {error && <div className="pd-err">{error}</div>}
-            <button className="pd-boton" disabled={enviando} onClick={() => enviar({ accion: "entregado", pago })}>{enviando ? "Guardando…" : "✅ Entregado y cobrado"}</button>
+            <button className="pd-boton" disabled={enviando || faltaCodigo}
+              onClick={() => enviar({ accion: "entregado", pago, ...(p.pide_codigo ? (verSin ? { sin_codigo: sinCodigo } : { codigo }) : {}) })}>
+              {enviando ? "Guardando…" : faltaCodigo ? "Escribe el código de entrega" : "✅ Entregado y cobrado"}</button>
             <button className="pd-boton sec" onClick={() => setModo("problema")}>⚠️ No he podido entregarlo</button>
           </>
         ) : (
@@ -278,6 +308,9 @@ export default function Reparto() {
   const [alta, setAlta] = useState("");
   const [guia, setGuia] = useState(false);
   const [salida, setSalida] = useState(null);
+  const [periodo, setPeriodo] = useState("hoy");
+  const [resumen, setResumen] = useState(null);
+  const [verCaja, setVerCaja] = useState(false);
   const posRef = useRef(null);
   const antes = useRef(null);
   const qs = new URLSearchParams(window.location.search);
@@ -306,7 +339,8 @@ export default function Reparto() {
       if (prev) {
         const salen = j.mios.filter((p) => prev.asignados.some((a) => a.id === p.id));
         if (salen.length) {
-          setSalida({ n: j.mios.length, cobrar: j.mios.reduce((s, p) => s + p.total, 0), cambio: j.mios.reduce((s, p) => s + cambioDe(p), 0) });
+          const fondo = (j.caja?.lineas || []).filter((l) => l.tipo === "fondo").slice(-1)[0];
+          setSalida({ n: j.mios.length, fondo: fondo ? fondo.cents : 0 });
           try { navigator.vibrate?.([200, 100, 200]); } catch { /* sin vibración */ }
         }
       }
@@ -354,6 +388,21 @@ export default function Reparto() {
   const servicio = (v) => {
     if (v && navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => { posRef.current = { lat: p.coords.latitude, lng: p.coords.longitude }; setPos(posRef.current); refrescar({ servicio: true }); }, () => refrescar({ servicio: true }));
     else { posRef.current = null; setPos(null); refrescar({ servicio: v }); }
+  };
+
+  useEffect(() => {
+    if (!llave || periodo === "hoy") { setResumen(null); return; }
+    api("/resumen", { periodo }, llave).then(setResumen).catch(() => setResumen(null));
+  }, [periodo, llave]);
+
+  const enPortal = async (p) => {
+    try { await api("/portal", { id: p.id }, llave); mostrar(`Avisado: el cliente de ${num(p.numero)} sabe que estás en el portal`); refrescar(); }
+    catch (e) { mostrar(e.message, true); }
+  };
+  const turno = async (accion) => {
+    if (accion !== "cancelar" && !window.confirm("¿Terminar tu turno? La tienda recibirá un aviso para cobrarte el dinero.")) return;
+    try { await api("/turno", { accion }, llave); mostrar(accion === "cancelar" ? "Vuelves al servicio" : "Turno terminado. Entrega el dinero en la caja."); refrescar(); }
+    catch (e) { mostrar(e.message, true); }
   };
 
   const soltar = async (p) => {
@@ -408,14 +457,13 @@ export default function Reparto() {
 
   const mios = [...estado.mios].map((p) => ({ ...p, d: distancia(pos, p) }))
     .sort((a, b) => (a.franja || "").localeCompare(b.franja || "") || (a.d ?? 1e9) - (b.d ?? 1e9));
-  const entregados = estado.hoy.filter((x) => x.estado !== "incidencia");
-  const incidencias = estado.hoy.length - entregados.length;
-  const efectivo = entregados.filter((x) => x.pago === "efectivo").reduce((s, x) => s + x.total, 0);
-  const tarjeta = entregados.filter((x) => x.pago !== "efectivo").reduce((s, x) => s + x.total, 0);
+  const entregados = estado.hoy.filter((x) => x.estado === "entregado");
+  const caja = estado.caja || { total: 0, lineas: [], sin_devolver: [] };
+  const res = periodo === "hoy" ? estado.resumen : resumen;
   const asignados = estado.asignados || [];
   const escaneados = asignados.filter((p) => p.verificado).length;
   const cambioPend = asignados.reduce((s, p) => s + cambioDe(p), 0);
-  const enRuta = { cobrar: mios.reduce((s, p) => s + p.total, 0), efectivo: mios.filter((p) => p.pago === "efectivo").reduce((s, p) => s + p.total, 0), cambio: mios.reduce((s, p) => s + cambioDe(p), 0) };
+  const cambioRuta = mios.reduce((s, p) => s + cambioDe(p), 0);
   const nombreCorto = (estado.nombre || "").split(" ")[0];
   const cerrarGuia = () => { try { localStorage.setItem(`fz-reparto-guia-${estado.id}`, "1"); } catch { /* sin almacenamiento */ } setGuia(false); };
   const ruta = enlaceRuta(mios, estado.localidad);
@@ -439,7 +487,7 @@ export default function Reparto() {
       {salida && (
         <div className="rp-salida">
           <div className="rp-salida-ic">🚦</div>
-          <div><b>¡Tienes la salida!</b><span>{salida.n} paquete{salida.n === 1 ? "" : "s"} · cobrar {eur(salida.cobrar)}{salida.cambio ? ` · cambio ${eur(salida.cambio / 100)}` : ""}</span></div>
+          <div><b>¡Tienes la salida!</b><span>{salida.n} paquete{salida.n === 1 ? "" : "s"}{salida.fondo ? ` · te llevas ${eur(salida.fondo / 100)} de cambio` : ""}</span></div>
           <button onClick={() => setSalida(null)} aria-label="Cerrar">✕</button>
         </div>
       )}
@@ -471,12 +519,8 @@ export default function Reparto() {
       )}
 
       <div className="rp-tit">En ruta ({mios.length}){ruta && mios.length > 1 && <a href={ruta} target="_blank" rel="noreferrer">🧭 Ruta completa</a>}</div>
-      {mios.length > 0 && (
-        <div className="rp-resumen">
-          <div><small>A cobrar</small><b>{eur(enRuta.cobrar)}</b></div>
-          <div><small>En efectivo</small><b>{eur(enRuta.efectivo)}</b></div>
-          <div><small>Cambio</small><b>{eur(enRuta.cambio / 100)}</b></div>
-        </div>
+      {mios.length > 0 && cambioRuta > 0 && (
+        <div className="rp-cambio" style={{ margin: "0 14px 10px" }}>💶 Cambio que vas a dar en esta ruta: <b>{eur(cambioRuta / 100)}</b><small>{desglose(cambioRuta)}</small></div>
       )}
       {mios.length === 0 && <div className="pd-vacio">{asignados.length ? "Cuando la tienda te dé la salida, tus entregas aparecerán aquí en orden." : "No llevas ningún pedido. Cuando la tienda te asigne bolsas, aparecerán arriba."}</div>}
       {mios.map((p, i) => {
@@ -507,6 +551,7 @@ export default function Reparto() {
               <iframe title={`Mapa del pedido ${num(p.numero)}`} className="rp-mapa" loading="lazy"
                 src={`https://www.openstreetmap.org/export/embed.html?bbox=${p.lng - 0.004}%2C${p.lat - 0.0025}%2C${p.lng + 0.004}%2C${p.lat + 0.0025}&layer=mapnik&marker=${p.lat}%2C${p.lng}`} />
             )}
+            <button className={`rp-portal${p.portal_en ? " on" : ""}`} onClick={() => enPortal(p)}>{p.portal_en ? "✓ El cliente sabe que estás en el portal" : "🚪 Estoy en el portal (avisar al cliente)"}</button>
             <button className="rp-entregar" onClick={() => setEntregando(p)}>Entregar y cobrar · {eur(p.total)}</button>
           </div>
         );
@@ -517,14 +562,35 @@ export default function Reparto() {
         <div key={p.id} className="rp-listo"><span><b>{num(p.numero)} · {p.direccion}</b><small>{p.franja ? `Entrega ${p.franja.replace("-", "–")}` : ""}</small></span><span style={{ fontSize: 20 }}>📦</span></div>
       ))}
 
-      <div className="rp-tit">Hoy</div>
+      <div className="rp-tit">Dinero para la tienda</div>
+      <div className="rp-hoy rp-dinero">
+        <div className="fl gr" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}><span>Tienes que entregar</span><b>{eur(caja.total / 100)}</b></div>
+        {caja.lineas.length > 0 && <button className="rp-detalle" onClick={() => setVerCaja(!verCaja)}>{verCaja ? "Ocultar el detalle ▲" : "Ver el detalle ▼"}</button>}
+        {verCaja && caja.lineas.map((l, i) => (
+          <div key={i} className="fl"><span>{l.tipo === "fondo" ? `💶 Fondo de cambio (salida ${new Date(l.hora).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })})` : `${num(l.numero)} · ${PAGOS[l.pago] || l.pago}`}</span>
+            <b>{l.tipo === "fondo" || l.pago === "efectivo" ? eur(l.cents / 100) : "no traes dinero"}</b></div>
+        ))}
+        {caja.sin_devolver.length > 0 && <div className="rp-espera pend" style={{ marginTop: 8 }}>📦 Devuelve en la tienda la bolsa de {caja.sin_devolver.map(num).join(", ")}</div>}
+        {estado.fin_turno_en
+          ? <div className="rp-espera" style={{ marginTop: 8 }}>🏁 Turno terminado. Entrega <b>{eur(caja.total / 100)}</b> en la caja.<button className="rp-detalle" onClick={() => turno("cancelar")}>Volver al servicio</button></div>
+          : <button className="pd-boton sec rp-fin" onClick={() => turno("terminar")}>🏁 Terminar turno</button>}
+      </div>
+
+      <div className="rp-tit">Mi resumen</div>
       <div className="rp-hoy">
-        <div className="fl"><span>Entregados</span><b>{entregados.length}</b></div>
-        {incidencias > 0 && <div className="fl"><span>⚠️ No entregados</span><b>{incidencias}</b></div>}
-        <div className="fl"><span>💶 Efectivo que llevas encima</span><b>{eur(efectivo)}</b></div>
-        <div className="fl"><span>💳 Tarjeta y Bizum</span><b>{eur(tarjeta)}</b></div>
-        <div className="fl gr"><span>Total cobrado</span><b>{eur(efectivo + tarjeta)}</b></div>
-        <div style={{ fontSize: 12, color: "#64748b", marginTop: 6 }}>Al volver, entrega el efectivo en la caja: allí lo marcan como recibido.</div>
+        <div className="rp-per">{[["hoy", "Hoy"], ["semana", "7 días"], ["mes", "30 días"]].map(([k, t]) => <button key={k} className={periodo === k ? "on" : ""} onClick={() => setPeriodo(k)}>{t}</button>)}</div>
+        {res ? (
+          <div className="rp-kpis">
+            <div className="ok"><b>{res.entregados}</b><small>Entregados</small></div>
+            <div className={res.incidencias ? "mal" : ""}><b>{res.incidencias}</b><small>No entregados</small></div>
+            <div><b>{res.devueltos}</b><small>Bolsas devueltas</small></div>
+            <div className={res.perdidos ? "mal" : ""}><b>{res.perdidos}</b><small>Perdidos</small></div>
+            <div><b>{res.puntualidad == null ? "—" : `${res.puntualidad} %`}</b><small>A tiempo</small></div>
+            <div><b>{res.minutos_medio == null ? "—" : `${res.minutos_medio} min`}</b><small>Por entrega</small></div>
+          </div>
+        ) : <div className="pd-vacio">Cargando…</div>}
+        {res && res.tarifa > 0 && <div className="fl gr"><span>Te has ganado ({res.entregados} × {eur(res.tarifa)})</span><b>{eur(res.ganado)}</b></div>}
+        {res && res.puntualidad >= 90 && res.entregados >= 3 && <div className="rp-espera" style={{ marginTop: 8 }}>🌟 ¡Gran trabajo! Casi todo a tiempo.</div>}
       </div>
       <div className="pd-pie">Firztnet · App de reparto · <button style={{ border: 0, background: "none", color: "#64748b", textDecoration: "underline", fontSize: 11.5 }}
         onClick={() => { if (window.confirm("¿Dar de baja este móvil? Para volver a repartir necesitarás un QR nuevo de la tienda.")) { guardarLlave(""); setEstado(null); } }}>Cerrar sesión en este móvil</button></div>
