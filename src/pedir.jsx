@@ -117,7 +117,7 @@ function Seguimiento({ token, slug }) {
       <div className="pd-caja">
         <h4>{recoger ? "Recoger en la tienda" : "Lo llevamos a"}</h4>
         <div style={{ fontWeight: 700, fontSize: 15 }}>{p.direccion}</div>
-        <div style={{ color: "#64748b", fontSize: 13, marginTop: 4 }}>Pagas al recibir · {p.pago === "tarjeta" ? "💳 con tarjeta (datáfono)" : p.pago === "bizum" ? "📱 Bizum" : "💶 en efectivo"}</div>
+        <div style={{ color: "#64748b", fontSize: 13, marginTop: 4 }}>Pagas al recibir · {p.pago === "tarjeta" ? "💳 con tarjeta (datáfono)" : p.pago === "bizum" ? "📱 Bizum" : p.paga_justo ? "💶 en efectivo, importe justo" : p.paga_con ? `💶 en efectivo, con ${eur(p.paga_con)} (te llevamos ${eur(Math.max(0, p.paga_con - p.total))} de cambio)` : "💶 en efectivo"}</div>
       </div>
       <div className="pd-caja">
         <h4>Tu pedido</h4>
@@ -262,6 +262,8 @@ function HacerPedido({ t, slug, lineas, subtotal, cambiar, volver, vaciar }) {
   const [franja, setFranja] = useState(null);
   const [pago, setPago] = useState(t.pagos[0] || "efectivo");
   const [pagaCon, setPagaCon] = useState("");
+  const [pagaModo, setPagaModo] = useState("");   // "justo" | "billete" | "otro"
+  const efectivoRef = useRef(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const trampa = useRef(null);
@@ -301,12 +303,21 @@ function HacerPedido({ t, slug, lineas, subtotal, cambiar, volver, vaciar }) {
     }
     if (f.nombre.trim().length < 2) return setError("Pon tu nombre");
     if (f.telefono.replace(/\D/g, "").length < 9) return setError("Pon tu teléfono (para avisarte si hace falta)");
+    if (pago === "efectivo") {
+      const con = Number(String(pagaCon).replace(",", "."));
+      if (!pagaModo || (pagaModo !== "justo" && !(con > 0))) {
+        efectivoRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return setError("Dinos si pagas justo o con cuánto pagas, para que el repartidor lleve tu cambio");
+      }
+      if (pagaModo !== "justo" && con < total) return setError(`Con ${eur(con)} no llega al total (${eur(total)})`);
+    }
     setEnviando(true);
     try {
       const j = await pedirApi(`/tienda/${slug}/pedir`, {
         method: "POST",
         body: JSON.stringify({
-          ...f, entrega, web: trampa.current?.value || "", pago, paga_con: pago === "efectivo" && pagaCon ? Number(String(pagaCon).replace(",", ".")) : null,
+          ...f, entrega, web: trampa.current?.value || "", pago, paga_justo: pago === "efectivo" && pagaModo === "justo",
+          paga_con: pago === "efectivo" && pagaModo !== "justo" && pagaCon ? Number(String(pagaCon).replace(",", ".")) : null,
           dia: franja?.dia, franja: franja?.franja, lat: ubic?.lat, lng: ubic?.lng,
           lineas: lineas.map((l) => ({ id: l.prod.id, q: l.q })),
         }),
@@ -427,12 +438,32 @@ function HacerPedido({ t, slug, lineas, subtotal, cambiar, volver, vaciar }) {
 
       <div className="pd-caja">
         <h4>Pagas al recibirlo</h4>
-        {t.pagos.includes("efectivo") && <button className={`pd-pago${pago === "efectivo" ? " on" : ""}`} onClick={() => setPago("efectivo")}><span className="ic">💶</span><span>Efectivo<small>El repartidor lleva cambio</small></span><span className="rd" /></button>}
-        {pago === "efectivo" && (
-          <label className="pd-campo"><small>¿Con cuánto pagas? (opcional, para llevarte el cambio justo)</small>
-            <input inputMode="decimal" value={pagaCon} onChange={(e) => setPagaCon(e.target.value)} placeholder={total < 20 ? "20" : total < 50 ? "50" : ""} />
-          </label>
-        )}
+        {t.pagos.includes("efectivo") && <button className={`pd-pago${pago === "efectivo" ? " on" : ""}`} onClick={() => setPago("efectivo")}><span className="ic">💶</span><span>Efectivo<small>Dinos con cuánto pagas y llevamos tu cambio</small></span><span className="rd" /></button>}
+        {pago === "efectivo" && (() => {
+          const billetes = [5, 10, 20, 50].filter((b) => b > total).slice(0, 3);
+          const con = Number(String(pagaCon).replace(",", "."));
+          const vuelta = pagaModo !== "justo" && con >= total ? con - total : null;
+          return (
+            <div ref={efectivoRef} className={`pd-efectivo${error && !pagaModo ? " mal" : ""}`}>
+              <b>¿Cómo vas a pagar?</b>
+              <p>💡 Si puedes, <b>paga el importe justo</b>: el repartidor no tiene que llevar cambio y llega antes.</p>
+              <div className="pd-billetes">
+                <button className={pagaModo === "justo" ? "on" : ""} onClick={() => { setPagaModo("justo"); setPagaCon(""); }}>👌 Justo<small>{eur(total)}</small></button>
+                {billetes.map((b) => (
+                  <button key={b} className={pagaModo === "billete" && con === b ? "on" : ""} onClick={() => { setPagaModo("billete"); setPagaCon(String(b)); }}>💶 {b} €<small>billete</small></button>
+                ))}
+                <button className={pagaModo === "otro" ? "on" : ""} onClick={() => { setPagaModo("otro"); setPagaCon(""); }}>✏️ Otro<small>importe</small></button>
+              </div>
+              {pagaModo === "otro" && (
+                <label className="pd-campo"><small>¿Con cuánto pagas?</small>
+                  <input autoFocus inputMode="decimal" value={pagaCon} onChange={(e) => setPagaCon(e.target.value)} placeholder="Ej. 30" />
+                </label>
+              )}
+              {vuelta != null && vuelta > 0.004 && <div className="pd-vuelta">El repartidor te llevará <b>{eur(vuelta)}</b> de cambio</div>}
+              {pagaModo === "justo" && <div className="pd-vuelta">¡Gracias! Ten preparados <b>{eur(total)}</b>{hayPeso ? " (puede variar unos céntimos por lo que pese)" : ""}</div>}
+            </div>
+          );
+        })()}
         {t.pagos.includes("tarjeta") && <button className={`pd-pago${pago === "tarjeta" ? " on" : ""}`} onClick={() => setPago("tarjeta")}><span className="ic">💳</span><span>Tarjeta o móvil<small>Con el datáfono en la puerta</small></span><span className="rd" /></button>}
         {t.pagos.includes("bizum") && <button className={`pd-pago${pago === "bizum" ? " on" : ""}`} onClick={() => setPago("bizum")}><span className="ic">📱</span><span>Bizum<small>Al recibirlo, al número de la tienda</small></span><span className="rd" /></button>}
       </div>

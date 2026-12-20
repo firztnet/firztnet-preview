@@ -18,6 +18,77 @@ export const esReparto = (path = window.location.pathname) => path.replace(/\/+$
 const eur = (n) => (Number(n) || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 const num = (n) => `#${String(n).padStart(4, "0")}`;
 const PAGOS = { efectivo: "💶 Efectivo", tarjeta: "💳 Tarjeta", bizum: "📱 Bizum" };
+const FRASES = [
+  "Hoy cada timbre es una sonrisa que llevas tú. ¡A por ello!",
+  "Sin prisa pero sin pausa: mejor llegar bien que llegar corriendo.",
+  "Tú eres la cara de la tienda en cada puerta. ¡Que se note!",
+  "Un «buenas tardes» y una sonrisa valen tanto como el pedido.",
+  "Mira dos veces el portal y la puerta: así nunca te equivocas.",
+  "El barrio cuenta contigo. ¡Buen reparto!",
+  "Antes de salir: bolsas escaneadas, cambio en el bolsillo y móvil cargado.",
+  "Cada entrega bien hecha es un vecino que vuelve a pedir.",
+  "Si algo no cuadra, llama a la tienda: para eso estamos.",
+  "Cruza siempre por el paso de cebra. La entrega puede esperar un minuto.",
+  "Hoy vas a hacer el día más fácil a mucha gente.",
+  "Lo frío, lo primero: los congelados no esperan.",
+  "Respira, sonríe y a repartir. ¡Tú puedes con todo!",
+  "Un pedido entregado con cariño vale el doble.",
+  "Cuenta el cambio delante del cliente: así todo queda claro.",
+  "Si el cliente espera en el portal, llámale un minuto antes de llegar.",
+  "Gracias por tu trabajo: sin ti, la tienda no llega a las casas.",
+  "Paso a paso, calle a calle. ¡Buen día!",
+  "Las bolsas pesadas, abajo; lo que se aplasta, arriba.",
+  "Hoy es buen día para batir tu récord de sonrisas.",
+];
+function fraseDelDia(nombre) {
+  const d = new Date();
+  const semilla = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${nombre || ""}`;
+  let h = 0;
+  for (const c of semilla) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return FRASES[h % FRASES.length];
+}
+const saludo = () => { const h = new Date().getHours(); return h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches"; };
+const cambioDe = (p) => (p.pago === "efectivo" && p.paga_con && !p.paga_justo ? Math.max(0, Math.round(p.paga_con * 100) - Math.round(p.total * 100)) : 0);
+function desglose(cents) {
+  const out = [];
+  [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1].forEach((v) => {
+    const n = Math.floor(cents / v); cents -= n * v;
+    if (n) out.push(`${n} × ${v >= 100 ? v / 100 + " €" : v + " c"}`);
+  });
+  return out.join(" · ");
+}
+const comoPaga = (p) => (p.pago !== "efectivo" ? PAGOS[p.pago] || p.pago : p.paga_justo ? "💶 Paga justo" : p.paga_con ? `💶 Paga con ${eur(p.paga_con)}` : "💶 Efectivo");
+
+const PASOS_GUIA = [
+  ["👋", "¡Bienvenido al equipo!", "Esta app es tu herramienta de reparto. Te explicamos en un minuto cómo funciona."],
+  ["🟢", "Ponte «En servicio»", "Al empezar, pulsa el botón de arriba a la derecha. La tienda verá que estás disponible y tu GPS te guiará. Al terminar, ponte «Fuera de servicio»."],
+  ["📦", "La tienda prepara tus bolsas", "Cada bolsa lleva grapado un ticket con un código QR. La tienda te las asigna y aparecen aquí, en «Tus paquetes»."],
+  ["📷", "Escanea cada bolsa", "Pulsa «Escanear etiqueta» y enfoca el QR de cada ticket. Así confirmas que lo llevas todo. Si una bolsa no es tuya, la app te avisa."],
+  ["🚦", "Espera la salida", "Cuando todo cuadra, la tienda te da la salida: verás la ruta, cuánto cobrar en cada casa y el cambio que tienes que llevar."],
+  ["🧭", "Llega a la puerta exacta", "«Cómo llegar» abre el GPS hasta el portal. PORTAL, PLANTA y PUERTA salen en grande. Si el cliente espera en el portal, llámale al llegar."],
+  ["✅", "Cobra y marca «Entregado»", "Cobra en efectivo, con el datáfono o por Bizum y pulsa «Entregado y cobrado». La tienda lo ve al momento. Si no puedes entregarlo, pulsa «No he podido entregarlo»."],
+  ["💶", "Al volver, a la caja", "Deja el efectivo en la caja de la tienda. Allí lo marcan como recibido y tu cuenta del día queda a cero."],
+];
+
+function Guia({ nombre, cerrar }) {
+  const [i, setI] = useState(0);
+  const [ic, tit, txt] = PASOS_GUIA[i];
+  const ultimo = i === PASOS_GUIA.length - 1;
+  return (
+    <div className="rp-velo rp-velo-guia">
+      <div className="rp-guia">
+        <div className="rp-guia-ic">{ic}</div>
+        <small>{i === 0 ? `Hola, ${nombre}` : `Paso ${i} de ${PASOS_GUIA.length - 1}`}</small>
+        <h3>{tit}</h3>
+        <p>{txt}</p>
+        <div className="rp-guia-puntos">{PASOS_GUIA.map((_, k) => <span key={k} className={k === i ? "on" : ""} />)}</div>
+        <button className="pd-boton" onClick={() => (ultimo ? cerrar() : setI(i + 1))}>{ultimo ? "¡Entendido, a repartir! 🛵" : i === 0 ? "Empezar" : "Siguiente →"}</button>
+        {!ultimo && <button className="rp-guia-saltar" onClick={cerrar}>Saltar la guía</button>}
+      </div>
+    </div>
+  );
+}
+
 const MOTIVOS = ["No hay nadie en casa", "No coge el teléfono", "La dirección no existe o está mal", "No quiere el pedido", "No puede pagar"];
 
 function distancia(a, b) {
@@ -150,7 +221,7 @@ function Entregar({ p, cerrar, hecho, llave, pos }) {
   const [otro, setOtro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
-  const cambio = pago === "efectivo" && p.paga_con ? p.paga_con - p.total : null;
+  const cambio = pago === "efectivo" && p.paga_con && !p.paga_justo ? p.paga_con - p.total : null;
   const enviar = async (cuerpo) => {
     setEnviando(true); setError("");
     try { await api("/entregar", { id: p.id, lat: pos?.lat, lng: pos?.lng, ...cuerpo }, llave); hecho(cuerpo.accion === "incidencia" ? "incidencia" : "entregado"); }
@@ -162,7 +233,7 @@ function Entregar({ p, cerrar, hecho, llave, pos }) {
         <h3>Pedido {num(p.numero)}<button onClick={cerrar} aria-label="Cerrar">✕</button></h3>
         {modo === "cobrar" ? (
           <>
-            <div className="rp-total"><small>A cobrar</small><b>{eur(p.total)}</b>{cambio > 0 && <span>Paga con {eur(p.paga_con)} → devuelves {eur(cambio)}</span>}</div>
+            <div className="rp-total"><small>A cobrar</small><b>{eur(p.total)}</b>{cambio > 0 && <span>Paga con {eur(p.paga_con)} → devuelves {eur(cambio)}</span>}{pago === "efectivo" && p.paga_justo && <span>Dijo que paga el importe justo</span>}</div>
             <div className="pd-caja">
               <h4>¿Cómo ha pagado?</h4>
               {Object.entries(PAGOS).map(([k, t]) => (
@@ -205,7 +276,10 @@ export default function Reparto() {
   const [mapa, setMapa] = useState(null);
   const [pos, setPos] = useState(null);
   const [alta, setAlta] = useState("");
+  const [guia, setGuia] = useState(false);
+  const [salida, setSalida] = useState(null);
   const posRef = useRef(null);
+  const antes = useRef(null);
   const qs = new URLSearchParams(window.location.search);
 
   const guardarLlave = (v) => { try { if (v) localStorage.setItem(LLAVE, v); else localStorage.removeItem(LLAVE); } catch { /* sin almacenamiento */ } setLlave(v); };
@@ -227,7 +301,18 @@ export default function Reparto() {
     if (!llave) return;
     try {
       const j = await api("/yo", { ...(posRef.current || {}), ...(extra || {}) }, llave);
+      // ¿La tienda acaba de darle la salida? (paquetes que estaban esperando y ahora van en ruta)
+      const prev = antes.current;
+      if (prev) {
+        const salen = j.mios.filter((p) => prev.asignados.some((a) => a.id === p.id));
+        if (salen.length) {
+          setSalida({ n: j.mios.length, cobrar: j.mios.reduce((s, p) => s + p.total, 0), cambio: j.mios.reduce((s, p) => s + cambioDe(p), 0) });
+          try { navigator.vibrate?.([200, 100, 200]); } catch { /* sin vibración */ }
+        }
+      }
+      antes.current = j;
       setEstado(j); setError("");
+      try { if (!localStorage.getItem(`fz-reparto-guia-${j.id}`)) setGuia(true); } catch { /* sin almacenamiento */ }
     } catch (e) {
       if (e.baja) { guardarLlave(""); setEstado(null); setAlta(e.message); }
       else setError(e.message);
@@ -252,7 +337,11 @@ export default function Reparto() {
     setEscaneando(false);
     try {
       const j = await api("/coger", dato, llave);
-      mostrar(j.ya_lo_tenias ? `${num(j.pedido.numero)} ya estaba en tus repartos` : `${num(j.pedido.numero)} añadido a tus repartos · ${j.pedido.direccion}`);
+      try { navigator.vibrate?.(120); } catch { /* sin vibración */ }
+      if (j.pedido.estado === "en_camino") mostrar(`${num(j.pedido.numero)} ya va en tu ruta`);
+      else if (j.ya_lo_tenias) mostrar(`${num(j.pedido.numero)} ya estaba confirmado`);
+      else if (j.faltan > 0) mostrar(`📦 ${num(j.pedido.numero)} confirmado · te falta${j.faltan > 1 ? "n" : ""} ${j.faltan} por escanear`);
+      else mostrar(`✅ ¡Todo escaneado! Avisando a la tienda para que te dé la salida`);
       refrescar();
     } catch (e) { mostrar(e.message, true); }
   }, [llave, refrescar]);
@@ -268,7 +357,7 @@ export default function Reparto() {
   };
 
   const soltar = async (p) => {
-    if (!window.confirm(`¿Quitar ${num(p.numero)} de tus repartos? Volverá a la tienda como pendiente de salir.`)) return;
+    if (!window.confirm(`¿Quitar ${num(p.numero)} de tus repartos? Volverá a la tienda sin repartidor.`)) return;
     try { await api("/soltar", { id: p.id }, llave); refrescar(); } catch (e) { mostrar(e.message, true); }
   };
 
@@ -307,9 +396,9 @@ export default function Reparto() {
         {alta ? <div className="rp-ok mal" style={{ margin: "0 0 14px" }}><span>⚠️</span>{alta}</div> : null}
         <p>Para empezar, este móvil tiene que darse de alta en la tienda:</p>
         <ol>
-          <li>En el ordenador de la tienda: <b>Pedidos → Repartidores → Añadir</b>.</li>
+          <li>En el ordenador de la tienda: <b>Pedidos → ⚙️ Calles, horarios y repartidores → Añadir repartidor</b> (con tu nombre).</li>
           <li>Escanea con la cámara de este móvil el QR que sale en la pantalla.</li>
-          <li>Se abre esta app con tu nombre. ¡Listo!</li>
+          <li>Se abre esta app con tu nombre y una guía rápida. ¡Listo!</li>
         </ol>
         <p style={{ fontSize: 13 }}>Consejo: luego añádela a la pantalla de inicio (menú del navegador → «Añadir a pantalla de inicio») para abrirla como una app.</p>
       </div></div>
@@ -319,8 +408,16 @@ export default function Reparto() {
 
   const mios = [...estado.mios].map((p) => ({ ...p, d: distancia(pos, p) }))
     .sort((a, b) => (a.franja || "").localeCompare(b.franja || "") || (a.d ?? 1e9) - (b.d ?? 1e9));
-  const efectivo = estado.hoy.filter((x) => x.pago === "efectivo").reduce((s, x) => s + x.total, 0);
-  const tarjeta = estado.hoy.filter((x) => x.pago !== "efectivo").reduce((s, x) => s + x.total, 0);
+  const entregados = estado.hoy.filter((x) => x.estado !== "incidencia");
+  const incidencias = estado.hoy.length - entregados.length;
+  const efectivo = entregados.filter((x) => x.pago === "efectivo").reduce((s, x) => s + x.total, 0);
+  const tarjeta = entregados.filter((x) => x.pago !== "efectivo").reduce((s, x) => s + x.total, 0);
+  const asignados = estado.asignados || [];
+  const escaneados = asignados.filter((p) => p.verificado).length;
+  const cambioPend = asignados.reduce((s, p) => s + cambioDe(p), 0);
+  const enRuta = { cobrar: mios.reduce((s, p) => s + p.total, 0), efectivo: mios.filter((p) => p.pago === "efectivo").reduce((s, p) => s + p.total, 0), cambio: mios.reduce((s, p) => s + cambioDe(p), 0) };
+  const nombreCorto = (estado.nombre || "").split(" ")[0];
+  const cerrarGuia = () => { try { localStorage.setItem(`fz-reparto-guia-${estado.id}`, "1"); } catch { /* sin almacenamiento */ } setGuia(false); };
   const ruta = enlaceRuta(mios, estado.localidad);
   return (
     <div className="pd rp"><div className="pd-cont">
@@ -330,17 +427,60 @@ export default function Reparto() {
         <button className={`rp-serv${enServicio ? " on" : ""}`} onClick={() => servicio(!enServicio)}>{enServicio ? "● En servicio" : "○ Fuera de servicio"}</button>
       </div>
       {error && <div className="rp-ok mal" style={{ marginTop: 10 }}><span>📶</span>{error}</div>}
-      <button className="rp-escanear" onClick={() => setEscaneando(true)}><span>📷</span>Escanear etiqueta</button>
+      <div className="rp-hola">
+        <div className="rp-hola-t">{saludo()}, {nombreCorto} 👋</div>
+        <div className="rp-hola-f">«{fraseDelDia(estado.nombre)}»</div>
+        <div className="rp-hola-chips">
+          <span>📦 {asignados.length} por salir</span><span>🛵 {mios.length} en ruta</span><span>✅ {entregados.length} entregado{entregados.length === 1 ? "" : "s"}</span>
+        </div>
+        {!enServicio && <div className="rp-hola-aviso">Pulsa <b>«Fuera de servicio»</b> arriba para empezar tu turno.</div>}
+        <button className="rp-hola-guia" onClick={() => setGuia(true)}>❓ Cómo se reparte</button>
+      </div>
+      {salida && (
+        <div className="rp-salida">
+          <div className="rp-salida-ic">🚦</div>
+          <div><b>¡Tienes la salida!</b><span>{salida.n} paquete{salida.n === 1 ? "" : "s"} · cobrar {eur(salida.cobrar)}{salida.cambio ? ` · cambio ${eur(salida.cambio / 100)}` : ""}</span></div>
+          <button onClick={() => setSalida(null)} aria-label="Cerrar">✕</button>
+        </div>
+      )}
+      <button className="rp-escanear" onClick={() => setEscaneando(true)}><span>📷</span><span>Escanear etiqueta<small>Confirma cada bolsa que te llevas</small></span></button>
       {aviso && <div className={`rp-ok${aviso.mal ? " mal" : ""}`}><span>{aviso.mal ? "⚠️" : "✅"}</span>{aviso.texto}</div>}
       {estado.avisos
         ? <div className="rp-avisos on">🔔 Te avisamos de cada pedido nuevo<button onClick={quitarAvisos}>Quitar</button></div>
         : <div className="rp-avisos">🔔 ¿Aviso en el móvil cuando entre un pedido?<button onClick={activarAvisos}>Activar</button></div>}
       {estado.nuevos > 0 && <div className="rp-avisos" style={{ background: "#fffbeb", borderColor: "#fde68a", color: "#78350f" }}>🛎️ {estado.nuevos} pedido{estado.nuevos > 1 ? "s" : ""} nuevo{estado.nuevos > 1 ? "s" : ""} esperando en la tienda</div>}
 
-      <div className="rp-tit">Mis repartos ({mios.length}){ruta && mios.length > 1 && <a href={ruta} target="_blank" rel="noreferrer">🧭 Ruta completa</a>}</div>
-      {mios.length === 0 && <div className="pd-vacio">No llevas ningún pedido. Escanea la etiqueta de la bolsa para añadirlo.</div>}
+      {asignados.length > 0 && (
+        <>
+          <div className="rp-tit">Tus paquetes · {escaneados} de {asignados.length} escaneados</div>
+          <div className="rp-confirmar">
+            <div className="rp-barra"><i style={{ width: `${(escaneados / asignados.length) * 100}%` }} /></div>
+            {asignados.map((p) => (
+              <div key={p.id} className={`rp-conf${p.verificado ? " ok" : ""}`}>
+                <span className="ck">{p.verificado ? "✓" : "📦"}</span>
+                <span className="tx"><b>{num(p.numero)} · {p.calle} {p.portal}</b><small>{p.franja ? `${p.franja.replace("-", "–")} · ` : ""}{comoPaga(p)} · {eur(p.total)}</small></span>
+                {!p.verificado && <button onClick={() => soltar(p)} title="No es mío">✕</button>}
+              </div>
+            ))}
+            {escaneados === asignados.length
+              ? <div className="rp-espera">✅ Todo en orden. <b>Esperando a que la tienda te dé la salida…</b></div>
+              : <div className="rp-espera pend">Escanea el QR del ticket grapado en cada bolsa. Te falta{asignados.length - escaneados > 1 ? "n" : ""} <b>{asignados.length - escaneados}</b>.</div>}
+            {cambioPend > 0 && <div className="rp-cambio">💶 Cambio que debes llevar: <b>{eur(cambioPend / 100)}</b><small>{desglose(cambioPend)}</small></div>}
+          </div>
+        </>
+      )}
+
+      <div className="rp-tit">En ruta ({mios.length}){ruta && mios.length > 1 && <a href={ruta} target="_blank" rel="noreferrer">🧭 Ruta completa</a>}</div>
+      {mios.length > 0 && (
+        <div className="rp-resumen">
+          <div><small>A cobrar</small><b>{eur(enRuta.cobrar)}</b></div>
+          <div><small>En efectivo</small><b>{eur(enRuta.efectivo)}</b></div>
+          <div><small>Cambio</small><b>{eur(enRuta.cambio / 100)}</b></div>
+        </div>
+      )}
+      {mios.length === 0 && <div className="pd-vacio">{asignados.length ? "Cuando la tienda te dé la salida, tus entregas aparecerán aquí en orden." : "No llevas ningún pedido. Cuando la tienda te asigne bolsas, aparecerán arriba."}</div>}
       {mios.map((p, i) => {
-        const cambio = p.pago === "efectivo" && p.paga_con ? p.paga_con - p.total : null;
+        const cambio = cambioDe(p) / 100;
         return (
           <div key={p.id} className="rp-ped">
             <div className="top">
@@ -353,8 +493,8 @@ export default function Reparto() {
             <div className="rp-etq">
               {p.vivienda === "calle" && <span>🏠 Puerta a la calle</span>}
               {p.espera_portal && <span className="portal">🚪 Espera en el portal: llámale al llegar</span>}
-              <span className="cobro">{PAGOS[p.pago] || p.pago} · {eur(p.total)}</span>
-              {cambio > 0 && <span className="cobro">Paga con {eur(p.paga_con)} · cambio {eur(cambio)}</span>}
+              <span className="cobro">{comoPaga(p)} · {eur(p.total)}</span>
+              {cambio > 0 && <span className="cobro">Devuelves {eur(cambio)}</span>}
               <span>🛍️ {p.bultos} producto{p.bultos === 1 ? "" : "s"}</span>
             </div>
             {p.nota && <div className="rp-nota">📝 {p.nota}</div>}
@@ -372,14 +512,15 @@ export default function Reparto() {
         );
       })}
 
-      {estado.listos.length > 0 && <div className="rp-tit">Preparados en la tienda ({estado.listos.length})</div>}
+      {estado.listos.length > 0 && <div className="rp-tit">En la tienda, sin repartidor ({estado.listos.length})</div>}
       {estado.listos.map((p) => (
         <div key={p.id} className="rp-listo"><span><b>{num(p.numero)} · {p.direccion}</b><small>{p.franja ? `Entrega ${p.franja.replace("-", "–")}` : ""}</small></span><span style={{ fontSize: 20 }}>📦</span></div>
       ))}
 
       <div className="rp-tit">Hoy</div>
       <div className="rp-hoy">
-        <div className="fl"><span>Entregados</span><b>{estado.hoy.length}</b></div>
+        <div className="fl"><span>Entregados</span><b>{entregados.length}</b></div>
+        {incidencias > 0 && <div className="fl"><span>⚠️ No entregados</span><b>{incidencias}</b></div>}
         <div className="fl"><span>💶 Efectivo que llevas encima</span><b>{eur(efectivo)}</b></div>
         <div className="fl"><span>💳 Tarjeta y Bizum</span><b>{eur(tarjeta)}</b></div>
         <div className="fl gr"><span>Total cobrado</span><b>{eur(efectivo + tarjeta)}</b></div>
@@ -388,6 +529,7 @@ export default function Reparto() {
       <div className="pd-pie">Firztnet · App de reparto · <button style={{ border: 0, background: "none", color: "#64748b", textDecoration: "underline", fontSize: 11.5 }}
         onClick={() => { if (window.confirm("¿Dar de baja este móvil? Para volver a repartir necesitarás un QR nuevo de la tienda.")) { guardarLlave(""); setEstado(null); } }}>Cerrar sesión en este móvil</button></div>
 
+      {guia && <Guia nombre={nombreCorto} cerrar={cerrarGuia} />}
       {escaneando && <Escaner alLeer={coger} cerrar={() => setEscaneando(false)} />}
       {entregando && <Entregar p={entregando} llave={llave} pos={pos} cerrar={() => setEntregando(null)}
         hecho={(r) => { setEntregando(null); mostrar(r === "entregado" ? `${num(entregando.numero)} entregado y cobrado. La tienda ya lo tiene.` : `Aviso enviado a la tienda (${num(entregando.numero)})`); refrescar(); }} />}

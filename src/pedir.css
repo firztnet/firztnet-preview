@@ -200,3 +200,60 @@
 .rp-avisos button{ margin-left:auto; border:0; border-radius:10px; padding:8px 10px; background:#1d4ed8; color:#fff; font-weight:800; font-size:12.5px; white-space:nowrap; }
 .rp-avisos.on{ background:#f0fdf4; border-color:#bbf7d0; color:#14532d; }
 .rp-avisos.on button{ background:#e2e8f0; color:#334155; }
+
+/* Pago en efectivo: justo o con cuánto */
+.pd-efectivo{ border:1.5px solid #bbf7d0; background:#f0fdf4; border-radius:14px; padding:12px; margin:-2px 0 10px; }
+.pd-efectivo.mal{ border-color:#dc2626; background:#fef2f2; }
+.pd-efectivo > b{ font-size:14px; }
+.pd-efectivo p{ margin:4px 0 10px; font-size:12.5px; color:#475569; }
+.pd-billetes{ display:grid; grid-template-columns:repeat(auto-fit,minmax(62px,1fr)); gap:6px; margin-bottom:8px; }
+.pd-billetes button{ border:1.5px solid #d1fae5; background:#fff; border-radius:12px; padding:8px 2px; font-weight:800; font-size:13.5px; white-space:nowrap; color:var(--tinta); }
+.pd-billetes button small{ display:block; font-weight:500; font-size:11px; color:#64748b; }
+.pd-billetes button.on{ border-color:var(--c); background:var(--cs); box-shadow:0 0 0 2px var(--cs); }
+.pd-vuelta{ font-size:13px; color:#166534; background:#dcfce7; border-radius:10px; padding:7px 10px; }
+
+/* App de reparto: bienvenida, guía, paquetes por confirmar y salida */
+.rp-hola{ margin:12px 14px 0; padding:14px; border-radius:18px; background:linear-gradient(135deg,#0F766E,#134e4a); color:#fff; position:relative; }
+.rp-hola-t{ font-size:20px; font-weight:800; }
+.rp-hola-f{ font-size:13.5px; opacity:.92; margin:4px 0 10px; font-style:italic; line-height:1.35; padding-right:4px; }
+.rp-hola-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.rp-hola-chips span{ background:rgba(255,255,255,.16); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:700; }
+.rp-hola-aviso{ margin-top:10px; background:#fef3c7; color:#78350f; border-radius:10px; padding:7px 10px; font-size:13px; }
+.rp-hola-guia{ margin-top:10px; border:0; background:rgba(255,255,255,.18); color:#fff; border-radius:10px; padding:6px 10px; font-weight:700; font-size:12.5px; }
+.rp-escanear > span:last-child{ display:flex; flex-direction:column; align-items:flex-start; font-size:17.5px; line-height:1.15; }
+.rp-escanear > span:last-child small{ font-size:12px; font-weight:600; opacity:.85; }
+.rp-salida{ margin:12px 14px 0; display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:18px; background:#16a34a; color:#fff; animation:rpsalida .6s ease; }
+.rp-salida-ic{ font-size:30px; }
+.rp-salida b{ display:block; font-size:17px; }
+.rp-salida span{ font-size:13px; }
+.rp-salida button{ margin-left:auto; border:0; background:rgba(255,255,255,.2); color:#fff; border-radius:10px; width:32px; height:32px; }
+@keyframes rpsalida{ from{ transform:scale(.92); opacity:0; } to{ transform:none; opacity:1; } }
+.rp-confirmar{ margin:0 14px 10px; background:#fff; border:1px solid #e2e8f0; border-radius:18px; padding:12px; }
+.rp-barra{ height:8px; border-radius:99px; background:#e2e8f0; overflow:hidden; margin-bottom:10px; }
+.rp-barra i{ display:block; height:100%; background:linear-gradient(90deg,#14b8a6,#16a34a); transition:width .4s; }
+.rp-conf{ display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid #f1f5f9; }
+.rp-conf .ck{ width:32px; height:32px; border-radius:10px; display:grid; place-items:center; background:#f1f5f9; font-size:16px; flex:none; }
+.rp-conf.ok .ck{ background:#16a34a; color:#fff; font-weight:900; }
+.rp-conf .tx{ flex:1; min-width:0; }
+.rp-conf .tx b{ display:block; font-size:14px; }
+.rp-conf .tx small{ color:#64748b; font-size:12px; }
+.rp-conf button{ border:0; background:#f1f5f9; border-radius:8px; width:30px; height:30px; color:#64748b; }
+.rp-espera{ margin-top:10px; padding:9px 11px; border-radius:12px; background:#dcfce7; color:#14532d; font-size:13.5px; }
+.rp-espera.pend{ background:#fff7ed; color:#7c2d12; }
+.rp-cambio{ margin-top:8px; padding:9px 11px; border-radius:12px; background:#fef3c7; color:#78350f; font-size:13.5px; }
+.rp-cambio small{ display:block; font-size:12px; margin-top:2px; }
+.rp-resumen{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:0 14px 10px; }
+.rp-resumen > div{ background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:8px 10px; }
+.rp-resumen small{ display:block; font-size:11px; color:#64748b; font-weight:700; }
+.rp-resumen b{ font-size:15px; }
+.rp-velo-guia{ align-items:center; padding:16px; }
+.rp-guia{ width:min(420px,100%); background:#fff; border-radius:24px; padding:26px 20px 16px; text-align:center; animation:rpsalida .35s ease; }
+.rp-guia-ic{ font-size:54px; line-height:1; margin-bottom:8px; }
+.rp-guia small{ color:var(--c2); font-weight:800; font-size:12px; letter-spacing:.6px; text-transform:uppercase; }
+.rp-guia h3{ margin:6px 0 8px; font-size:21px; }
+.rp-guia p{ margin:0 0 16px; color:#475569; font-size:14.5px; line-height:1.5; }
+.rp-guia-puntos{ display:flex; justify-content:center; gap:6px; margin-bottom:14px; }
+.rp-guia-puntos span{ width:7px; height:7px; border-radius:50%; background:#cbd5e1; }
+.rp-guia-puntos span.on{ width:20px; border-radius:99px; background:var(--c); }
+.rp-guia .pd-boton{ width:100%; margin:0; }
+.rp-guia-saltar{ margin-top:8px; border:0; background:none; color:#64748b; font-size:13px; text-decoration:underline; }
