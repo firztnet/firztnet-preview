@@ -7774,11 +7774,22 @@ function CobrosView() {
     const metodo = window.prompt("¿Cómo ha pagado? (Bizum, transferencia, efectivo…)", "Bizum") || "";
     try {
       const r = await apiPost(`/central/cobros/${c.id}/registrar`, { importe: valor, metodo, cuotas: n });
-      setAviso(r.sistema_actualizado
-        ? `✓ Cobro apuntado en «Ventas» y su sistema ya está al día: ${c.nombre} renueva el ${fechaCorta(r.renueva)}.`
-        : `✓ Cobro apuntado en «Ventas»: ${c.nombre}. ${r.motivo || "Su sistema no se ha podido actualizar"}: cambia la fecha de renovación en su panel.`);
+      if (r.sistema_actualizado) setAviso(`✓ Cobro apuntado en «Ventas» y su sistema ya está al día: ${c.nombre} renueva el ${fechaCorta(r.renueva)}.`);
+      else window.alert(`⚠️ El cobro de ${c.nombre} está apuntado en «Ventas», pero su sistema NO lo ha recibido.\n\n${r.motivo || "No se pudo contactar con su sistema"}.\n\nSeguirá con el aviso de cuota pendiente hasta que pulses «Aplicar el pago» en su tarjeta (sale en rojo). No vuelvas a apuntar el cobro: saldría dos veces en «Ventas».`);
       cargar();
     } catch (e) { setAviso(e.message); }
+  }
+  async function aplicarPago(c) {
+    try {
+      const r = await apiPost(`/central/cobros/${c.id}/aplicar`, {});
+      setAviso(`✓ Pago aplicado: ${c.nombre} renueva el ${fechaCorta(r.renueva)}.${r.reactivado ? " Ya está reactivado." : ""}`);
+    } catch (e) { window.alert(`Su sistema sigue sin recibir el pago: ${e.message}\n\nPrueba otra vez en unos minutos.`); }
+    cargar();
+  }
+  async function quitarPendiente(c) {
+    if (!window.confirm(`¿Ya le has cambiado la renovación a mano en su panel?\n\nSe quita la marca roja de ${c.nombre}. El cobro sigue en «Ventas».`)) return;
+    try { await apiPost(`/central/cobros/${c.id}/descartar-pendiente`, {}); } catch (e) { setAviso(e.message); }
+    cargar();
   }
 
   if (!datos) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
@@ -7821,7 +7832,7 @@ function CobrosView() {
                   const info = SISTEMAS_AYUDA[c.sistema] || { label: c.sistema, color: COLORS.slate };
                   const urgente = c.grupo === "deben" || (c.grupo === "proximos" && c.dias <= 3);
                   return (
-                    <div key={c.id} style={{ background: COLORS.surface, border: `1px solid ${c.grupo === "deben" ? "#FCA5A5" : COLORS.line}`, borderLeft: `4px solid ${info.color}`, borderRadius: 12, padding: "12px 14px" }}>
+                    <div key={c.id} style={{ background: c.pago_sin_aplicar ? "#FEF2F2" : COLORS.surface, border: `1px solid ${c.grupo === "deben" || c.pago_sin_aplicar ? "#FCA5A5" : COLORS.line}`, borderLeft: `4px solid ${info.color}`, borderRadius: 12, padding: "12px 14px" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                         <div>
                           <button type="button" onClick={() => setAbierto(c)} title="Abrir su ficha"
@@ -7840,6 +7851,16 @@ function CobrosView() {
                           <button onClick={() => registrar(c)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), ...boton }}><CheckCircle2 size={13} /> Apuntar cobro</button>
                         </div>
                       </div>
+                      {c.pago_sin_aplicar && (
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8, padding: "8px 10px", borderRadius: 8, background: "#FEE2E2", border: "1px solid #FCA5A5" }}>
+                          <div style={{ flex: 1, minWidth: 220, fontSize: 12.5, color: "#991B1B" }}>
+                            <b>⚠️ Pago apuntado, sin aplicar</b> · {euros(Math.round((c.pago_sin_aplicar.importe || 0) * 100))} el {fechaCorta(c.pago_sin_aplicar.fecha)}
+                            {c.pago_sin_aplicar.cuotas > 1 ? ` (${c.pago_sin_aplicar.cuotas} cuotas)` : ""}. Está en «Ventas», pero su sistema no lo recibió{c.pago_sin_aplicar.motivo ? `: ${c.pago_sin_aplicar.motivo}` : ""}.
+                          </div>
+                          <button onClick={() => aplicarPago(c)} style={{ ...btnStyle("#DC2626", "#FFFFFF"), ...boton }}><CheckCircle2 size={13} /> Aplicar el pago</button>
+                          <button onClick={() => quitarPendiente(c)} title="Ya lo arreglé a mano en su panel" style={{ ...btnStyle("transparent", "#991B1B", "#FCA5A5"), ...boton }}>Ya lo arreglé</button>
+                        </div>
+                      )}
                       {c.texto && <div style={{ fontSize: 12, color: COLORS.textDim, background: COLORS.surfaceRaised, borderRadius: 8, padding: "6px 9px", marginTop: 8 }}>{c.texto}</div>}
                     </div>
                   );
