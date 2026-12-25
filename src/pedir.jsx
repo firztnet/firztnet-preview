@@ -48,6 +48,36 @@ async function pedirApi(ruta, opciones = {}) {
   return j;
 }
 
+// La foto del producto; mientras no la hay (o si no carga), el dibujo de su categoría
+function Foto({ prod, clase = "img", alAbrir }) {
+  const [mal, setMal] = useState(false);
+  if (!prod.foto || mal) return <div className={clase} aria-hidden="true">{emojiDe(prod)}</div>;
+  const img = <img src={prod.foto} alt={alAbrir ? "" : prod.n} loading="lazy" decoding="async" width="300" height="300" onError={() => setMal(true)} />;
+  return alAbrir ? <button type="button" className={`${clase} foto`} onClick={alAbrir} aria-label={`Ver ${prod.n} en grande`}>{img}</button> : <div className={`${clase} foto`}>{img}</div>;
+}
+
+function EnGrande({ prod, q, cambiar, cerrar, agotado }) {
+  useEffect(() => {
+    const tecla = (e) => { if (e.key === "Escape") cerrar(); };
+    window.addEventListener("keydown", tecla);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", tecla); document.body.style.overflow = ""; };
+  }, [cerrar]);
+  return (
+    <div className="pd-velo" onClick={cerrar}>
+      <div className="pd-ver" role="dialog" aria-modal="true" aria-label={prod.n} onClick={(e) => e.stopPropagation()}>
+        <button className="x" onClick={cerrar} aria-label="Cerrar">✕</button>
+        <Foto prod={prod} clase="grande" />
+        <h3>{prod.n}</h3>
+        <div className="pr">
+          <span>{eur(prod.p)}{esPeso(prod.u) && <small> /{prod.u === "lt" || prod.u === "l" ? "L" : "kg"}</small>}</span>
+          {agotado ? <small>Agotado</small> : <Cantidad prod={prod} q={q} cambiar={cambiar} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Cantidad({ prod, q, cambiar }) {
   const peso = esPeso(prod.u);
   const paso = peso ? PASO_PESO : 1;
@@ -161,10 +191,12 @@ function Tienda({ slug }) {
   const [buscar, setBuscar] = useState("");
   const [pagina, setPagina] = useState(1);
   const [paso, setPaso] = useState("tienda");
+  const [grande, setGrande] = useState(null);
+  const cerrarGrande = useCallback(() => setGrande(null), []);
   const misPedidos = useMemo(() => leerLS(`fz-pedidos-${slug}`, []).filter((x) => Date.now() - x.t < 3 * 86400000), [slug]);
 
   useEffect(() => {
-    pedirApi(`/tienda/${slug}`).then((j) => { setT(j); document.title = `${j.negocio} · Pedidos a domicilio`; }).catch((e) => setError(e.message));
+    pedirApi(`/tienda/${slug}`).then((j) => { (j.productos || []).forEach((p) => { if (p.f && j.fotos) p.foto = `${API_BASE}${j.fotos}${p.f}.webp`; }); setT(j); document.title = `${j.negocio} · Pedidos a domicilio`; }).catch((e) => setError(e.message));
   }, [slug]);
   useEffect(() => { guardarLS(`fz-cesta-${slug}`, cesta); }, [cesta, slug]);
   useEffect(() => { setPagina(1); }, [cat, buscar]);
@@ -193,6 +225,8 @@ function Tienda({ slug }) {
   const falta = Math.max(0, t.minimo - subtotal);
   const gratis = t.gratis_desde > 0 ? Math.max(0, t.gratis_desde - subtotal) : null;
   const ofertas = (t.productos || []).some((p) => p.v > 0);
+  const hayFotos = (t.productos || []).some((p) => p.foto);
+  const deOpenFoodFacts = (t.productos || []).some((p) => p.foto && p.o);
   return (
     <div className="pd"><div className="pd-cont">
       <div className="pd-hero">
@@ -227,13 +261,13 @@ function Tienda({ slug }) {
       )}
       <div className="pd-sec">{lista.length} producto{lista.length === 1 ? "" : "s"}</div>
       {lista.length === 0 && <div className="pd-vacio">No hay nada con «{buscar}». Prueba con otra palabra.</div>}
-      <div className="pd-prods">
+      <div className={`pd-prods${hayFotos ? " con-fotos" : ""}`}>
         {lista.slice(0, pagina * POR_PAGINA).map((p) => {
           const agotado = p.s !== undefined && p.s <= 0;
           return (
             <div key={p.id} className={`pd-prod${agotado ? " agotado" : ""}`}>
               {p.v > 0 && <span className="pd-tag">OFERTA</span>}
-              <div className="img" aria-hidden="true">{emojiDe(p)}</div>
+              <Foto prod={p} alAbrir={() => setGrande(p)} />
               <b>{p.n}</b>
               <div className="pr">
                 <span>{eur(p.p)}{esPeso(p.u) && <small> /{p.u === "lt" || p.u === "l" ? "L" : "kg"}</small>}</span>
@@ -244,7 +278,10 @@ function Tienda({ slug }) {
         })}
       </div>
       {lista.length > pagina * POR_PAGINA && <button className="pd-vermas" onClick={() => setPagina(pagina + 1)}>Ver más productos ({lista.length - pagina * POR_PAGINA})</button>}
-      <div className="pd-pie">Precios de la tienda · Pagas al recibir · <a href="https://firztnet.es" target="_blank" rel="noreferrer">Firztnet</a></div>
+      <div className="pd-pie">Precios de la tienda · Pagas al recibir · <a href="https://firztnet.es" target="_blank" rel="noreferrer">Firztnet</a>
+        {deOpenFoodFacts && <><br />Fotos: <a href="https://es.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noreferrer">CC BY-SA</a>). El envase puede cambiar.</>}
+      </div>
+      {grande && <EnGrande prod={grande} q={cesta[grande.id] || 0} cambiar={cambiar} cerrar={cerrarGrande} agotado={grande.s !== undefined && grande.s <= 0} />}
       {lineas.length > 0 && (
         <button className="pd-carrito" onClick={() => { setPaso("pedir"); window.scrollTo(0, 0); }}>
           <span className="n">{Math.round(unidades)}</span>
@@ -351,6 +388,7 @@ function HacerPedido({ t, slug, lineas, subtotal, cambiar, volver, vaciar }) {
         <h4>Tu cesta</h4>
         {lineas.map(({ prod, q }) => (
           <div key={prod.id} className="pd-lin">
+            <Foto prod={prod} clase="mini" />
             <div className="nm">{prod.n}<small>{eur(prod.p)}{esPeso(prod.u) ? " /kg" : ""}</small></div>
             <Cantidad prod={prod} q={q} cambiar={cambiar} />
             <div className="im">{eur(Math.round(prod.p * 100 * q) / 100)}</div>
