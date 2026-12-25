@@ -1,7 +1,7 @@
 // «Pedidos a domicilio» (extra del punto de venta): la web de la tienda para los vecinos, central.firztnet.es/pedir/<tienda>.
 // Sin cuenta ni contraseña: el vecino elige, pone su dirección exacta y paga al recibir. Con el enlace de seguimiento
 // (/pedir/<tienda>?p=…) ve cómo va su pedido. Sus datos (nombre, teléfono y dirección) se recuerdan solo en su móvil.
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buscarProductos, prepararBuscador } from "./buscar-productos.js";
 import { fotoDeTipo } from "./fotos-tipo.js";
 import "./pedir.css";
@@ -253,6 +253,14 @@ function Tienda({ slug }) {
   const buscando = Boolean(escrito.trim());
   const hallado = useMemo(() => buscarProductos(indice, escrito), [indice, escrito]);
   const lista = useMemo(() => (buscando ? hallado.lista : (t?.productos || []).filter((p) => (cat === "__oferta" ? p.v > 0 : !cat || p.c === cat))), [t, cat, buscando, hallado]);
+  // Cuántos productos caben por fila en esta pantalla: así ninguna fila se queda a medias
+  const [columnas, setColumnas] = useState(2);
+  useLayoutEffect(() => {
+    const medir = () => { const g = document.querySelector(".pd-prods"); if (g) setColumnas(getComputedStyle(g).gridTemplateColumns.split(" ").length || 1); };
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [t, paso, buscando]);
   const cajon = useRef(null), entrada = useRef(null);
   const alBuscar = (v) => {
     setBuscar(v);
@@ -267,8 +275,13 @@ function Tienda({ slug }) {
   const falta = Math.max(0, t.minimo - subtotal);
   const gratis = t.gratis_desde > 0 ? Math.max(0, t.gratis_desde - subtotal) : null;
   const ofertas = (t.productos || []).some((p) => p.v > 0);
-  const visibles = lista.slice(0, pagina * POR_PAGINA);
-  const tops = visibles.filter((p) => p.t), resto = visibles.filter((p) => !p.t);
+  const filas = (n) => Math.floor(n / columnas) * columnas;
+  const hasta = pagina * POR_PAGINA >= lista.length ? lista.length : buscando ? pagina * POR_PAGINA : Math.max(columnas, filas(pagina * POR_PAGINA));
+  const visibles = lista.slice(0, hasta);
+  // Los más vendidos que no llenan su última fila pasan a encabezar «Más productos»
+  const vendidos = visibles.filter((p) => p.t), otros = visibles.filter((p) => !p.t);
+  const enTop = otros.length ? filas(vendidos.length) : vendidos.length;
+  const tops = vendidos.slice(0, enTop), resto = [...vendidos.slice(enTop), ...otros];
   const tel = (t.telefono || "").replace(/[^\d]/g, "");
   const envioCesta = t.reparto && !(t.gratis_desde > 0 && subtotal >= t.gratis_desde) ? t.envio : 0;
   const deOpenFoodFacts = (t.productos || []).some((p) => p.foto && p.o);
@@ -314,16 +327,16 @@ function Tienda({ slug }) {
         <>
           <div className="pd-sec">{!lista.length ? "Sin resultados" : hallado.parecidos ? `Lo más parecido a «${escrito.trim()}»` : `${lista.length} resultado${lista.length === 1 ? "" : "s"}`}</div>
           {lista.length === 0 && <div className="pd-vacio">No hay nada con «{escrito.trim()}». Prueba con otra palabra{tel ? <> o <a href={`https://wa.me/34${tel.slice(-9)}`} target="_blank" rel="noreferrer">pregúntanos por WhatsApp</a></> : ""}.</div>}
-          <Resultados lista={lista.slice(0, pagina * POR_PAGINA)} cesta={cesta} cambiar={cambiar} ver={setGrande} />
+          <Resultados lista={visibles} cesta={cesta} cambiar={cambiar} ver={setGrande} />
         </>
       ) : (
         <>
           {tops.length > 0 && <><div className="pd-sec top">⭐ Lo más vendido</div><Rejilla lista={tops} cesta={cesta} cambiar={cambiar} ver={setGrande} /></>}
-          {resto.length > 0 && <div className={`pd-sec${tops.length ? " mas" : ""}`}>{tops.length ? "Más productos" : `${lista.length} producto${lista.length === 1 ? "" : "s"}`}</div>}
+          {resto.length > 0 && <div className={`pd-sec${tops.length ? " mas" : ""}`}>{tops.length ? "Más productos" : vendidos.length ? "⭐ Lo más vendido, primero" : `${lista.length} producto${lista.length === 1 ? "" : "s"}`}</div>}
           <Rejilla lista={resto} cesta={cesta} cambiar={cambiar} ver={setGrande} />
         </>
       )}
-      {lista.length > pagina * POR_PAGINA && <button className="pd-vermas" onClick={() => setPagina(pagina + 1)}>Ver más productos ({lista.length - pagina * POR_PAGINA})</button>}
+      {lista.length > hasta && <button className="pd-vermas" onClick={() => setPagina(pagina + 1)}>Ver más productos ({lista.length - hasta})</button>}
       <div className="pd-pie">Precios de la tienda · Pagas al recibir · <a href="https://firztnet.es" target="_blank" rel="noreferrer">Firztnet</a>
         <br /><a href="/tipos/creditos.html" target="_blank" rel="noreferrer">Fotos orientativas</a>: enseñan el tipo de producto, no la marca.
         {deOpenFoodFacts && <><br />Fotos: <a href="https://es.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noreferrer">CC BY-SA</a>). El envase puede cambiar.</>}
