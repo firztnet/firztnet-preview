@@ -4,6 +4,14 @@
 import { plano } from "./buscar-productos.js";
 
 const TIPOS = [
+  ["whisky", /\bpipers|scotch whisk/],
+  ["licor", /^licor|\baguardiente|\brakiya|ruavieja/],
+  ["tintoverano", /tinto de verano/],
+  ["vino", /^vino\b|vino de agua|vino orange/],
+  ["cerveza", /\bmahou\b(?!.*mixta)|\bcerveza\b/],
+  ["galletas", /dinosaurios cucharadas|principe estrella/],
+  ["crema", /tendencia atopica/],
+  ["agua", /rasca ?fria/],
   ["bayeta", /bayeta|microfibra|gamuza|estropajo|friega|scotch|vileda/],
   ["fregona", /fregona|escoba|recogedor|\bcubo\b/],
   ["basura", /bolsas? de basura|saco para cubo|saco basura|pinzas plastico$/],
