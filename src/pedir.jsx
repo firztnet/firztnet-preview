@@ -1,7 +1,8 @@
 // «Pedidos a domicilio» (extra del punto de venta): la web de la tienda para los vecinos, central.firztnet.es/pedir/<tienda>.
 // Sin cuenta ni contraseña: el vecino elige, pone su dirección exacta y paga al recibir. Con el enlace de seguimiento
 // (/pedir/<tienda>?p=…) ve cómo va su pedido. Sus datos (nombre, teléfono y dirección) se recuerdan solo en su móvil.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { buscarProductos, prepararBuscador } from "./buscar-productos.js";
 import "./pedir.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "https://firztnet-backend-production.up.railway.app/api";
@@ -31,7 +32,7 @@ const EMOJIS = [
   [/detergente|lej[ií]a|limpi|friegasuelos|suavizante|droguer/i, "🧴"], [/papel|servillet|rollo/i, "🧻"], [/champ[uú]|gel|jab[oó]n|higiene|dent/i, "🧼"],
   [/mascota|perro|gato/i, "🐾"],
 ];
-const emojiDe = (p) => p.e || (EMOJIS.find(([re]) => re.test(`${p.n} ${p.c || ""}`)) || [null, "🛒"])[1];
+const emojiDe = (p) => p.e || (EMOJIS.find(([re]) => re.test(p.n)) || EMOJIS.find(([re]) => re.test(p.c || "")) || [null, "🛒"])[1];   // manda el nombre; si no dice nada, la categoría
 
 const leerLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const guardarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* modo privado */ } };
@@ -90,6 +91,35 @@ function Cantidad({ prod, q, cambiar }) {
     </div>
   );
 }
+
+const agotadoDe = (p) => p.s !== undefined && p.s <= 0;
+const Precio = ({ p }) => <span>{eur(p.p)}{esPeso(p.u) && <small> /{p.u === "lt" || p.u === "l" ? "L" : "kg"}</small>}</span>;
+
+const Rejilla = ({ lista, fotos, cesta, cambiar, ver }) => (
+  <div className={`pd-prods${fotos ? " con-fotos" : ""}`}>
+    {lista.map((p) => (
+      <div key={p.id} className={`pd-prod${agotadoDe(p) ? " agotado" : ""}`}>
+        {p.v > 0 && <span className="pd-tag">OFERTA</span>}
+        <Foto prod={p} alAbrir={() => ver(p)} />
+        <b>{p.n}</b>
+        <div className="pr"><Precio p={p} />{agotadoDe(p) ? <small>Agotado</small> : <Cantidad prod={p} q={cesta[p.id] || 0} cambiar={cambiar} />}</div>
+      </div>
+    ))}
+  </div>
+);
+
+// Lo que va saliendo al escribir: en filas, para ver más de un vistazo y añadir sin salir del buscador
+const Resultados = ({ lista, cesta, cambiar, ver }) => (
+  <div className="pd-res-b">
+    {lista.map((p) => (
+      <div key={p.id} className={`pd-fila${agotadoDe(p) ? " agotado" : ""}${cesta[p.id] ? " puesto" : ""}`}>
+        <Foto prod={p} clase="mini" alAbrir={() => ver(p)} />
+        <button type="button" className="nm" disabled={agotadoDe(p)} onClick={() => { if (!cesta[p.id]) cambiar(p, esPeso(p.u) ? PASO_PESO : 1); }}><b>{p.n}</b><Precio p={p} /></button>
+        {agotadoDe(p) ? <small>Agotado</small> : <Cantidad prod={p} q={cesta[p.id] || 0} cambiar={cambiar} />}
+      </div>
+    ))}
+  </div>
+);
 
 // ------------------------------------------------------------------ seguimiento del pedido
 
@@ -209,14 +239,21 @@ function Tienda({ slug }) {
 
   const cats = useMemo(() => {
     const m = {};
-    (t?.productos || []).forEach((p) => { if (p.c) m[p.c] = (m[p.c] || 0) + 1; });
+    // Primero las categorías de lo que más se vende (los productos llegan ya en ese orden)
+    (t?.productos || []).forEach((p, i) => { if (p.c) m[p.c] = (m[p.c] || 0) + 1 / (10 + i); });
     return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([c]) => c);
   }, [t]);
-  const lista = useMemo(() => {
-    const q = buscar.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    return (t?.productos || []).filter((p) => (cat === "__oferta" ? p.v > 0 : !cat || p.c === cat)
-      && (!q || `${p.n} ${p.c || ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)));
-  }, [t, cat, buscar]);
+  const indice = useMemo(() => prepararBuscador(t?.productos || []), [t]);
+  const escrito = useDeferredValue(buscar);        // la letra sale al momento aunque el móvil sea lento
+  const buscando = Boolean(escrito.trim());
+  const hallado = useMemo(() => buscarProductos(indice, escrito), [indice, escrito]);
+  const lista = useMemo(() => (buscando ? hallado.lista : (t?.productos || []).filter((p) => (cat === "__oferta" ? p.v > 0 : !cat || p.c === cat))), [t, cat, buscando, hallado]);
+  const cajon = useRef(null), entrada = useRef(null);
+  const alBuscar = (v) => {
+    setBuscar(v);
+    // El buscador, arriba del todo: que el teclado del móvil no tape los resultados
+    if (cajon.current) { const y = cajon.current.offsetTop; if (v && !buscar ? window.scrollY !== y : window.scrollY > y) window.scrollTo(0, y); }
+  };
 
   if (error) return <div className="pd pd-error"><div>🏪</div><h2>Tienda no disponible</h2><p>{error}</p></div>;
   if (!t) return <div className="pd pd-cargando">Cargando la tienda…</div>;
@@ -226,6 +263,9 @@ function Tienda({ slug }) {
   const gratis = t.gratis_desde > 0 ? Math.max(0, t.gratis_desde - subtotal) : null;
   const ofertas = (t.productos || []).some((p) => p.v > 0);
   const hayFotos = (t.productos || []).some((p) => p.foto);
+  const visibles = lista.slice(0, pagina * POR_PAGINA);
+  const tops = visibles.filter((p) => p.t), resto = visibles.filter((p) => !p.t);
+  const tel = (t.telefono || "").replace(/[^\d]/g, "");
   const deOpenFoodFacts = (t.productos || []).some((p) => p.foto && p.o);
   return (
     <div className="pd"><div className="pd-cont">
@@ -245,38 +285,39 @@ function Tienda({ slug }) {
       {misPedidos.length > 0 && (
         <div className="pd-mios">{misPedidos.slice(0, 3).map((x) => <a key={x.s} href={`/pedir/${slug}?p=${encodeURIComponent(x.s)}`}>📦 Ver mi pedido #{String(x.n).padStart(4, "0")} →</a>)}</div>
       )}
-      <div className="pd-buscar"><span>🔎</span><input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Busca leche, pan, tomates…" aria-label="Buscar productos" />{buscar && <button onClick={() => setBuscar("")} aria-label="Borrar búsqueda">✕</button>}</div>
-      {(cats.length > 1 || ofertas) && (
+      <div ref={cajon} />
+      <div className="pd-pega">
+        <form className="pd-buscar" role="search" onSubmit={(e) => { e.preventDefault(); entrada.current?.blur(); }}><span>🔎</span>
+          <input ref={entrada} type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck="false" value={buscar} onChange={(e) => alBuscar(e.target.value)} placeholder="¿Qué buscas? Leche, pan, cerveza…" aria-label="Buscar productos" />
+          {buscar && <button type="button" onClick={() => { alBuscar(""); entrada.current?.focus(); }} aria-label="Borrar búsqueda">✕</button>}
+        </form>
+      </div>
+      {!buscando && (cats.length > 1 || ofertas) && (
         <div className="pd-cats">
           <button className={!cat ? "on" : ""} onClick={() => setCat("")}>Todo</button>
           {ofertas && <button className={cat === "__oferta" ? "on" : ""} onClick={() => setCat("__oferta")}>🔥 Ofertas</button>}
           {cats.map((c) => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{c}</button>)}
         </div>
       )}
-      {subtotal > 0 && (falta > 0 || gratis > 0) && (
+      {!buscando && subtotal > 0 && (falta > 0 || gratis > 0) && (
         <div className="pd-barra">
           {falta > 0 ? <>Te faltan <b>{eur(falta)}</b> para el pedido mínimo</> : <>Te faltan <b>{eur(gratis)}</b> para el envío gratis</>}
           <i><em style={{ width: `${Math.min(100, (subtotal / (falta > 0 ? t.minimo : t.gratis_desde)) * 100)}%` }} /></i>
         </div>
       )}
-      <div className="pd-sec">{lista.length} producto{lista.length === 1 ? "" : "s"}</div>
-      {lista.length === 0 && <div className="pd-vacio">No hay nada con «{buscar}». Prueba con otra palabra.</div>}
-      <div className={`pd-prods${hayFotos ? " con-fotos" : ""}`}>
-        {lista.slice(0, pagina * POR_PAGINA).map((p) => {
-          const agotado = p.s !== undefined && p.s <= 0;
-          return (
-            <div key={p.id} className={`pd-prod${agotado ? " agotado" : ""}`}>
-              {p.v > 0 && <span className="pd-tag">OFERTA</span>}
-              <Foto prod={p} alAbrir={() => setGrande(p)} />
-              <b>{p.n}</b>
-              <div className="pr">
-                <span>{eur(p.p)}{esPeso(p.u) && <small> /{p.u === "lt" || p.u === "l" ? "L" : "kg"}</small>}</span>
-                {agotado ? <small>Agotado</small> : <Cantidad prod={p} q={cesta[p.id] || 0} cambiar={cambiar} />}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {buscando ? (
+        <>
+          <div className="pd-sec">{!lista.length ? "Sin resultados" : hallado.parecidos ? `Lo más parecido a «${escrito.trim()}»` : `${lista.length} resultado${lista.length === 1 ? "" : "s"}`}</div>
+          {lista.length === 0 && <div className="pd-vacio">No hay nada con «{escrito.trim()}». Prueba con otra palabra{tel ? <> o <a href={`https://wa.me/34${tel.slice(-9)}`} target="_blank" rel="noreferrer">pregúntanos por WhatsApp</a></> : ""}.</div>}
+          <Resultados lista={lista.slice(0, pagina * POR_PAGINA)} cesta={cesta} cambiar={cambiar} ver={setGrande} />
+        </>
+      ) : (
+        <>
+          {tops.length > 0 && <><div className="pd-sec top">⭐ Lo más vendido</div><Rejilla lista={tops} fotos={hayFotos} cesta={cesta} cambiar={cambiar} ver={setGrande} /></>}
+          {resto.length > 0 && <div className={`pd-sec${tops.length ? " mas" : ""}`}>{tops.length ? "Más productos" : `${lista.length} producto${lista.length === 1 ? "" : "s"}`}</div>}
+          <Rejilla lista={resto} fotos={hayFotos} cesta={cesta} cambiar={cambiar} ver={setGrande} />
+        </>
+      )}
       {lista.length > pagina * POR_PAGINA && <button className="pd-vermas" onClick={() => setPagina(pagina + 1)}>Ver más productos ({lista.length - pagina * POR_PAGINA})</button>}
       <div className="pd-pie">Precios de la tienda · Pagas al recibir · <a href="https://firztnet.es" target="_blank" rel="noreferrer">Firztnet</a>
         {deOpenFoodFacts && <><br />Fotos: <a href="https://es.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noreferrer">CC BY-SA</a>). El envase puede cambiar.</>}
