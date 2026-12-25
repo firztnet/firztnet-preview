@@ -321,10 +321,39 @@
 .pd-sec.mas{ padding-top:20px; }
 .pd-res-b{ margin:0 14px; background:#fff; border:1px solid #edf0f3; border-radius:16px; overflow:hidden; }
 .pd-res-b:empty{ display:none; }
-.pd-fila{ display:flex; align-items:center; gap:10px; padding:7px 10px; border-bottom:1px solid #f1f5f9; }
-.pd-fila:last-child{ border-bottom:0; } .pd-fila.puesto{ background:var(--cs); } .pd-fila.agotado{ opacity:.55; }
-.pd-fila .mini{ width:54px; height:54px; flex:none; border-radius:10px; display:grid; place-items:center; font-size:26px; background:var(--cs); overflow:hidden; border:0; padding:0; }
-.pd-fila .mini.foto{ display:block; background:#fff; border:1px solid #edf0f3; }
-.pd-fila .nm{ flex:1; min-width:0; min-height:48px; text-align:left; border:0; background:none; padding:0; color:var(--tinta); font:inherit; }
-.pd-fila .nm b{ display:block; font-size:14.5px; line-height:1.25; } .pd-fila .nm span{ font-weight:700; font-size:14px; color:var(--c2); } .pd-fila .nm small{ color:#64748b; font-weight:600; }
-.pd-fila .pd-mas{ width:44px; height:44px; font-size:24px; } .pd-fila .pd-cant button{ width:38px; height:40px; background:#fff; } .pd-fila.puesto .pd-cant{ background:transparent; }
+.pd-res-b .pd-fila{ display:flex; align-items:center; gap:10px; padding:7px 10px; border-bottom:1px solid #f1f5f9; }
+.pd-res-b .pd-fila:last-child{ border-bottom:0; } .pd-res-b .pd-fila.puesto{ background:var(--cs); } .pd-res-b .pd-fila.agotado{ opacity:.55; }
+.pd-res-b .pd-fila .mini{ width:54px; height:54px; flex:none; border-radius:10px; display:grid; place-items:center; font-size:26px; background:var(--cs); overflow:hidden; border:0; padding:0; }
+.pd-res-b .pd-fila .mini.foto{ display:block; background:#fff; border:1px solid #edf0f3; }
+.pd-res-b .pd-fila .nm{ flex:1; min-width:0; min-height:48px; text-align:left; border:0; background:none; padding:0; color:var(--tinta); font:inherit; }
+.pd-res-b .pd-fila .nm b{ display:block; font-size:14.5px; line-height:1.25; } .pd-res-b .pd-fila .nm span{ font-weight:700; font-size:14px; color:var(--c2); } .pd-res-b .pd-fila .nm small{ color:#64748b; font-weight:600; }
+.pd-res-b .pd-fila .pd-mas{ width:44px; height:44px; font-size:24px; } .pd-res-b .pd-fila .pd-cant button{ width:38px; height:40px; background:#fff; } .pd-res-b .pd-fila.puesto .pd-cant{ background:transparent; }
+/* Foto del tipo de producto (cuando aún no hay la suya) */
+.foto.tipo{ position:relative; } .img.foto.tipo, .grande.foto.tipo{ border-radius:14px; overflow:hidden; }
+.pd-prod .img.foto.tipo img, .grande.foto.tipo img, .mini.foto.tipo img{ object-fit:cover; }
+.foto.tipo em{ position:absolute; left:6px; bottom:6px; padding:2px 7px; border-radius:8px; background:rgba(255,255,255,.88); color:#475569; font-size:10.5px; font-style:normal; font-weight:700; line-height:1.4; }
+.grande.foto.tipo em{ font-size:13px; left:10px; bottom:10px; }
+.pd-carrito div small{ display:block; font-size:12px; opacity:.85; }
+
+/* Tableta y ordenador: la tienda usa toda la pantalla (el móvil se queda como está) */
+@media (min-width:640px){
+  .pd-cont.tienda{ max-width:none; padding-left:clamp(0px,1.6vw,36px); padding-right:clamp(0px,1.6vw,36px); }
+  .pd-cont.tienda .pd-prods{ grid-template-columns:repeat(auto-fill,minmax(clamp(160px,11vw,240px),1fr)); gap:12px; }
+  .pd-cont.tienda .pd-res-b{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); }
+  .pd-cont.tienda .pd-res-b .pd-fila:last-child{ border-bottom:1px solid #f1f5f9; }
+}
+@media (min-width:900px){
+  .pd-cont.tienda .pd-hero{ display:grid; grid-template-columns:1fr auto; column-gap:28px; align-items:center; padding:20px 26px; }
+  .pd-cont.tienda .pd-hero > :not(.pd-chips){ grid-column:1; }
+  .pd-cont.tienda .pd-hero h1{ font-size:30px; }
+  .pd-cont.tienda .pd-chips{ grid-column:2; grid-row:1 / span 3; margin:0; justify-content:flex-end; max-width:520px; }
+  .pd-cont.tienda .pd-cats{ flex-wrap:wrap; overflow:visible; }
+  .pd-cont.tienda .pd-prod{ transition:box-shadow .15s, transform .15s; }
+  .pd-cont.tienda .pd-prod:hover{ box-shadow:0 8px 22px rgba(15,23,42,.1); transform:translateY(-2px); }
+  .pd-cont.tienda .pd-carrito{ width:min(680px, calc(100% - 48px)); }
+  /* Al hacer el pedido: los datos a la izquierda y la cesta siempre a la vista a la derecha */
+  .pd-cont.pidiendo{ max-width:1120px; display:grid; grid-template-columns:minmax(0,1fr) 420px; align-items:start; }
+  .pd-cont.pidiendo > *{ grid-column:1; min-width:0; }
+  .pd-cont.pidiendo > .pd-cab{ grid-column:1 / -1; }
+  .pd-cont.pidiendo > .cesta{ grid-column:2; grid-row:2 / span 14; position:sticky; top:74px; max-height:calc(100vh - 96px); overflow:auto; }
+}

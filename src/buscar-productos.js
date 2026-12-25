@@ -2,7 +2,7 @@
 // Perdona tildes, faltas («serbesa», «sumo»), palabras pegadas («cocacola»), el orden y el nombre que se le da en cada país
 // («papas», «jugo», «frejol»). A igual parecido, sale antes lo que más se vende: los productos ya vienen en ese orden.
 
-const plano = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+export const plano = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 // Cómo suena: b/v, z/c/s, ll/y, g/j, qu/k y la h muda se escriben igual
 const suena = (w) => w.replace(/h(?!$)/g, (m, i) => (w[i - 1] === "c" || w[i - 1] === "s" ? "h" : "")).replace(/ch|sh/g, "x").replace(/v/g, "b").replace(/z/g, "s").replace(/c(?=[ei])/g, "s")

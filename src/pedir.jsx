@@ -3,6 +3,7 @@
 // (/pedir/<tienda>?p=…) ve cómo va su pedido. Sus datos (nombre, teléfono y dirección) se recuerdan solo en su móvil.
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { buscarProductos, prepararBuscador } from "./buscar-productos.js";
+import { fotoDeTipo } from "./fotos-tipo.js";
 import "./pedir.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "https://firztnet-backend-production.up.railway.app/api";
@@ -19,14 +20,15 @@ const POR_PAGINA = 60;
 const PLANTAS = ["Entreplanta", "Principal", ...Array.from({ length: 20 }, (_, i) => `${i + 1}.ª`), "Ático"];
 
 const EMOJIS = [
-  [/pizza/i, "🍕"], [/patatas fritas|snack|aperitivo|frutos secos|pipas|nachos/i, "🥜"], [/helado/i, "🍦"], [/cerveza/i, "🍺"],
+  [/pizza/i, "🍕"], [/patatas fritas|snack|aperitivo|frutos secos|pipas|nachos/i, "🥜"], [/helado/i, "🍦"],
+  [/cerveza|mahou|coronita|heineken|estrella (galicia|damm)|cruzcampo|budweiser|amstel|ambar|cusqueñ?a/i, "🍺"], [/whisk|\bron\b|vodka|ginebra|tequila|brandy|licor|aguardiente/i, "🥃"],
   [/leche|yogur|queso|nata|mantequilla|l[aá]cteo|batido/i, "🥛"], [/huevo/i, "🥚"], [/pan\b|barra|baguette|bolleri|panader|tostad/i, "🥖"],
   [/tomate/i, "🍅"], [/pl[aá]tano|banana/i, "🍌"], [/manzana/i, "🍎"], [/naranja|mandarina|lim[oó]n|c[ií]trico/i, "🍊"], [/uva/i, "🍇"],
   [/fresa/i, "🍓"], [/patata/i, "🥔"], [/cebolla|ajo/i, "🧅"], [/lechuga|verdura|espinaca|acelga|hortaliza|col\b|br[oó]coli/i, "🥬"],
   [/zanahoria/i, "🥕"], [/pimiento/i, "🫑"], [/fruta/i, "🍑"], [/pollo|carne|ternera|cerdo|filete|chuleta|carnicer/i, "🥩"],
   [/jam[oó]n|embutido|chorizo|salchich|fiambre|pavo/i, "🥓"], [/pescado|at[uú]n|merluza|salm[oó]n|sardina|marisco/i, "🐟"],
   [/arroz/i, "🍚"], [/pasta|macarr|espagu|fideo/i, "🍝"], [/aceite/i, "🫒"], [/az[uú]car|sal\b|harina/i, "🧂"],
-  [/caf[eé]|infusi[oó]n|t[eé]\b/i, "☕"], [/agua/i, "💧"], [/cerveza/i, "🍺"], [/vino/i, "🍷"], [/refresco|cola|zumo|bebida|t[oó]nica/i, "🥤"],
+  [/caf[eé]|infusi[oó]n|(^|\s)t[eé](\s|$)/i, "☕"], [/agua/i, "💧"], [/cerveza/i, "🍺"], [/vino/i, "🍷"], [/con alcohol|alcoh[oó]lic/i, "🍾"], [/refresco|\bcolas?\b|coca.?cola|pepsi|fanta|zumo|bebida|t[oó]nica/i, "🥤"],
   [/galleta|chocolate|dulce|golosina|caramelo|bizcocho|cacao/i, "🍫"], [/patatas fritas|snack|aperitivo|frutos secos|pipas/i, "🥜"],
   [/conserva|lata|legumbre|garbanzo|lenteja|alubia/i, "🥫"], [/congelad|helado/i, "🧊"], [/beb[eé]|pañal/i, "🍼"],
   [/detergente|lej[ií]a|limpi|friegasuelos|suavizante|droguer/i, "🧴"], [/papel|servillet|rollo/i, "🧻"], [/champ[uú]|gel|jab[oó]n|higiene|dent/i, "🧼"],
@@ -49,12 +51,15 @@ async function pedirApi(ruta, opciones = {}) {
   return j;
 }
 
-// La foto del producto; mientras no la hay (o si no carga), el dibujo de su categoría
+// La foto del producto. Si no la hay (o no carga), una del mismo tipo de producto; el dibujo, solo si tampoco carga esa
 function Foto({ prod, clase = "img", alAbrir }) {
-  const [mal, setMal] = useState(false);
-  if (!prod.foto || mal) return <div className={clase} aria-hidden="true">{emojiDe(prod)}</div>;
-  const img = <img src={prod.foto} alt={alAbrir ? "" : prod.n} loading="lazy" decoding="async" width="300" height="300" onError={() => setMal(true)} />;
-  return alAbrir ? <button type="button" className={`${clase} foto`} onClick={alAbrir} aria-label={`Ver ${prod.n} en grande`}>{img}</button> : <div className={`${clase} foto`}>{img}</div>;
+  const [fallos, setFallos] = useState(0);
+  const fuentes = prod.foto ? [prod.foto, fotoDeTipo(prod)] : [fotoDeTipo(prod)];
+  const src = fuentes[fallos], tipo = src !== prod.foto;
+  if (!src) return <div className={clase} aria-hidden="true">{emojiDe(prod)}</div>;
+  const img = <><img src={src} alt={alAbrir ? "" : prod.n} loading="lazy" decoding="async" width="300" height="300" onError={() => setFallos(fallos + 1)} />{tipo && clase !== "mini" && <em>Foto orientativa</em>}</>;
+  const clases = `${clase} foto${tipo ? " tipo" : ""}`;
+  return alAbrir ? <button type="button" className={clases} onClick={alAbrir} aria-label={`Ver ${prod.n} en grande`}>{img}</button> : <div className={clases}>{img}</div>;
 }
 
 function EnGrande({ prod, q, cambiar, cerrar, agotado }) {
@@ -95,8 +100,8 @@ function Cantidad({ prod, q, cambiar }) {
 const agotadoDe = (p) => p.s !== undefined && p.s <= 0;
 const Precio = ({ p }) => <span>{eur(p.p)}{esPeso(p.u) && <small> /{p.u === "lt" || p.u === "l" ? "L" : "kg"}</small>}</span>;
 
-const Rejilla = ({ lista, fotos, cesta, cambiar, ver }) => (
-  <div className={`pd-prods${fotos ? " con-fotos" : ""}`}>
+const Rejilla = ({ lista, cesta, cambiar, ver }) => (
+  <div className="pd-prods con-fotos">
     {lista.map((p) => (
       <div key={p.id} className={`pd-prod${agotadoDe(p) ? " agotado" : ""}`}>
         {p.v > 0 && <span className="pd-tag">OFERTA</span>}
@@ -190,7 +195,7 @@ function Seguimiento({ token, slug }) {
       <div className="pd-caja">
         <h4>Tu pedido</h4>
         {p.lineas.map((l, i) => <div key={i} className="pd-lin"><div className="nm">{l.n}</div><div className="im">{cantTxt(l.q, l.u)}{esPeso(l.u) ? "" : " ud."}</div></div>)}
-        <div className="pd-res"><div className="tot"><span>Total{p.pesado ? "" : " aprox."}</span><span>{eur(p.total)}</span></div></div>
+        <div className="pd-res">{p.envio > 0 && <div><span>Envío</span><span>{eur(p.envio)}</span></div>}<div className="tot"><span>Total{p.pesado ? "" : " aprox."}</span><span>{eur(p.total)}</span></div></div>
         {!p.pesado && p.lineas.some((l) => l.kg) && <div style={{ fontSize: 12, color: "#64748b", marginTop: 6 }}>Lo que va al peso se ajusta al pesarlo en la tienda.</div>}
       </div>
       <div className="pd-acc">
@@ -262,13 +267,13 @@ function Tienda({ slug }) {
   const falta = Math.max(0, t.minimo - subtotal);
   const gratis = t.gratis_desde > 0 ? Math.max(0, t.gratis_desde - subtotal) : null;
   const ofertas = (t.productos || []).some((p) => p.v > 0);
-  const hayFotos = (t.productos || []).some((p) => p.foto);
   const visibles = lista.slice(0, pagina * POR_PAGINA);
   const tops = visibles.filter((p) => p.t), resto = visibles.filter((p) => !p.t);
   const tel = (t.telefono || "").replace(/[^\d]/g, "");
+  const envioCesta = t.reparto && !(t.gratis_desde > 0 && subtotal >= t.gratis_desde) ? t.envio : 0;
   const deOpenFoodFacts = (t.productos || []).some((p) => p.foto && p.o);
   return (
-    <div className="pd"><div className="pd-cont">
+    <div className="pd"><div className="pd-cont tienda">
       <div className="pd-hero">
         <small>Pedidos a domicilio</small>
         <h1>{t.negocio}</h1>
@@ -313,20 +318,21 @@ function Tienda({ slug }) {
         </>
       ) : (
         <>
-          {tops.length > 0 && <><div className="pd-sec top">⭐ Lo más vendido</div><Rejilla lista={tops} fotos={hayFotos} cesta={cesta} cambiar={cambiar} ver={setGrande} /></>}
+          {tops.length > 0 && <><div className="pd-sec top">⭐ Lo más vendido</div><Rejilla lista={tops} cesta={cesta} cambiar={cambiar} ver={setGrande} /></>}
           {resto.length > 0 && <div className={`pd-sec${tops.length ? " mas" : ""}`}>{tops.length ? "Más productos" : `${lista.length} producto${lista.length === 1 ? "" : "s"}`}</div>}
-          <Rejilla lista={resto} fotos={hayFotos} cesta={cesta} cambiar={cambiar} ver={setGrande} />
+          <Rejilla lista={resto} cesta={cesta} cambiar={cambiar} ver={setGrande} />
         </>
       )}
       {lista.length > pagina * POR_PAGINA && <button className="pd-vermas" onClick={() => setPagina(pagina + 1)}>Ver más productos ({lista.length - pagina * POR_PAGINA})</button>}
       <div className="pd-pie">Precios de la tienda · Pagas al recibir · <a href="https://firztnet.es" target="_blank" rel="noreferrer">Firztnet</a>
+        <br /><a href="/tipos/creditos.html" target="_blank" rel="noreferrer">Fotos orientativas</a>: enseñan el tipo de producto, no la marca.
         {deOpenFoodFacts && <><br />Fotos: <a href="https://es.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noreferrer">CC BY-SA</a>). El envase puede cambiar.</>}
       </div>
       {grande && <EnGrande prod={grande} q={cesta[grande.id] || 0} cambiar={cambiar} cerrar={cerrarGrande} agotado={grande.s !== undefined && grande.s <= 0} />}
       {lineas.length > 0 && (
         <button className="pd-carrito" onClick={() => { setPaso("pedir"); window.scrollTo(0, 0); }}>
           <span className="n">{Math.round(unidades)}</span>
-          <div>Tu cesta<b>{eur(subtotal)}</b></div>
+          <div>Tu cesta<b>{eur(subtotal)}</b>{envioCesta > 0 && <small>+ {eur(envioCesta)} de envío</small>}</div>
           <span className="ir">Hacer pedido →</span>
         </button>
       )}
@@ -422,10 +428,10 @@ function HacerPedido({ t, slug, lineas, subtotal, cambiar, volver, vaciar }) {
   const dias = [...new Set(t.franjas.map((x) => x.dia))];
   const dt = dirTexto();
   return (
-    <div className="pd"><div className="pd-cont">
+    <div className="pd"><div className="pd-cont pidiendo">
       <div className="pd-cab"><button onClick={volver} aria-label="Volver">←</button>Tu pedido</div>
 
-      <div className="pd-caja">
+      <div className="pd-caja cesta">
         <h4>Tu cesta</h4>
         {lineas.map(({ prod, q }) => (
           <div key={prod.id} className="pd-lin">
