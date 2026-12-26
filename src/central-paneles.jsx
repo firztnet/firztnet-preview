@@ -14,6 +14,8 @@ const PANELES = [
   { k: "logistica", n: "Logística", sub: "Rutas y repartos", l: "Lo", c1: "#8B5CF6", c2: "#5B21B6", directa: "https://logistica.firztnet.es/" },
   { k: "reciclaje", n: "Reciclaje", sub: "Chatarrerías", l: "Rc", c1: "#84CC16", c2: "#4D7C0F", directa: "https://admin.reciclar.firztnet.es/plataforma/" },
   { k: "finanzas", n: "Finanzas", sub: "Cuentas e impuestos", l: "Fi", c1: "#10B981", c2: "#047857", directa: "https://finanzas.firztnet.es/admin/" },
+  // El Campus no tiene servidor propio (web + Supabase): no puede dar un pase, así que se abre su panel aquí mismo y se entra con su contraseña
+  { k: "campus", n: "Campus", sub: "Estudiantes y tu agenda", l: "Ca", c1: "#F43F5E", c2: "#9F1239", directa: "https://campus.firztnet.es/admin.html", propia: true },
 ];
 const COLOR_ESTADO = { ok: "#10B981", lento: "#F59E0B", caido: "#EF4444" };
 const anfitrion = (u) => { try { return new URL(u).hostname; } catch { return ""; } };
@@ -49,6 +51,12 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
     try { localStorage.setItem(RECORDAR, k); } catch { /* sin memoria */ }
     setError("");
     setMarco(null);
+    const p = PANELES.find((x) => x.k === k);
+    if (p?.propia) {
+      setCargando(false);
+      setMarco({ url: `${p.directa}?central=${n}`, direccion: p.directa });
+      return;
+    }
     setCargando(true);
     try {
       const r = await apiPost(`/central/paneles/${k}/abrir`, {});
@@ -77,7 +85,7 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
     <div className={`fzp${grande ? " fzp-grande" : ""}`}>
       <aside className="fzp-lista fz-card">
         <h3>Tus paneles</h3>
-        <p className="fzp-mu">Entras como superadministrador, sin contraseña y sin salir de Central.</p>
+        <p className="fzp-mu">Entras como superadministrador, sin contraseña y sin salir de Central. El Campus te pide la suya.</p>
         {PANELES.map((p) => {
           const est = estadoDe(p);
           return (
@@ -93,7 +101,7 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
           <button type="button" onClick={() => setEligeAlta((v) => !v)}><UserPlus size={15} /> Dar de alta un cliente…</button>
           {eligeAlta && (
             <div className="fzp-elige">
-              {PANELES.map((p) => (
+              {PANELES.filter((p) => !p.propia).map((p) => (
                 <button key={p.k} type="button" style={estilo(p)} onClick={() => { setEligeAlta(false); abrir(p.k); }}><span className="fzp-ico fzp-mini">{p.l}</span>{p.n}</button>
               ))}
             </div>
@@ -108,7 +116,7 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
           <span className="fzp-ico">{s.l}</span>
           <div className="fzp-tit">
             <h2>{s.n} · superadministrador</h2>
-            <span className={`fzp-sesion${marco ? "" : " fzp-sin"}`}><i />{marco ? "Dentro como Firztnet · acceso desde Central" : cargando ? "Entrando…" : "Sin abrir"}</span>
+            <span className={`fzp-sesion${marco ? "" : " fzp-sin"}`}><i />{marco ? (s.propia ? "Abierto aquí · entras con tu contraseña del Campus" : "Dentro como Firztnet · acceso desde Central") : cargando ? "Entrando…" : "Sin abrir"}</span>
           </div>
           <span className="fzp-url">{anfitrion(marco?.direccion || s.directa)}</span>
           <button type="button" className="fzp-bt" onClick={() => abrir(s.k)} title="Volver a cargar"><RotateCw size={16} /></button>
