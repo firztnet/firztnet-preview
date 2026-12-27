@@ -3,7 +3,7 @@
 // crea igual que su superadministrador. La clave temporal del titular se enseña UNA sola vez (Central no la guarda):
 // cópiala o mándasela por WhatsApp antes de cerrar. En unos segundos el cliente aparece en tu lista.
 import React, { useEffect, useMemo, useState } from "react";
-import { Coffee, Scissors, Home, Truck, Recycle, Wallet, Car, CircleParking, UserPlus, X, Copy, Check, MessageCircle, ArrowLeft, ExternalLink } from "lucide-react";
+import { Coffee, Scissors, Home, Truck, Recycle, Wallet, Car, CircleParking, Plane, UserPlus, X, Copy, Check, MessageCircle, ArrowLeft, ExternalLink } from "lucide-react";
 
 // Cada sistema con su color (no se repiten) y la dirección donde vivirá el cliente
 const SISTEMAS = [
@@ -11,6 +11,7 @@ const SISTEMAS = [
   { k: "hosteleria", n: "Hostelería", d: "Bares y restaurantes: carta, mesas y TPV", c: "#d97706", ico: Coffee, dom: "hosteleria.firztnet.es" },
   { k: "talleres", n: "Talleres", d: "Talleres mecánicos: órdenes, citas y facturas", c: "#2563eb", ico: Car, dom: "talleres.firztnet.es" },
   { k: "parking", n: "Parking", d: "Parking y lavado: plazas, tickets y abonos", c: "#ca8a04", ico: CircleParking, dom: "parking.firztnet.es" },
+  { k: "viajes", n: "Viajes", d: "Agencias de viajes: web, presupuestos y reservas", c: "#e2563b", ico: Plane, dom: "viajes.firztnet.es" },
   { k: "reformas", n: "Reformas", d: "Empresas de reformas: obras, presupuestos y fichaje", c: "#0d9488", ico: Home, dom: "reformas.firztnet.es" },
   { k: "logistica", n: "Logística", d: "Puntos de paquetería y reparto", c: "#7c3aed", ico: Truck, dom: "logistica.firztnet.es" },
   { k: "reciclaje", n: "Reciclaje", d: "Chatarrerías: su web, fotos y opiniones", c: "#65a30d", ico: Recycle, dom: "reciclar.firztnet.es" },
@@ -143,6 +144,11 @@ export default function NuevoClienteCentral({ apiGet, apiPost, onCreado, sistema
                       <select value={f.opciones.carta || "vacia"} onChange={(e) => opcion("carta", e.target.value)}><option value="vacia">Vacía</option><option value="agora">La de ejemplo (de Ágora)</option></select></label>
                   )}
                   {sistema === "parking" && <label><span>Plazas</span><input type="number" min={1} max={500} placeholder="30" value={f.opciones.plazas || ""} onChange={(e) => opcion("plazas", e.target.value)} /></label>}
+                  {sistema === "viajes" && <>
+                    <label><span>País</span>
+                      <select value={f.opciones.pais || "colombia"} onChange={(e) => opcion("pais", e.target.value)}><option value="colombia">Colombia (pesos)</option><option value="espana">España (euros)</option></select></label>
+                    <label><span>Ciudad</span><input maxLength={80} placeholder="Ej.: Barranquilla" value={f.opciones.ciudad || ""} onChange={(e) => opcion("ciudad", e.target.value)} /></label>
+                  </>}
                   {sistema === "reciclaje" && <label><span>Barrio o municipio</span><input required maxLength={40} placeholder="Ej.: Hortaleza" value={f.opciones.barrio || ""} onChange={(e) => opcion("barrio", e.target.value)} /></label>}
                   {sistema === "finanzas" && (
                     <label><span>Tipo de cliente</span>

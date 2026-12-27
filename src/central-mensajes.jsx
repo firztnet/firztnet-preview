@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   MessageCircle, Megaphone, History, Send, Check, Search, Wrench, Sparkles, Bell, Undo2, Users, Clock, CircleAlert,
-  Coffee, Scissors, Home, Truck, Recycle, Wallet, Car, CircleParking, ShoppingBasket,
+  Coffee, Scissors, Home, Truck, Recycle, Wallet, Car, CircleParking, Plane, ShoppingBasket,
 } from "lucide-react";
 
 const SIS = {
@@ -15,6 +15,7 @@ const SIS = {
   hosteleria: { n: "Hostelería", c: "#d97706", ico: Coffee },
   talleres: { n: "Talleres", c: "#2563eb", ico: Car },
   parking: { n: "Parking", c: "#ca8a04", ico: CircleParking },
+  viajes: { n: "Viajes", c: "#e2563b", ico: Plane },
   reformas: { n: "Reformas", c: "#0d9488", ico: Home },
   logistica: { n: "Logística", c: "#7c3aed", ico: Truck },
   reciclaje: { n: "Reciclaje", c: "#65a30d", ico: Recycle },

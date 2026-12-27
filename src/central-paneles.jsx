@@ -10,6 +10,7 @@ const PANELES = [
   { k: "hosteleria", n: "Hostelería", sub: "Bares y restaurantes", l: "Ho", c1: "#F59E0B", c2: "#B45309", directa: "https://hosteleria.firztnet.es/" },
   { k: "talleres", n: "Talleres", sub: "Talleres mecánicos", l: "Ta", c1: "#2563EB", c2: "#1E3A8A", directa: "https://talleres.firztnet.es/" },
   { k: "parking", n: "Parking", sub: "Parkings y lavado", l: "Pk", c1: "#FACC15", c2: "#CA8A04", directa: "https://parking.firztnet.es/superadmin/" },
+  { k: "viajes", n: "Viajes", sub: "Agencias de viajes", l: "V", c1: "#FF8063", c2: "#E2563B", directa: "https://viajes.firztnet.es/" },
   { k: "reformas", n: "Reformas", sub: "Obras y presupuestos", l: "Re", c1: "#14B8A6", c2: "#0F766E", directa: "https://reformas.firztnet.es/" },
   { k: "logistica", n: "Logística", sub: "Rutas y repartos", l: "Lo", c1: "#8B5CF6", c2: "#5B21B6", directa: "https://logistica.firztnet.es/" },
   { k: "reciclaje", n: "Reciclaje", sub: "Chatarrerías", l: "Rc", c1: "#84CC16", c2: "#4D7C0F", directa: "https://admin.reciclar.firztnet.es/plataforma/" },

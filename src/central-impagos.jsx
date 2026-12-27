@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 const NOMBRE_SISTEMA = {
-  hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", reformas: "Reformas",
+  hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", viajes: "Viajes", reformas: "Reformas",
   logistica: "Logística", reciclaje: "Reciclaje", pos: "Punto de venta", finanzas: "Finanzas",
 };
 const ACCION = {
