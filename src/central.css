@@ -452,6 +452,11 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
 .fzb-usos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .fzb-usos .fzb-k b{font-size:15px}
 .fzb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fzb-cobro{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fzb-cobro button{font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:99px;border:1px solid var(--cl-linea);background:transparent;color:inherit;cursor:pointer}
+.fzb-cobro button.on{background:#2563EB;border-color:#2563EB;color:#fff}
+.fzb-cobro label{font-size:12.5px;font-weight:700;margin-left:auto}
+.fzb-cobro input{width:54px;font:inherit;padding:5px 7px;border-radius:8px;border:1px solid var(--cl-linea);background:transparent;color:inherit}
 .fzb-chip{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--cl-linea);background:var(--card2,var(--cl-sup))}
 .fzb-chip.am{color:#B45309;border-color:#F59E0B66;background:#F59E0B14}
 .fzb-chip.ve{color:#15803D;border-color:#16A34A55;background:#16A34A12}

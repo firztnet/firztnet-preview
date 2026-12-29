@@ -6960,6 +6960,61 @@ function ModulosExtra({ f, onCambiado }) {
   );
 }
 
+const MODOS_COBRO = [
+  ["apagado", "Apagado", "Puede cobrar desde cualquier aparato, como siempre."],
+  ["vigilar", "Solo vigilar", "No impide nada. Cuenta desde cuántos sitios cobra y te avisa si parece que hay otro local."],
+  ["limitar", "Limitar", "Solo se vende y se abre caja en los aparatos de cobro. El resto ve y apunta citas, sin límite."],
+];
+
+// Aparatos de cobro que incluye su cuota (de momento, solo en Peluquerías)
+function AparatosCobro({ f, onCambiado }) {
+  const c = f.cobro;
+  const [modo, setModo] = useState(c.modo);
+  const [puestos, setPuestos] = useState(c.puestos);
+  const [aviso, setAviso] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const cambiado = modo !== c.modo || puestos !== c.puestos;
+  const s = c.sistema;
+
+  async function guardar(renovar) {
+    setOcupado(true); setAviso("");
+    try {
+      const res = await fetch(`${API_BASE}/central/clientes/${f.id}/cobro`, {
+        method: "PUT", headers: cabecerasAuth({ "Content-Type": "application/json" }),
+        body: JSON.stringify(renovar ? { modo: c.modo, puestos: c.puestos, renovar: true } : { modo, puestos }),
+      });
+      manejar401(res);
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "No se pudo cambiar");
+      onCambiado(d); setAviso("Guardado");
+    } catch (e) { setAviso(`No se pudo guardar: ${e.message}`); } finally { setOcupado(false); }
+  }
+
+  return (
+    <div className="fzb-caja">
+      <div className="fzb-tit">💳 Aparatos de cobro <span>{c.modo === "apagado" && !c.historial.length ? "sin límite" : c.recogido ? "✓ su sistema ya lo tiene" : "⏳ lo recogerá en 10 minutos como mucho"}</span></div>
+      <div className="fzb-cobro" role="radiogroup" aria-label="Aparatos de cobro">
+        {MODOS_COBRO.map(([k, n]) => <button key={k} type="button" role="radio" aria-checked={modo === k} className={modo === k ? "on" : ""} onClick={() => setModo(k)}>{n}</button>)}
+        <label>Puestos <input type="number" min="1" max="50" value={puestos} onChange={(e) => setPuestos(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} /></label>
+      </div>
+      <div className="fzb-pie">{MODOS_COBRO.find(([k]) => k === modo)[2]}</div>
+      {modo === "limitar" && c.modo === "apagado" && <div className="fzb-pie" style={{ color: COLORS.statusAmber }}>Mejor «Solo vigilar» un par de semanas antes: así su aparato de siempre queda puesto solo y no se queda sin cobrar.</div>}
+      {s && s.modo !== "apagado" && (
+        <div className="fzb-chips">
+          <span className="fzb-chip">{s.modo === "limitar" ? `${s.ocupados ?? 0} de ${s.puestos} puestos ocupados` : `Cobra desde ${s.cobran_desde ?? 0} sitio${s.cobran_desde === 1 ? "" : "s"} (14 días)`}</span>
+          <span className={`fzb-chip ${c.posible_otro_local ? "ro" : "ve"}`}>{c.posible_otro_local ? `🏪 Posible otro local: ${s.dias_dos_redes} días desde dos redes` : "🏪 No parece que haya otro local"}</span>
+          {s.modo === "limitar" && s.cambios_30d > 0 && <span className="fzb-chip">{s.cambios_30d} cambio{s.cambios_30d === 1 ? "" : "s"} de aparato</span>}
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
+        <button type="button" disabled={!cambiado || ocupado} onClick={() => guardar(false)} className={`fzb-b${cambiado ? " az" : ""}`}>Guardar</button>
+        {c.modo === "limitar" && !cambiado && <button type="button" disabled={ocupado} onClick={() => guardar(true)} className="fzb-b" title="Si ya ha cambiado varias veces de aparato este mes, el sistema no le deja más hasta que lo permitas">Permitirle más cambios</button>}
+        {aviso && <span style={{ fontSize: 12, fontWeight: 600, color: aviso.startsWith("No") ? COLORS.rust : COLORS.green }}>{aviso}</span>}
+      </div>
+    </div>
+  );
+}
+
 function FichaCliente({ id, onCerrar }) {
   const [f, setF] = useState(null);
   const [notas, setNotas] = useState("");
@@ -7116,6 +7171,7 @@ function FichaCliente({ id, onCerrar }) {
           <div className="fzb-tit">✨ Módulos extra <span>{activos.length} de {(f.modulos || []).length} activados</span></div>
           <ModulosExtra f={f} onCambiado={(d) => setF(d)} />
         </div>
+        {f.cobro && <AparatosCobro f={f} onCambiado={(d) => setF(d)} />}
         <div className="fzb-caja">
           <div className="fzb-tit">📅 Su contrato <span>Sistema <b style={{ color: sistema.color }}>{sistema.label}</b> · <b style={{ color: e.color }}>{e.label}</b></span></div>
           <div className="fzb-crono">
@@ -7173,7 +7229,7 @@ function FichaCliente({ id, onCerrar }) {
                 const viejo = !a.ultima_conexion || Date.now() - new Date(a.ultima_conexion).getTime() > 7 * 86400000;
                 return (
                   <div key={i} className="fzb-fila">
-                    <span>{TIPO_APARATO[a.tipo] || a.tipo} · <strong>{a.nombre || "Sin nombre"}</strong>{f.negocios?.length > 1 ? <span style={{ color: COLORS.textDim }}> · {a.negocio}</span> : null}</span>
+                    <span>{TIPO_APARATO[a.tipo] || a.tipo} · <strong>{a.nombre || "Sin nombre"}</strong>{a.cobra && f.cobro?.modo === "limitar" ? " · 💳 cobra" : ""}{f.negocios?.length > 1 ? <span style={{ color: COLORS.textDim }}> · {a.negocio}</span> : null}</span>
                     <span style={{ whiteSpace: "nowrap", color: viejo ? COLORS.statusAmber : COLORS.textDim, fontWeight: viejo ? 700 : 400 }}>{a.ultima_conexion ? haceCorto(a.ultima_conexion) : "nunca"}</span>
                   </div>
                 );
