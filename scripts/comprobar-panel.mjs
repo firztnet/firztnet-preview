@@ -26,6 +26,8 @@ const OBLIGATORIO = {
     ['<VentanaCobro', 'Central: ventana para apuntar cobros'],
     ['<PagosEnRevision', 'Central: pagos en revisión'],
     ['<RevisionDocumentos', 'Ajustes: facturas por revisar'],
+    ['<AccesoYSeguridad', 'Ajustes: código, sesiones y registro de operaciones'],
+    ['<VentanaCodigo', 'El código otra vez en las acciones peligrosas'],
     ['<ClaveWifi', 'Contraseña WiFi a la vista solo al pulsar'],
     ['/central/cobros', 'Central: cobros'],
     ['/central/copias', 'Central: copias de seguridad'],

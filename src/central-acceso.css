@@ -1,0 +1,24 @@
+.fza{font-size:12.5px;line-height:1.5}
+.fza h4{margin:16px 0 6px;font-size:13px}
+.fza p{margin:0 0 8px}
+.fza .suave,.fza-velo .suave{color:var(--fn-texto-suave,#64748B)}
+.fza button,.fza-velo button{font:inherit;color:inherit;background:none;border:1px solid rgba(100,116,139,.4);border-radius:8px;padding:8px 12px;cursor:pointer}
+.fza button.si,.fza-velo button.si{background:#2563EB;border-color:#2563EB;color:#fff;font-weight:600}
+.fza button:disabled,.fza-velo button:disabled{opacity:.55;cursor:default}
+.fza input,.fza-velo input{font:inherit;color:inherit;background:transparent;border:1px solid rgba(100,116,139,.5);border-radius:8px;padding:9px 11px;min-width:0;box-sizing:border-box}
+.fza button:focus-visible,.fza input:focus-visible,.fza-velo button:focus-visible,.fza-velo input:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+.fza .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.fza .fila input{flex:1 1 170px}
+.fza .mal,.fza-velo .mal{color:#B91C1C;margin:8px 0 0}
+.fza ul{list-style:none;margin:0 0 8px;padding:0}
+.fza li{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(100,116,139,.22)}
+.fza li>div{min-width:0;overflow-wrap:anywhere}
+.fza .qr{width:190px;height:190px;background:#fff;border-radius:8px;display:block;margin:8px 0;image-rendering:pixelated}
+.fza .clave{font-family:'IBM Plex Mono',monospace;overflow-wrap:anywhere;user-select:all}
+.fza .diez{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 14px;font-family:'IBM Plex Mono',monospace;margin:8px 0 10px}
+.fza-velo{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,sans-serif;font-size:13.5px}
+.fza-velo form{background:#fff;color:#0F172A;border-radius:16px;padding:22px;width:360px;max-width:100%;box-sizing:border-box;box-shadow:0 20px 50px rgba(15,23,42,.35)}
+.fza-velo h3{margin:0 0 6px;font-size:16px}
+.fza-velo p{margin:0 0 12px;line-height:1.5}
+.fza-velo input{width:100%;font-size:18px;letter-spacing:.08em;text-align:center}
+.fza-velo .pie{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}

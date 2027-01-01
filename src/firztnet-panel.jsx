@@ -15,6 +15,7 @@ import MensajesCentral from "./central-mensajes.jsx";
 import ImpagoAutomatico from "./central-impagos.jsx";
 import { PagosEnRevision, VentanaCobro } from "./central-pagos.jsx";
 import { ClaveWifi, RevisionDocumentos, useNumeroDeCobro } from "./central-documentos.jsx";
+import { AccesoYSeguridad, VentanaCodigo, fetchConCodigo } from "./central-acceso.jsx";
 import ClientesTablero from "./central-clientes.jsx";
 import LanzadorSistemas from "./central-lanzador.jsx";
 import {
@@ -140,6 +141,8 @@ function stagesFor(tipoTrabajo) {
 }
 
 // -------------------- helpers de API --------------------
+// Todas las llamadas de este archivo pasan por aquí: si una acción peligrosa pide el código, sale la ventana y se repite.
+const fetch = fetchConCodigo;
 let authToken = null;
 let onSesionExpirada = null; // lo fija la app para volver a la pantalla de login
 
@@ -158,6 +161,11 @@ function guardarToken(token) {
   } catch (e) {
     /* almacenamiento no disponible, seguimos solo en memoria */
   }
+}
+function cerrarSesion() {
+  // Se cierra también en el servidor. Si no hay internet, al menos se borra de este aparato.
+  if (authToken) window.fetch(`${API_BASE}/auth/salir`, { method: "POST", headers: cabecerasAuth(), keepalive: true }).catch(() => {});
+  guardarToken(null);
 }
 function nombreUsuarioDelToken() {
   // Solo para MOSTRAR el nombre en la esquina — no valida nada, la
@@ -4688,6 +4696,7 @@ function VentasView() {
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
   const [filtroNegocio, setFiltroNegocio] = useState("");
+  const [verAnuladas, setVerAnuladas] = useState(false);
   const [mostrarForm, setMostrarForm] = useState(false);
 
   const [negocio, setNegocio] = useState("firztweb");
@@ -4712,7 +4721,7 @@ function VentasView() {
   const cargar = useCallback(async () => {
     try {
       const [listaVentas, res] = await Promise.all([
-        apiGet(`/ventas${filtroNegocio ? `?negocio=${filtroNegocio}` : ""}`),
+        apiGet(`/ventas?anuladas=${verAnuladas ? "si" : "no"}${filtroNegocio ? `&negocio=${filtroNegocio}` : ""}`),
         apiGet("/ventas/resumen"),
       ]);
       setVentas(listaVentas);
@@ -4722,7 +4731,7 @@ function VentasView() {
     } finally {
       setCargando(false);
     }
-  }, [filtroNegocio]);
+  }, [filtroNegocio, verAnuladas]);
 
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -4767,12 +4776,14 @@ function VentasView() {
   }
 
   async function borrar(venta) {
-    if (!window.confirm(`¿Borrar la venta a "${venta.cliente_nombre}"? No se puede deshacer.`)) return;
+    const motivo = window.prompt(`Anular la venta a "${venta.cliente_nombre || venta.producto}": dejará de contar en tus totales y quedará guardada con su motivo. No se puede deshacer.\n\n¿Por qué la anulas?`);
+    if (motivo === null) return;
     try {
-      const res = await fetch(`${API_BASE}/ventas/${venta.id}`, { method: "DELETE", headers: cabecerasAuth() });
+      const res = await fetch(`${API_BASE}/ventas/${venta.id}`, { method: "DELETE", headers: cabecerasAuth({ "Content-Type": "application/json" }), body: JSON.stringify({ motivo }) });
       manejar401(res);
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "No se pudo anular");
       cargar();
-    } catch (e) { /* silencioso */ }
+    } catch (e) { window.alert(e.message); }
   }
 
   if (cargando) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
@@ -4897,10 +4908,11 @@ function VentasView() {
         {NEGOCIOS.map((n) => (
           <button key={n.key} onClick={() => setFiltroNegocio(n.key)} style={{ fontSize: 11.5, padding: "5px 12px", borderRadius: 999, border: `1px solid ${filtroNegocio === n.key ? n.accent : COLORS.line}`, background: filtroNegocio === n.key ? n.accent : "#FFFFFF", color: filtroNegocio === n.key ? "#FFFFFF" : COLORS.textDim, cursor: "pointer" }}>{n.label}</button>
         ))}
+        <button onClick={() => setVerAnuladas((v) => !v)} aria-pressed={verAnuladas} style={{ fontSize: 11.5, padding: "5px 12px", borderRadius: 999, marginLeft: "auto", border: `1px solid ${COLORS.line}`, background: "#FFFFFF", color: verAnuladas ? COLORS.rust : COLORS.textDim, cursor: "pointer" }}>{verAnuladas ? "Volver a las ventas" : "Ver anuladas"}</button>
       </div>
 
       {ventas.length === 0 ? (
-        <div style={{ fontSize: 12.5, color: COLORS.textDim, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 16 }}>Sin ventas registradas todavía.</div>
+        <div style={{ fontSize: 12.5, color: COLORS.textDim, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 16 }}>{verAnuladas ? "No hay ventas anuladas." : "Sin ventas registradas todavía."}</div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {ventas.map((v) => {
@@ -4922,17 +4934,18 @@ function VentasView() {
                   {v.descripcion && <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 4 }}>{v.descripcion}</div>}
                   {v.enlace_nota && <div style={{ fontSize: 11, color: COLORS.statusBlue, marginTop: 2, wordBreak: "break-all" }}>{v.enlace_nota}</div>}
                   <div style={{ fontSize: 11, color: COLORS.textDim, marginTop: 4 }}>{fechaLarga(v.fecha)}</div>
+                  {v.anulada && <div style={{ fontSize: 11.5, color: COLORS.rust, marginTop: 4 }}>Anulada el {fechaLarga(v.anulada)} · {v.motivo_anulacion}</div>}
                 </div>
                 <div style={{ textAlign: "right", flexShrink: 0 }}>
                   <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, fontWeight: 700, color: COLORS.text, marginBottom: 6 }}>{v.importe.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €</div>
-                  <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                  {!v.anulada && <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
                     <button onClick={() => alternarCobrado(v)} style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 10px", borderRadius: 999, border: "none", cursor: "pointer", background: v.cobrado ? `${COLORS.green}18` : `${COLORS.statusAmber}18`, color: v.cobrado ? COLORS.green : COLORS.statusAmber }}>
                       {v.cobrado ? "✓ Cobrado" : "Pendiente"}
                     </button>
-                    <button onClick={() => borrar(v)} style={{ background: "none", border: "none", color: COLORS.textDim, cursor: "pointer", padding: 4, display: "flex" }} title="Borrar">
+                    <button onClick={() => borrar(v)} style={{ background: "none", border: "none", color: COLORS.textDim, cursor: "pointer", padding: 4, display: "flex" }} title="Anular" aria-label="Anular la venta">
                       <Trash2 size={13} />
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </div>
             );
@@ -6647,13 +6660,13 @@ function imprimirInforme(inf) {
 <table>${origenes || '<tr><td>Todavía no hay visitas este mes.</td></tr>'}</table>
 ${inf.mejor_dia ? `<div class="nota">📈 El día con más visitas fue el <b>${new Date(`${inf.mejor_dia.fecha}T12:00:00`).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</b> (${inf.mejor_dia.visitas} visitas), y el día de la semana que más gente entra suele ser el <b>${escHtml(inf.mejor_dia_semana)}</b>: buen día para publicar en redes o lanzar una oferta.</div>` : ""}
 <footer>Informe preparado por Firztnet · contacto@firztnet.es · Las visitas se cuentan sin cookies ni datos personales de tus clientes.</footer>
-<script>window.onload = () => setTimeout(() => window.print(), 300);</script>
 </body></html>`;
   const w = window.open("", "_blank");
   if (!w) { alert("El navegador ha bloqueado la ventana. Permite las ventanas emergentes para imprimir el informe."); return; }
   w.document.open();
   w.document.write(html);
   w.document.close();
+  setTimeout(() => w.print(), 400);
 }
 
 function InformeVisitas({ local }) {
@@ -11035,6 +11048,11 @@ function AjustesView() {
         <RevisionDocumentos apiGet={apiGet} apiPost={apiPost} />
 
         <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 18, marginBottom: 8, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
+          Acceso y seguridad
+        </div>
+        <AccesoYSeguridad apiGet={apiGet} apiPost={apiPost} onSalir={() => { guardarToken(null); onSesionExpirada?.(); }} />
+
+        <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 18, marginBottom: 8, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
           Copia de seguridad
         </div>
         <div style={{ fontSize: 11.5, color: COLORS.textDim, marginBottom: 8 }}>
@@ -11155,6 +11173,9 @@ function LoginScreen({ onEntrar }) {
   const [foco, setFoco] = useState(null);
   const [error, setError] = useState("");
   const [entrando, setEntrando] = useState(false);
+  const [pideCodigo, setPideCodigo] = useState(false);
+  const [codigo, setCodigo] = useState("");
+  const [confianza, setConfianza] = useState(false);
 
   async function entrar(e) {
     e.preventDefault();
@@ -11164,9 +11185,14 @@ function LoginScreen({ onEntrar }) {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, confianza, ...(pideCodigo ? { codigo } : {}) }),
       });
       const data = await res.json();
+      if (data.pide_codigo) {
+        setCodigo("");
+        setPideCodigo(true);
+        if (!pideCodigo) return; // primera vez: no es un error, solo falta el código
+      }
       if (!res.ok) throw new Error(data.error || "No se pudo iniciar sesión");
       guardarToken(data.token);
       onEntrar();
@@ -11240,6 +11266,32 @@ function LoginScreen({ onEntrar }) {
             </button>
           </div>
         </div>
+
+        {pideCodigo && (
+          <div style={{ marginTop: 14 }}>
+            <div style={estiloCampo("codigo")}>
+              <ShieldCheck size={20} color={COLORS.textDim} style={{ flexShrink: 0 }} />
+              <input
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value)}
+                onFocus={() => setFoco("codigo")}
+                onBlur={() => setFoco(null)}
+                placeholder="Código de 6 cifras"
+                aria-label="Código de 6 cifras"
+                autoComplete="one-time-code"
+                maxLength={19}
+                style={estiloInput}
+                autoFocus
+              />
+            </div>
+            <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 8, textAlign: "center" }}>Míralo en tu aplicación. Si has perdido el móvil, escribe un código de recuperación.</div>
+          </div>
+        )}
+
+        <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14, fontSize: 13, color: COLORS.textDim, cursor: "pointer" }}>
+          <input type="checkbox" checked={confianza} onChange={(e) => setConfianza(e.target.checked)} style={{ width: 16, height: 16 }} />
+          Es mi aparato: no volver a preguntar en 14 días
+        </label>
 
         {error && (
           <div role="alert" style={{ marginTop: 14, fontSize: 13, color: COLORS.rust, background: `${COLORS.rust}12`, borderRadius: 12, padding: "10px 14px", textAlign: "center" }}>
@@ -11691,7 +11743,7 @@ export default function FirztnetApp() {
   if (comprobando) return null;
   if (!autenticado) return <LoginScreen onEntrar={() => setAutenticado(true)} />;
 
-  return <FirztnetPanel onCerrarSesion={() => { guardarToken(null); setAutenticado(false); }} />;
+  return <><FirztnetPanel onCerrarSesion={() => { cerrarSesion(); setAutenticado(false); }} /><VentanaCodigo apiPost={apiPost} /></>;
 }
 
 // -------------------- Presupuestos de proyectos (webs, sistemas…) --------------------
