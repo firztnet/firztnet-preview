@@ -14,6 +14,7 @@ import NuevoClienteCentral from "./central-alta.jsx";
 import MensajesCentral from "./central-mensajes.jsx";
 import ImpagoAutomatico from "./central-impagos.jsx";
 import { PagosEnRevision, VentanaCobro } from "./central-pagos.jsx";
+import { ClaveWifi, RevisionDocumentos, useNumeroDeCobro } from "./central-documentos.jsx";
 import ClientesTablero from "./central-clientes.jsx";
 import LanzadorSistemas from "./central-lanzador.jsx";
 import {
@@ -484,7 +485,7 @@ function DialogoEditarOrden({ t, onCerrar, onCambio }) {
     urgente: !!t.urgente,
     fecha_estimada: t.fecha_estimada ? t.fecha_estimada.slice(0, 10) : "",
     wifi_ssid: t.wifi_ssid || "",
-    wifi_password: t.wifi_password || "",
+    wifi_password: "", // no viene con la ficha; vacía = no se toca
   };
   const [form, setForm] = useState(inicial);
   const [tecnicos, setTecnicos] = useState([]);
@@ -583,7 +584,7 @@ function DialogoEditarOrden({ t, onCerrar, onCambio }) {
           </div>
           <div>
             <label style={etiqueta}>Contraseña de la WiFi</label>
-            <input style={campo} value={form.wifi_password} onChange={set("wifi_password")} maxLength={120} />
+            <input style={campo} value={form.wifi_password} onChange={set("wifi_password")} maxLength={120} autoComplete="off" placeholder={t.tiene_wifi_password ? "Guardada · escribe otra para cambiarla" : ""} />
           </div>
         </div>
       )}
@@ -1519,7 +1520,11 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
   const [errorCobro, setErrorCobro] = useState("");
   const [viendoRecibo, setViendoRecibo] = useState(false);
   const [generandoFactura, setGenerandoFactura] = useState(false);
-  const [facturaExistente, setFacturaExistente] = useState(null);
+  const [facturas, setFacturas] = useState([]); // de la más nueva a la más antigua
+  const [sinFacturar, setSinFacturar] = useState(0);
+  const [decisiones, setDecisiones] = useState([]);
+  const numeroDeCobro = useNumeroDeCobro();
+  const emitiendo = useRef(false);
   const [rectificando, setRectificando] = useState(false);
   const [errorPago, setErrorPago] = useState("");
   const [guardandoFecha, setGuardandoFecha] = useState(false);
@@ -1665,6 +1670,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
       setErrorPresupuesto("Indica el importe antes de guardar.");
       return;
     }
+    if (t.presupuesto_estado === "aceptado" && !window.confirm("El cliente ya aceptó este presupuesto. Si cambias el importe o la descripción, lo firmado se conserva, pero se crea una versión nueva y el cliente tendrá que aceptarla.\n\n¿Seguir?")) return;
     setGuardandoPresupuesto(true);
     setErrorPresupuesto("");
     try {
@@ -1816,6 +1822,16 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
     }
   }
 
+  async function cargarFacturas() {
+    try {
+      const [lista, resto] = await Promise.all([apiGet(`/facturas/reparacion/${t.id}`), apiGet(`/facturas/reparacion/${t.id}/pendiente`)]);
+      setFacturas(lista);
+      setSinFacturar(resto.pendiente);
+    } catch (e) {
+      setErrorPago(`No se han podido cargar las facturas: ${e.message}`);
+    }
+  }
+
   async function actualizarWifi(campo, valor) {
     if (valor === (t[campo] || "")) return;
     try {
@@ -1835,12 +1851,13 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
         setRepuestosUsados(data.repuestos_usados || []);
         setChecklist(data.checklist || []);
         setFirmasDetalle(data.firmas || []);
+        setDecisiones(data.presupuesto_decisiones || []);
       })
       .catch(() => {})
       .finally(() => setCargandoCobros(false));
-    apiGet(`/facturas/reparacion/${t.id}`)
-      .then((data) => setFacturaExistente(data[0] || null))
-      .catch(() => {});
+    setFacturas([]);
+    setSinFacturar(0);
+    cargarFacturas();
     apiGet("/repuestos").then(setListaRepuestos).catch(() => {});
     apiGet(`/reparaciones/${t.id}/sesiones`).then(setSesionesInfo).catch(() => {});
   }, [t?.id]);
@@ -1910,23 +1927,44 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
     }
   }
 
-  async function emitirOVerFactura() {
+  // Sin factura: emite una con lo cobrado que aún no esté facturado
+  async function emitirOVerFactura(ya) {
+    if (emitiendo.current) return;
+    emitiendo.current = true;
     setErrorPago("");
     const ventana = window.open("", "_blank");
     setGenerandoFactura(true);
     try {
-      let factura = facturaExistente;
-      if (!factura) {
-        factura = await apiPost("/facturas", { reparacion_id: t.id });
-        setFacturaExistente(factura);
-        onDatosCambiados?.();
-      }
+      const factura = ya || await apiPost("/facturas", { reparacion_id: t.id });
       await abrirPdfDesdeUrl(`${API_BASE}/facturas/${factura.id}/pdf`, ventana);
+      if (!ya) onDatosCambiados?.();
     } catch (e) {
       ventana?.close();
       setErrorPago(e.message);
     } finally {
+      emitiendo.current = false;
+      if (!ya) cargarFacturas();
       setGenerandoFactura(false);
+    }
+  }
+
+  async function rectificar(f) {
+    const motivo = window.prompt(`¿Cuál es el motivo de rectificar la ${f.numero}? (obligatorio, queda registrado en la factura)`);
+    if (!motivo) return;
+    const nuevoTotal = window.prompt("¿Nuevo importe total en €? (deja en blanco si el error no era de importe, ej. solo el NIF)", String(f.total));
+    if (nuevoTotal === null) return;
+    setErrorPago("");
+    const ventana = window.open("", "_blank");
+    setRectificando(true);
+    try {
+      const nueva = await apiPost(`/facturas/${f.id}/rectificar`, { motivo, nuevo_total: nuevoTotal.trim() || null });
+      await abrirPdfDesdeUrl(`${API_BASE}/facturas/${nueva.id}/pdf`, ventana);
+    } catch (e) {
+      ventana?.close();
+      setErrorPago(e.message);
+    } finally {
+      cargarFacturas();
+      setRectificando(false);
     }
   }
 
@@ -1944,8 +1982,11 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
         concepto: conceptoCobro,
         monto: parseFloat(montoCobro),
         metodo_pago: metodoCobro,
+        id_operacion: numeroDeCobro.numero(t.id, conceptoCobro, montoCobro, metodoCobro),
       });
-      setMovimientos((prev) => [nuevo, ...prev]);
+      numeroDeCobro.usado();
+      setMovimientos((prev) => [nuevo, ...prev.filter((m) => m.id !== nuevo.id)]);
+      cargarFacturas();
       setMontoCobro("");
       setConceptoCobro(conceptoPorDefecto); // el siguiente cobro no hereda el concepto (p. ej. el suplemento)
       onDatosCambiados?.();
@@ -1979,6 +2020,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
       if (!res.ok) { setErrorCobro(datos.mensaje || datos.error || "No se pudo anular el cobro."); return; }
       const data = await apiGet(`/reparaciones/${t.id}`);
       setMovimientos(data.movimientos || []);
+      cargarFacturas();
       onDatosCambiados?.();
     } catch (e) {
       setErrorCobro(`No se pudo anular: ${e.message}`);
@@ -1997,9 +2039,11 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
         concepto: conceptoCobro,
         monto: parseFloat(montoCobro),
         metodo_pago: metodoCobro,
+        id_operacion: numeroDeCobro.numero(t.id, conceptoCobro, montoCobro, metodoCobro),
       });
-      setMovimientos((prev) => [resultado.movimiento, ...prev]);
-      setFacturaExistente(resultado.factura);
+      numeroDeCobro.usado();
+      setMovimientos((prev) => [resultado.movimiento, ...prev.filter((m) => m.id !== resultado.movimiento.id)]);
+      cargarFacturas();
       setMontoCobro("");
       setConceptoCobro(conceptoPorDefecto);
       onDatosCambiados?.();
@@ -2117,19 +2161,14 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
             <Row label="Categoría" value={CATEGORIAS_DOMICILIO.find((c) => c.key === t.categoria)?.label || t.categoria} />
           )}
           {t.tipo_trabajo === "domicilio" && ["redes", "camaras"].includes(t.categoria) && (
-            <div style={{ display: "flex", gap: 6 }}>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               <input
                 defaultValue={t.wifi_ssid || ""}
                 onBlur={(e) => actualizarWifi("wifi_ssid", e.target.value)}
                 placeholder="Red WiFi (SSID)"
                 style={{ flex: 1, fontSize: 12, padding: "6px 8px", borderRadius: 6, border: `1px solid ${COLORS.line}` }}
               />
-              <input
-                defaultValue={t.wifi_password || ""}
-                onBlur={(e) => actualizarWifi("wifi_password", e.target.value)}
-                placeholder="Contraseña WiFi"
-                style={{ flex: 1, fontSize: 12, padding: "6px 8px", borderRadius: 6, border: `1px solid ${COLORS.line}` }}
-              />
+              <ClaveWifi ruta={`/reparaciones/${t.id}`} tiene={t.tiene_wifi_password} apiPost={apiPost} apiPatch={apiPatch} onCambio={onEstadoActualizado} />
             </div>
           )}
           {(!enSitu || t.problema_reportado) && <Row label={enSitu ? "Qué pide el cliente" : "Problema reportado"} value={t.problema_reportado || "—"} />}
@@ -2375,6 +2414,12 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
               )}
             </div>
           )}
+          {decisiones.filter((d) => d.version !== t.presupuesto_version || d.integra === false).map((d) => (
+            <div key={d.id} style={{ fontSize: 11, color: d.integra === false ? COLORS.rust : COLORS.textDim, marginBottom: 6 }}>
+              Versión {d.version}: {d.decision} el {fechaLarga(d.fecha)} · {Number(d.importe).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €
+              {d.integra === false && " · ⚠️ Lo guardado no coincide con lo que se firmó"}
+            </div>
+          ))}
           {errorPresupuesto && <div style={{ fontSize: 12, color: COLORS.rust, marginBottom: 8 }}>{errorPresupuesto}</div>}
           <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
             <input
@@ -2660,11 +2705,9 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
             <button disabled={guardandoCobro} onClick={registrarCobro} style={{ ...btnStyle(COLORS.green, "#FFFFFF"), flex: 1, padding: "9px 12px" }}>
               {guardandoCobro ? "Registrando..." : "Registrar cobro"}
             </button>
-            {!facturaExistente && (
-              <button disabled={guardandoCobro} onClick={cobrarYFacturar} title="Registra el cobro y emite la factura de golpe" style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: 1, padding: "9px 12px", fontSize: 12.5 }}>
-                Cobrar y facturar
-              </button>
-            )}
+            <button disabled={guardandoCobro} onClick={cobrarYFacturar} title="Registra el cobro y emite la factura de golpe" style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: 1, padding: "9px 12px", fontSize: 12.5 }}>
+              Cobrar y facturar
+            </button>
           </div>
           </>
           )}
@@ -2869,43 +2912,25 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
             <button onClick={verRecibo} disabled={viendoRecibo || totalCobrado <= 0} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "1 1 130px" }}>
               {viendoRecibo ? "Abriendo..." : "Ver recibo"}
             </button>
-            <button onClick={emitirOVerFactura} disabled={generandoFactura || totalCobrado <= 0} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "1 1 130px" }}>
-              {generandoFactura ? "Generando..." : facturaExistente ? `Ver factura ${facturaExistente.numero}` : "Emitir factura"}
-            </button>
+            {(sinFacturar > 0 || facturas.length === 0) && (
+              <button onClick={() => emitirOVerFactura()} disabled={generandoFactura || sinFacturar <= 0} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "1 1 130px" }}>
+                {generandoFactura ? "Generando..." : facturas.length ? `Facturar los ${sinFacturar.toLocaleString("es-ES", { minimumFractionDigits: 2 })} € que faltan` : "Emitir factura"}
+              </button>
+            )}
           </div>
           {totalCobrado <= 0 && <div style={{ fontSize: 11, color: COLORS.textDim, marginTop: 6 }}>Registra un cobro antes de generar el recibo o la factura.</div>}
-          {facturaExistente && !facturaExistente.es_rectificativa && (
-            <button
-              type="button"
-              disabled={rectificando}
-              onClick={async () => {
-                const motivo = window.prompt("¿Cuál es el motivo de la rectificación? (obligatorio, queda registrado en la factura)");
-                if (!motivo) return;
-                const nuevoTotalStr = window.prompt("¿Nuevo importe total en €? (deja en blanco si el error no era de importe, ej. solo el NIF)", String(facturaExistente.total));
-                setRectificando(true);
-                try {
-                  const rectificativa = await apiPost(`/facturas/${facturaExistente.id}/rectificar`, {
-                    motivo,
-                    nuevo_total: nuevoTotalStr ? parseFloat(nuevoTotalStr) : null,
-                  });
-                  setFacturaExistente(rectificativa);
-                  window.open(`${API_BASE}/facturas/${rectificativa.id}/pdf`, "_blank");
-                } catch (e) {
-                  setErrorPago(e.message);
-                } finally {
-                  setRectificando(false);
-                }
-              }}
-              style={{ background: "none", border: "none", color: COLORS.rust, fontSize: 11, cursor: "pointer", padding: "6px 0", display: "block", marginTop: 4 }}
-            >
-              {rectificando ? "Generando rectificativa..." : "¿Error en esta factura? Emitir una rectificativa"}
-            </button>
-          )}
-          {facturaExistente?.es_rectificativa && (
-            <div style={{ fontSize: 11, color: COLORS.rust, marginTop: 6 }}>
-              Esta es una factura rectificativa (corrige a {facturaExistente.factura_original_numero}).
+          {facturas.map((f) => (
+            <div key={f.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 12, marginTop: 8, color: COLORS.text }}>
+              <span style={{ flex: "1 1 150px" }}>
+                <strong>{f.numero}</strong> · {Number(f.total).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €
+                {f.es_rectificativa && <span style={{ color: COLORS.rust }}> · corrige a {f.factura_original_numero}</span>}
+              </span>
+              <button type="button" disabled={generandoFactura} onClick={() => emitirOVerFactura(f)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "5px 12px", fontSize: 12 }}>Ver</button>
+              {!f.es_rectificativa && (
+                <button type="button" disabled={rectificando} onClick={() => rectificar(f)} title="Si tiene un error, se corrige con otra factura: la original no se toca" style={{ background: "none", border: "none", color: COLORS.rust, fontSize: 11.5, cursor: "pointer", padding: "5px 0" }}>Rectificar</button>
+              )}
             </div>
-          )}
+          ))}
         </div>
         </div>
       </div>
@@ -9000,7 +9025,7 @@ function FormularioContrato({ inicial, onCancelar, onGuardado }) {
     cuota: inicial ? String(inicial.cuota).replace(".", ",") : "",
     direccion: inicial?.direccion || "",
     wifi_ssid: inicial?.wifi_ssid || "",
-    wifi_password: inicial?.wifi_password || "",
+    wifi_password: "", // vacía = no se toca
     tareas: (inicial?.tareas || []).join("\n"),
     notas: inicial?.notas || "",
     estado: inicial?.estado || "activo",
@@ -9120,7 +9145,7 @@ function FormularioContrato({ inicial, onCancelar, onGuardado }) {
         </div>
         <div>
           <label style={etiqueta}>WiFi (contraseña)</label>
-          <input value={f.wifi_password} onChange={cambiar("wifi_password")} maxLength={120} style={inputStyle} />
+          <input value={f.wifi_password} onChange={cambiar("wifi_password")} maxLength={120} autoComplete="off" placeholder={inicial?.tiene_wifi_password ? "Guardada · escribe otra para cambiarla" : ""} style={inputStyle} />
         </div>
         <div style={{ gridColumn: "1 / -1" }}>
           <label style={etiqueta}>Tareas incluidas (una por línea)</label>
@@ -9244,7 +9269,8 @@ function FichaContratoMantenimiento({ id, onVolver, onCambio }) {
             </div>
             <div>
               <div style={{ color: COLORS.textDim, fontWeight: 600, marginBottom: 3 }}>WiFi</div>
-              <div>{contrato.wifi_ssid || "—"}{contrato.wifi_password && <> · <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{contrato.wifi_password}</span></>}</div>
+              <div>{contrato.wifi_ssid || "—"}</div>
+              <ClaveWifi soloVer ruta={`/mantenimientos/contratos/${contrato.id}`} tiene={contrato.tiene_wifi_password} apiPost={apiPost} />
             </div>
             <div>
               <div style={{ color: COLORS.textDim, fontWeight: 600, marginBottom: 3 }}>Tareas incluidas</div>
@@ -10492,7 +10518,7 @@ const MANUAL_SECCIONES = [
       ] },
       { t: "lista", titulo: "Recibo y factura", x: [
         "Recibo: justificante del pago, para el cliente que no pide factura.",
-        "Factura: se emite por el total cobrado de la orden, IVA incluido. Lleva tus datos y los del cliente.",
+        "Factura: se emite por lo cobrado que aún no esté en otra factura, IVA incluido. Si cobras un anticipo y después el resto, son dos facturas.",
         "Tus datos (nombre, NIF y dirección) quedan copiados en cada factura al emitirla: aunque luego los cambies en Ajustes, la factura no cambia.",
       ] },
       { t: "nota", x: "Una factura emitida no se puede borrar ni modificar. Si hay un error, pulsa ¿Error en esta factura? Emitir una rectificativa, indica el motivo y, si cambia, el importe correcto. Si el error era el NIF del cliente, corrígelo antes en su ficha de Clientes." },
@@ -11004,6 +11030,11 @@ function AjustesView() {
         </div>
 
         <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 18, marginBottom: 8, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
+          Facturas y datos guardados
+        </div>
+        <RevisionDocumentos apiGet={apiGet} apiPost={apiPost} />
+
+        <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 18, marginBottom: 8, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
           Copia de seguridad
         </div>
         <div style={{ fontSize: 11.5, color: COLORS.textDim, marginBottom: 8 }}>
@@ -11297,9 +11328,14 @@ function SeguimientoPublico() {
       const res = await fetch(`${API_BASE}/seguimiento/${token}/presupuesto/firmar`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ aceptado, firma_png: firmaPng || null }),
+        body: JSON.stringify({ aceptado, firma_png: firmaPng || null, version: datos?.presupuesto?.version }),
       });
       const data = await res.json();
+      if (res.status === 409) { // ha cambiado o ya estaba contestado: se enseña como está ahora
+        const ahora = await fetch(`${API_BASE}/seguimiento/${token}`);
+        if (ahora.ok) setDatos(await ahora.json());
+        setMostrarFirmaPresupuesto(false);
+      }
       if (!res.ok) throw new Error(data.error || "No se pudo enviar tu respuesta");
       setDatos(data);
       setMostrarFirmaPresupuesto(false);
@@ -11474,7 +11510,6 @@ function SeguimientoPublico() {
               <div style={{ marginTop: 16, background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 9, padding: 12 }}>
                 <div style={{ fontSize: 11, color: COLORS.statusBlue, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>Tu WiFi</div>
                 <div style={{ fontSize: 13, color: COLORS.text }}>Red: <strong>{datos.wifi_ssid}</strong></div>
-                {datos.wifi_password && <div style={{ fontSize: 13, color: COLORS.text }}>Contraseña: <strong style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{datos.wifi_password}</strong></div>}
               </div>
             )}
 

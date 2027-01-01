@@ -25,6 +25,8 @@ const OBLIGATORIO = {
     ['function CuadroMandoView', 'Central: cuadro de mando'],
     ['<VentanaCobro', 'Central: ventana para apuntar cobros'],
     ['<PagosEnRevision', 'Central: pagos en revisión'],
+    ['<RevisionDocumentos', 'Ajustes: facturas por revisar'],
+    ['<ClaveWifi', 'Contraseña WiFi a la vista solo al pulsar'],
     ['/central/cobros', 'Central: cobros'],
     ['/central/copias', 'Central: copias de seguridad'],
     ['/central/riesgo', 'Central: clientes en riesgo'],
