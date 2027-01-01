@@ -23,6 +23,8 @@ const OBLIGATORIO = {
     ['/central/salud', 'Central: estado de los sistemas'],
     ['/central/clientes', 'Central: clientes de tus sistemas'],
     ['function CuadroMandoView', 'Central: cuadro de mando'],
+    ['<VentanaCobro', 'Central: ventana para apuntar cobros'],
+    ['<PagosEnRevision', 'Central: pagos en revisión'],
     ['/central/cobros', 'Central: cobros'],
     ['/central/copias', 'Central: copias de seguridad'],
     ['/central/riesgo', 'Central: clientes en riesgo'],

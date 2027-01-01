@@ -13,6 +13,7 @@ import PanelesView from "./central-paneles.jsx";
 import NuevoClienteCentral from "./central-alta.jsx";
 import MensajesCentral from "./central-mensajes.jsx";
 import ImpagoAutomatico from "./central-impagos.jsx";
+import { PagosEnRevision, VentanaCobro } from "./central-pagos.jsx";
 import ClientesTablero from "./central-clientes.jsx";
 import LanzadorSistemas from "./central-lanzador.jsx";
 import {
@@ -7810,6 +7811,7 @@ function CobrosView() {
   const [aviso, setAviso] = useState("");
   const [abierto, setAbierto] = useState(null);
   const [cerrados, setCerrados] = useState({});
+  const [cobrando, setCobrando] = useState(null);
   const [buscar, setBuscar] = useState("");
   const cargar = useCallback(async () => {
     try { setDatos(await apiGet("/central/cobros/todos")); } catch (e) { setDatos({ clientes: [], resumen: {} }); setAviso(e.message); }
@@ -7826,30 +7828,10 @@ function CobrosView() {
     if (!window.confirm(`¿Enviar el recordatorio de cobro por correo a ${c.contacto_email}?`)) return;
     try { await apiPost(`/central/cobros/${c.id}/correo`, {}); setAviso(`✓ Recordatorio enviado a ${c.contacto_email}`); } catch (e) { setAviso(e.message); }
   }
-  async function registrar(c) {
-    const cuotas = window.prompt(`¿Cuántas cuotas te ha pagado ${c.nombre}?`, "1");
-    if (cuotas === null) return;
-    const n = Math.max(1, parseInt(cuotas, 10) || 1);
-    const valor = window.prompt(`¿Cuánto te ha pagado en total? (€)`, c.importe_cents ? String((c.importe_cents * n) / 100).replace(".", ",") : "");
-    if (valor === null) return;
-    const metodo = window.prompt("¿Cómo ha pagado? (Bizum, transferencia, efectivo…)", "Bizum") || "";
-    try {
-      const r = await apiPost(`/central/cobros/${c.id}/registrar`, { importe: valor, metodo, cuotas: n });
-      if (r.sistema_actualizado) setAviso(`✓ Cobro apuntado en «Ventas» y su sistema ya está al día: ${c.nombre} renueva el ${fechaCorta(r.renueva)}.`);
-      else window.alert(`⚠️ El cobro de ${c.nombre} está apuntado en «Ventas», pero su sistema NO lo ha recibido.\n\n${r.motivo || "No se pudo contactar con su sistema"}.\n\nSeguirá con el aviso de cuota pendiente hasta que pulses «Aplicar el pago» en su tarjeta (sale en rojo). No vuelvas a apuntar el cobro: saldría dos veces en «Ventas».`);
-      cargar();
-    } catch (e) { setAviso(e.message); }
-  }
-  async function aplicarPago(c) {
-    try {
-      const r = await apiPost(`/central/cobros/${c.id}/aplicar`, {});
-      setAviso(`✓ Pago aplicado: ${c.nombre} renueva el ${fechaCorta(r.renueva)}.${r.reactivado ? " Ya está reactivado." : ""}`);
-    } catch (e) { window.alert(`Su sistema sigue sin recibir el pago: ${e.message}\n\nPrueba otra vez en unos minutos.`); }
-    cargar();
-  }
-  async function quitarPendiente(c) {
-    if (!window.confirm(`¿Ya le has cambiado la renovación a mano en su panel?\n\nSe quita la marca roja de ${c.nombre}. El cobro sigue en «Ventas».`)) return;
-    try { await apiPost(`/central/cobros/${c.id}/descartar-pendiente`, {}); } catch (e) { setAviso(e.message); }
+  function cobroHecho(c, r) {
+    setCobrando(null);
+    if (r.sistema_actualizado) setAviso(`✓ Cobro apuntado en «Ventas»${r.renueva ? ` y su sistema ya está al día: ${c.nombre} renueva el ${fechaCorta(r.renueva)}` : ""}.`);
+    else setAviso(`El cobro de ${c.nombre} está apuntado en «Ventas», pero su sistema no lo ha confirmado: ${r.motivo || "no se pudo contactar"}. Lo tienes arriba, en «Pagos en revisión». No lo apuntes otra vez.`);
     cargar();
   }
 
@@ -7867,6 +7849,8 @@ function CobrosView() {
         <StatCard label="Clientes" value={clientes.length} icon={Users} accent={COLORS.slate} />
       </div>
       <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>Aquí están todos tus clientes que pagan o van a pagar. Pulsa el nombre para abrir su ficha. Cada mañana a las 9:00 te llega un Telegram con las cuotas que se renuevan en 3 días o ya vencidas; el recordatorio por WhatsApp o por correo solo sale cuando pulsas.</div>
+      <PagosEnRevision apiGet={apiGet} apiPost={apiPost} recargar={datos} onCambio={(t) => { setAviso(t); cargar(); }} />
+      {cobrando && <VentanaCobro cliente={cobrando} enviar={(d) => apiPost(`/central/cobros/${cobrando.id}/registrar`, d)} onHecho={(r) => cobroHecho(cobrando, r)} onCerrar={() => { setCobrando(null); cargar(); }} />}
       <ImpagoAutomatico apiGet={apiGet} apiPost={apiPost} recargar={datos} />
       <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente…" aria-label="Buscar cliente"
         style={{ width: "100%", maxWidth: 320, fontSize: 13, padding: "8px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text, marginBottom: 12, boxSizing: "border-box", fontFamily: "inherit" }} />
@@ -7884,7 +7868,7 @@ function CobrosView() {
               <ChevronDown size={16} style={{ transform: cerrado ? "rotate(-90deg)" : "none", transition: "transform .15s" }} />
               <span style={{ fontSize: 15, fontWeight: 800 }}>{g.titulo}</span>
               <span style={{ fontSize: 11.5, fontWeight: 800, color: "#FFFFFF", background: g.color, borderRadius: 999, padding: "1px 8px" }}>{filas.length}</span>
-              {suma > 0 && <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>· {euros(suma)} al mes</span>}
+              {suma > 0 && <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>· {euros(suma)}</span>}
               <span style={{ fontSize: 12, color: COLORS.textDim, marginLeft: "auto" }}>{g.ayuda}</span>
             </button>
             {!cerrado && (
@@ -7901,7 +7885,7 @@ function CobrosView() {
                           <span style={{ fontSize: 11, color: info.color, fontWeight: 700 }}>· {info.label}</span>
                           <div style={{ fontSize: 12.5, color: urgente ? COLORS.rust : COLORS.textDim, fontWeight: urgente ? 700 : 400 }}>
                             {plazoCobro(c)}
-                            {c.importe_cents ? ` · ${euros(c.importe_cents)}${c.grupo === "prueba" ? " al mes cuando pague" : ""}` : " · sin cuota apuntada"}
+                            {c.importe_cents ? ` · ${euros(c.importe_cents)}${c.meses_cuota > 1 ? ` cada ${c.meses_cuota} meses` : ""}${c.grupo === "prueba" ? (c.meses_cuota > 1 ? " cuando pague" : " al mes cuando pague") : ""}` : " · sin cuota apuntada"}
                           </div>
                           {(c.contacto_nombre || c.contacto_telefono) && <div style={{ fontSize: 11.5, color: COLORS.textDim }}>{c.contacto_nombre || ""}{c.contacto_telefono ? `${c.contacto_nombre ? " · " : ""}${c.contacto_telefono}` : ""}</div>}
                         </div>
@@ -7909,17 +7893,12 @@ function CobrosView() {
                           <button onClick={() => setAbierto(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}><FileText size={13} /> Ficha</button>
                           {c.whatsapp && <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), ...boton, textDecoration: "none" }}>Recordar por WhatsApp</a>}
                           {c.texto && c.contacto_email && <button onClick={() => porCorreo(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}>✉️ Por correo</button>}
-                          <button onClick={() => registrar(c)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), ...boton }}><CheckCircle2 size={13} /> Apuntar cobro</button>
+                          <button onClick={() => setCobrando(c)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), ...boton }}><CheckCircle2 size={13} /> Apuntar cobro</button>
                         </div>
                       </div>
                       {c.pago_sin_aplicar && (
-                        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8, padding: "8px 10px", borderRadius: 8, background: "#FEE2E2", border: "1px solid #FCA5A5" }}>
-                          <div style={{ flex: 1, minWidth: 220, fontSize: 12.5, color: "#991B1B" }}>
-                            <b>⚠️ Pago apuntado, sin aplicar</b> · {euros(Math.round((c.pago_sin_aplicar.importe || 0) * 100))} el {fechaCorta(c.pago_sin_aplicar.fecha)}
-                            {c.pago_sin_aplicar.cuotas > 1 ? ` (${c.pago_sin_aplicar.cuotas} cuotas)` : ""}. Está en «Ventas», pero su sistema no lo recibió{c.pago_sin_aplicar.motivo ? `: ${c.pago_sin_aplicar.motivo}` : ""}.
-                          </div>
-                          <button onClick={() => aplicarPago(c)} style={{ ...btnStyle("#DC2626", "#FFFFFF"), ...boton }}><CheckCircle2 size={13} /> Aplicar el pago</button>
-                          <button onClick={() => quitarPendiente(c)} title="Ya lo arreglé a mano en su panel" style={{ ...btnStyle("transparent", "#991B1B", "#FCA5A5"), ...boton }}>Ya lo arreglé</button>
+                        <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, background: "#FEE2E2", border: "1px solid #FCA5A5", fontSize: 12.5, color: "#991B1B" }}>
+                          <b>⚠️ {(c.pagos || []).length > 1 ? `Tiene ${c.pagos.length} pagos` : "Tiene un pago"} sin confirmar.</b> Resuélvelo arriba, en «Pagos en revisión».
                         </div>
                       )}
                       {c.texto && <div style={{ fontSize: 12, color: COLORS.textDim, background: COLORS.surfaceRaised, borderRadius: 8, padding: "6px 9px", marginTop: 8 }}>{c.texto}</div>}
@@ -8264,6 +8243,7 @@ function PuntoVentaView() {
   const [detalle, setDetalle] = useState(null);
   const [aviso, setAviso] = useState("");
   const [codigo, setCodigo] = useState(null);
+  const [pagando, setPagando] = useState(null);
   const [licencia, setLicencia] = useState(null);
   const [rescate, setRescate] = useState(null);
   const codigoRef = useRef(null);
@@ -8295,17 +8275,10 @@ function PuntoVentaView() {
   async function verCodigo(t) {
     try { const r = await apiGet(`/central/pos/tiendas/${t.id}/codigo`); setCodigo({ nombre: t.nombre, codigo: r.codigo, telefono: t.contacto_telefono, nuevo: false }); } catch (e) { setAviso(e.message); }
   }
-  async function pago(t) {
-    const meses = t.modo === "cuota" ? window.prompt(`¿Cuántos meses te ha pagado ${t.nombre}?`, "1") : "1";
-    if (meses === null) return;
-    const importe = window.prompt("¿Cuánto en total? (€)", String((t.cuota || 0) * (Number(meses) || 1)).replace(".", ","));
-    if (importe === null) return;
-    const metodo = window.prompt("¿Cómo ha pagado? (Bizum, transferencia, efectivo…)", "Bizum") || "";
-    try {
-      const r = await apiPost(`/central/pos/tiendas/${t.id}/pago`, { meses, importe, metodo });
-      setAviso(`✓ Pago apuntado en «Ventas»${r.pagado_hasta ? `. Pagado hasta el ${fechaCorta(r.pagado_hasta)}` : ""}. La tienda lo recibe en su próxima conexión.`);
-      await cargar();
-    } catch (e) { setAviso(e.message); }
+  async function pagoHecho(t, r) {
+    setPagando(null);
+    setAviso(`✓ Pago apuntado en «Ventas»${r.pagado_hasta ? `. Pagado hasta el ${fechaCorta(r.pagado_hasta)}` : ""}. La tienda lo recibe en su próxima conexión.`);
+    await cargar();
   }
   async function cambiarEstado(t, estado) {
     const textos = { suspendida: `¿Suspender ${t.nombre}? En su próxima conexión dejará de poder vender (podrá consultar sus datos).`, activa: `¿Reactivar ${t.nombre}?`, baja: `¿Dar de baja ${t.nombre}?` };
@@ -8365,6 +8338,8 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
 
   return (
     <div>
+      {pagando && <VentanaCobro unidad="mes" sinCuotas={pagando.modo !== "cuota"} cliente={{ nombre: pagando.nombre, importe_cents: Math.round((pagando.cuota || 0) * 100) }}
+        enviar={({ cuotas, ...d }) => apiPost(`/central/pos/tiendas/${pagando.id}/pago`, { ...d, meses: cuotas })} onHecho={(r) => pagoHecho(pagando, r)} onCerrar={() => setPagando(null)} />}
       {config && !config.licencias && (
         <div style={{ ...caja, borderColor: "#FCA5A5", background: "#FEF2F2", color: "#991B1B", fontSize: 13 }}>
           ⚠️ Falta poner en Railway la variable <strong>POS_CLAVE_PRIVADA</strong> (está en el archivo «PRIVADO-claves-punto-de-venta.txt»). Sin ella las tiendas no se pueden activar.
@@ -8451,7 +8426,7 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button onClick={() => pago(t)} style={boton(COLORS.amber, "#FFFFFF")}><CheckCircle2 size={13} /> Apuntar pago</button>
+                  <button onClick={() => setPagando(t)} style={boton(COLORS.amber, "#FFFFFF")}><CheckCircle2 size={13} /> Apuntar pago</button>
                   <button onClick={() => setAbierta(abierta === t.id ? null : t.id)} style={boton("transparent", COLORS.text, COLORS.line)}>{abierta === t.id ? "Cerrar" : "Ver"}</button>
                   <button onClick={() => setEditando(t.id)} style={boton("transparent", COLORS.text, COLORS.line)}><Pencil size={12} /> Editar</button>
                 </div>
