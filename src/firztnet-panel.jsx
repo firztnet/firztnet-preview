@@ -10,6 +10,7 @@ import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-
 import CentralInicio from "./central-inicio.jsx";
 import SuspensionesView from "./central-suspensiones.jsx";
 import PanelesView from "./central-paneles.jsx";
+import MesaSistemas, { MesaAparte } from "./central-mesa.jsx";
 import NuevoClienteCentral from "./central-alta.jsx";
 import MensajesCentral from "./central-mensajes.jsx";
 import ImpagoAutomatico from "./central-impagos.jsx";
@@ -12244,7 +12245,7 @@ const MENU_GRUPOS = [
   { seccion: "Central", key: "mensajes", icon: MessagesSquare, label: "Mensajes", movil: "mas", pestanas: [["mensajes", "Mensajes a tus clientes"]] },
   { seccion: "Central", key: "clientes-sistemas", icon: Layers, label: "Clientes", movil: "mas",
     pestanas: [["clientes-sistemas", "Todos"], ["riesgo", "En riesgo"], ["punto-venta", "Tiendas (punto de venta)"]] },
-  { seccion: "Central", key: "sistemas", icon: Activity, label: "Sistemas", movil: "mas", pestanas: [["estado-sistemas", "Estado de sistemas y webs"]] },
+  { seccion: "Central", key: "sistemas", icon: Activity, label: "Sistemas", movil: "mas", pestanas: [["mesa", "Mis sistemas"], ["estado-sistemas", "Vigilancia y caídas"]] },
   { seccion: "Central", key: "soporte", icon: LifeBuoy, label: "Soporte", movil: "mas", pestanas: [["ayuda", "Peticiones de ayuda"]] },
   { seccion: "Central", key: "webs", icon: Globe, label: "Webs", movil: "mas",
     pestanas: [["visitas-web", "Tus visitas"], ["informes-mensuales", "Informes mensuales"]] },
@@ -12331,6 +12332,7 @@ function PestanasGrupo({ vista, onIr }) {
           {nombre}
         </button>
       ))}
+      {vista === "mesa" && <MesaAparte />}
     </div>
   );
 }
@@ -13200,7 +13202,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           </div>
           <div>
           {/* En Clientes no se repite el título: arriba ya está marcado «Clientes» */}
-          {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && !PAGINAS_BARRA.includes(vista) && (
+          {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && vista !== "mesa" && !PAGINAS_BARRA.includes(vista) && (
           <div className="fn-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
             <div>
               <h1 style={{ fontFamily: "Oswald", fontSize: 24, margin: 0, letterSpacing: 0.3 }}>
@@ -13300,6 +13302,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           {vista === "riesgo" && <RiesgoView />}
           {vista === "cobros" && <CobrosView />}
           {vista === "punto-venta" && <PuntoVentaView />}
+          {vista === "mesa" && <MesaSistemas />}
           {vista === "estado-sistemas" && <EstadoSistemasView />}
           {vista === "ayuda" && <AyudaClientesView />}
           {vista === "solicitudes" && <SolicitudesView />}
