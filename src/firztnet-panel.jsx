@@ -3731,6 +3731,10 @@ function CampanitaNotificaciones({ onIrVista, onAbrirTicket, onAbrir, activo, pa
         texto: `🔴 ${x.nombre} NO RESPONDE desde ${new Date(x.caido_desde).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} · ${x.error || ""}`,
         accion: () => onIrVista("estado-sistemas"),
       }));
+      // Listas de clientes sospechosas que esperan tu decisión
+      (salud?.cuarentenas || []).filter((x) => x.estado === "abierta").forEach((x) => nuevos.push({
+        tipo: "silencio", texto: `🛑 Lista de ${x.nombre} en cuarentena: ${x.resumen}`, accion: () => onIrVista("central"),
+      }));
       // Alarma de silencio: sistemas que llevan rato sin enviar datos a Central
       (salud?.silencios || []).forEach((x) => nuevos.push({
         tipo: "silencio",
@@ -7798,7 +7802,7 @@ function plazoCobro(c) {
     if (c.dias === null || c.dias === undefined) return "En prueba";
     return c.dias <= 0 ? "La prueba termina hoy" : `La prueba termina ${c.prueba_hasta ? `el ${fechaCorta(c.prueba_hasta)} ` : ""}(en ${c.dias} día${c.dias > 1 ? "s" : ""})`;
   }
-  return "Sin fecha de renovación";
+  return c.fecha_mala ? `Su sistema manda una fecha que no se entiende: «${c.fecha_mala}»` : "Sin fecha de renovación";
 }
 
 function CobrosView() {
@@ -13187,7 +13191,7 @@ function FirztnetPanel({ onCerrarSesion }) {
             </div>
           )}
 
-          {vista === "central" && <CentralInicio apiGet={apiGet} nombre={nombreUsuarioDelToken()} reparaciones={reparaciones} onIrVista={setVista} />}
+          {vista === "central" && <CentralInicio apiGet={apiGet} apiPost={apiPost} nombre={nombreUsuarioDelToken()} reparaciones={reparaciones} onIrVista={setVista} />}
           {vista === "suspensiones" && <SuspensionesView apiGet={apiGet} apiPost={apiPost} onIrVista={setVista} />}
           {vista === "mensajes" && <MensajesCentral apiGet={apiGet} apiPost={apiPost} />}
           {vista === "paneles" && <PanelesView apiGet={apiGet} apiPost={apiPost} cargarSalud={cargarSaludLanzador} onIrVista={setVista} />}

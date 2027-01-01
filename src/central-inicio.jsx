@@ -1,9 +1,10 @@
 // Pantalla de inicio de Firztnet Central (diseño «Aurora», elegido el 10/12/2026):
 // piezas de cristal sobre luces de colores con lo que te dejan tus sistemas al mes, lo que hay
 // por cobrar, el estado de los sistemas, el taller (Reparaciones), la ayuda y lo que viene.
-// Solo lee datos que ya existen en Central; no cambia nada.
+// Solo lee datos que ya existen en Central (menos el aviso de listas en cuarentena, donde decides tú).
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./central.css";
+import ListasEnCuarentena from "./central-cuarentena.jsx";
 
 const NOMBRE_SISTEMA = {
   hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", viajes: "Viajes", pos: "Punto de venta", reparaciones: "Reparaciones", central: "Central",
@@ -88,7 +89,7 @@ function Anillo({ tramos, centro, lado = 164, grosor = 15 }) {
   );
 }
 
-export default function CentralInicio({ apiGet, nombre, reparaciones = [], onIrVista }) {
+export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = [], onIrVista }) {
   const [cuadro, setCuadro] = useState(null);
   const [cobros, setCobros] = useState(null);
   const [salud, setSalud] = useState(null);
@@ -134,6 +135,7 @@ export default function CentralInicio({ apiGet, nombre, reparaciones = [], onIrV
 
   return (
     <div className="fz-c-bento">
+      <ListasEnCuarentena apiGet={apiGet} apiPost={apiPost} />
       {/* Bienvenida: lo que te dejan tus sistemas cada mes */}
       <section className="fz-c-pieza fz-c-hola fz-c-a5 fz-c-h2">
         <h1>{saludo}, {nombreBonito} ✨</h1>

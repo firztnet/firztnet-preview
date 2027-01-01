@@ -68,6 +68,8 @@ const OBLIGATORIO = {
   ],
   'src/inicio-taller.jsx': [['export', 'Pantalla principal nueva']],
   'src/central-inicio.jsx': [['export default function CentralInicio', 'Central: pantalla de inicio'], ['/central/cobros', 'Central: inicio con los cobros']],
+  'src/central-cuarentena.jsx': [['/central/cuarentena', 'Central: listas en cuarentena']],
+  'src/central-impagos.jsx': [['Parar todas las suspensiones', 'Central: parar las suspensiones'], ['max_dia', 'Central: máximo de suspensiones al día']],
   'src/central-suspensiones.jsx': [['/central/suspensiones', 'Central: suspensiones']],
   'src/mudanza.jsx': [['CENTRAL_URL', 'Direcciones antiguas: pantalla «Nos hemos mudado»']],
   'src/central-clientes.jsx': [['fz-cl-extra', 'Clientes: etiqueta de módulos extra (reseñas)'], ['📇 Tarjeta', 'Clientes: etiqueta de la tarjeta digital'], ['fz-cl-panel', 'Central: pantalla de clientes'], ['clientes-taller', 'Central: clientes del taller en el tablero']],
