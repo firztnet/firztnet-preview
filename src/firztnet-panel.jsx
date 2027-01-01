@@ -8,6 +8,9 @@ import {
 import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
 import CentralInicio from "./central-inicio.jsx";
+import MenuCentral from "./central-menu.jsx";
+import "./central.css";
+import "./central-premium.css";
 import SuspensionesView from "./central-suspensiones.jsx";
 import PanelesView from "./central-paneles.jsx";
 import MesaSistemas, { MesaAparte } from "./central-mesa.jsx";
@@ -12465,6 +12468,8 @@ function FirztnetPanel({ onCerrarSesion }) {
   }
   const [hoverPreview, setHoverPreview] = useState(null); // reparación bajo el ratón, para "Próxima acción"
   const [mostrarMasMovil, setMostrarMasMovil] = useState(false); // hoja de "Más" secciones, solo en móvil
+  const [cajonMenu, setCajonMenu] = useState(false); // menú lateral abierto como cajón, solo en móvil
+  const cerrarCajon = useCallback(() => setCajonMenu(false), []);
   const [menuAbierto, setMenuAbierto] = useState(false); // menú lateral plegable, solo en escritorio (oculto por defecto)
   // Menú «Estudio»: barra de iconos fija a la izquierda (útil en pantallas pequeñas o la tele), secciones plegadas y buscador
   const [menuIconos, setMenuIconos] = useState(() => { try { return localStorage.getItem("fz-menu-iconos") === "1"; } catch { return false; } });
@@ -12615,7 +12620,7 @@ function FirztnetPanel({ onCerrarSesion }) {
   }
 
   return (
-    <div className="fz-raiz" data-tema={temaInicio} style={{ colorScheme: temaInicio === "dia" ? "light" : "dark",
+    <div className={`fz-raiz${vista === "central" ? " fzq-en-inicio" : ""}`} data-tema={temaInicio} style={{ colorScheme: temaInicio === "dia" ? "light" : "dark",
       minHeight: "100vh", color: COLORS.text, fontFamily: "Inter, sans-serif",
       background: `radial-gradient(circle at 15% 20%, ${COLORS.amber}4D, transparent 65%), radial-gradient(circle at 85% 15%, ${COLORS.violet}4D, transparent 65%), radial-gradient(circle at 50% 95%, ${COLORS.green}45, transparent 65%), ${COLORS.bg}`,
     }}>
@@ -13012,7 +13017,10 @@ function FirztnetPanel({ onCerrarSesion }) {
         }
       `}</style>
 
-      <div className={`fn-shell${menuIconos ? " fz-con-iconos" : ""}`} key={temaInicio} style={{ display: "flex" }}>
+      <div className="fn-shell" key={temaInicio} style={{ display: "flex" }}>
+        <MenuCentral central={MENU_CENTRAL} grupos={MENU_GRUPOS} grupoActivo={vista === "buscar" ? grupoDeVista("reparaciones") : grupoDeVista(vista)}
+          cajon={cajonMenu} onCerrarCajon={cerrarCajon} onIr={(v) => { setVista(v); setMostrarMasMovil(false); }} />
+        {/* Desde enero de 2027 el menú del ordenador es MenuCentral; este queda como barra de abajo del móvil */}
         {menuAbierto && (
           <div className="fn-menu-overlay" onClick={() => setMenuAbierto(false)} style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)", zIndex: 59 }} />
         )}
@@ -13139,67 +13147,20 @@ function FirztnetPanel({ onCerrarSesion }) {
           </div>
         )}
 
-        <main className="fn-main" style={{ flex: 1, minWidth: 0, padding: "26px 32px", maxWidth: 1180 }}>
-          {/* Franja esmerilada detrás de la barra: lo que pasa por debajo al hacer scroll se difumina */}
-          <div className="fz-cbar-velo" aria-hidden="true" />
-          <div className="fz-cbar">
-            <div className="fn-menu-izquierda" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <button
-                type="button"
-                className="fn-menu-hamburguesa"
-                onClick={() => setMenuAbierto((v) => !v)}
-                aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
-                aria-expanded={menuAbierto}
-              >
-                <Menu size={20} />
-              </button>
-              {/* Nombre junto al botón ☰: letra tecnológica (Orbitron) con un brillo que recorre
-                  las letras sin parar; al pasar el ratón, las letras se separan y se iluminan. */}
-              {/* Además, al pulsarlo te lleva a la pantalla principal (Reparaciones), estés donde estés. */}
-              <button
-                type="button"
-                className="fz-cmarca"
-                onClick={() => {
-                  setVista("central");
-                  setMenuAbierto(false);
-                  setMostrarMasMovil(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                title="Ir al inicio de Central"
-                aria-label="Central: ir al inicio"
-              >
-                Central
-              </button>
-            </div>
-            <nav className="fz-cnav" aria-label="Secciones de Central">
-              {MENU_CENTRAL.map(([grupo, texto, Icono]) => {
-                const g = MENU_GRUPOS.find((x) => x.key === grupo);
-                return (
-                  <button key={grupo} type="button" className={grupoDeVista(vista)?.key === grupo ? "fz-on" : ""} onClick={() => { setVista(g.pestanas[0][0]); setMenuAbierto(false); }}>
-                    <Icono size={15} />{texto}{g.nuevo && <span className="fz-nuevo">NUEVO</span>}
-                  </button>
-                );
-              })}
-              <button type="button" className={`fz-rep${grupoDeVista(vista)?.seccion === "Reparaciones" || vista === "buscar" ? " fz-on" : ""}`} onClick={() => { setVista("reparaciones"); setMenuAbierto(false); }} title="Tu taller: órdenes, clientes, mantenimientos, inventario, caja y flota">
-                <Wrench size={15} />Reparaciones
-              </button>
-            </nav>
-            <div className="fz-cabecera-der" style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
+        <div className="fzq-cuerpo">
+          <header className="fzq-cabeza">
+            <button type="button" className="fzq-ham" onClick={() => setCajonMenu(true)} aria-label="Abrir el menú"><Menu size={20} /></button>
+            <button type="button" className={`fzq-buscar${vista === "buscar" ? " fz-on" : ""}`} onClick={() => { setVista("buscar"); setMostrarMasMovil(false); }} aria-label="Buscar órdenes">
+              <Search size={18} strokeWidth={1.75} /><span>Buscar órdenes</span>
+            </button>
+            <div className="fzq-der">
               <SemaforoSistemas onAbrir={() => abrirPaginaBarra("pg-estado")} activo={vista === "pg-estado"} />
               <LanzadorSistemas onAbrir={() => abrirPaginaBarra("pg-sistemas")} activo={vista === "pg-sistemas"} />
-              <button
-                type="button"
-                className={`fn-boton-buscar fz-lupa${vista === "buscar" ? " fz-on" : ""}`}
-                onClick={() => { setVista("buscar"); setMenuAbierto(false); setMostrarMasMovil(false); }}
-                aria-label="Buscar órdenes"
-                title="Buscar órdenes"
-              >
-                <Search size={18} />
-              </button>
               <CampanitaNotificaciones onIrVista={setVista} onAbrirTicket={(t) => setSelected(t)} onAbrir={() => abrirPaginaBarra("pg-avisos")} activo={vista === "pg-avisos"} />
               <InsigniaUsuario onCerrarSesion={onCerrarSesion} onIrVista={setVista} tema={temaInicio} onTema={cambiarTemaInicio} />
             </div>
-          </div>
+          </header>
+        <main className="fn-main" style={{ flex: 1, minWidth: 0, padding: "26px 32px", maxWidth: 1180 }}>
           <div>
           {/* En Clientes no se repite el título: arriba ya está marcado «Clientes» */}
           {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && vista !== "mesa" && !PAGINAS_BARRA.includes(vista) && (
@@ -13247,7 +13208,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           )}
 
           <SubmenuTaller vista={vista} onIr={setVista} />
-          <PestanasGrupo vista={vista} onIr={setVista} />
+          {vista !== "central" && <PestanasGrupo vista={vista} onIr={setVista} />}
 
           {errorCarga && (
             <div style={{ background: COLORS.tintRojo, border: `1px solid ${COLORS.rust}`, color: COLORS.tintRojoTx, borderRadius: 8, padding: "10px 14px", fontSize: 12.5, marginBottom: 16 }}>
@@ -13415,6 +13376,7 @@ function FirztnetPanel({ onCerrarSesion }) {
           </>
           )}
         </main>
+        </div>
       </div>
 
       <TicketModal key={selected?.id || "ninguna"} t={selected} onClose={() => { setSelected(null); cargarTodo(); }} onEstadoActualizado={handleEstadoActualizado} onDatosCambiados={cargarTodo} />

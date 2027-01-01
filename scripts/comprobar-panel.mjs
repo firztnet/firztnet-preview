@@ -63,8 +63,10 @@ const OBLIGATORIO = {
     ['["visitas-web", ', 'Menú: pestaña «visitas-web»'],
     ['["informes-mensuales", ', 'Menú: pestaña «informes-mensuales»'],
     ['["central", ', 'Menú: inicio de Central'],
-    ['import CentralInicio', 'Central: pantalla de inicio (diseño Aurora)'],
-    ['const MENU_CENTRAL', 'Central: barra de arriba con el menú'],
+    ['import CentralInicio', 'Central: pantalla de inicio'],
+    ['const MENU_CENTRAL', 'Central: opciones del menú'],
+    ['<MenuCentral', 'Central: menú lateral'],
+    ['fzq-cabeza', 'Central: cabecera'],
     ['["suspensiones", ', 'Menú: suspensiones'],
     ['import SuspensionesView', 'Central: suspensiones'],
     ['/central/cobros/todos', 'Central: Cobros con todos los clientes y su ficha'],
@@ -83,7 +85,9 @@ const OBLIGATORIO = {
   'src/central-clientes.jsx': [['fz-cl-extra', 'Clientes: etiqueta de módulos extra (reseñas)'], ['📇 Tarjeta', 'Clientes: etiqueta de la tarjeta digital'], ['fz-cl-panel', 'Central: pantalla de clientes'], ['clientes-taller', 'Central: clientes del taller en el tablero']],
   'src/central-lanzador.jsx': [['SISTEMAS_LANZADOR', 'Central: lanzador de sistemas'], ['FINANZAS_LANZADOR', 'Central: Finanzas en el lanzador de sistemas'], ['https://talleres.firztnet.es/', 'Central: Talleres en el lanzador de sistemas'], ['https://viajes.firztnet.es/', 'Central: Viajes en el lanzador de sistemas']],
   'src/main.jsx': [['esDireccionAntigua', 'Direcciones antiguas: desvío a Central']],
-  'src/central.css': [['fz-c-bento', 'Central: estilo de la pantalla de inicio'], ['fz-cbar', 'Central: barra de arriba']],
+  'src/central-menu.jsx': [['export default function MenuCentral', 'Central: menú lateral']],
+  'src/central-premium.css': [['.fzq-nav', 'Central: estilo del menú lateral'], ['.fzq-cabeza', 'Central: estilo de la cabecera'], ['.fzq-inicio', 'Central: estilo de la pantalla de inicio']],
+  'src/central.css': [['fz-c-vidrio', 'Central: estilo de las pantallas']],
 };
 
 const faltas = [];
