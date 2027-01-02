@@ -13347,7 +13347,7 @@ function FirztnetPanel({ onCerrarSesion }) {
         <main className="fn-main" style={{ flex: 1, minWidth: 0, padding: "26px 32px", maxWidth: 1180 }}>
           <div>
           {/* En Clientes no se repite el título: arriba ya está marcado «Clientes» */}
-          {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && vista !== "mesa" && !PAGINAS_BARRA.includes(vista) && (
+          {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && vista !== "mesa" && vista !== "paneles" && !PAGINAS_BARRA.includes(vista) && (
           <div className="fn-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
             <div>
               <h1 style={{ fontFamily: "Oswald", fontSize: 24, margin: 0, letterSpacing: 0.3 }}>
@@ -13377,7 +13377,6 @@ function FirztnetPanel({ onCerrarSesion }) {
                 {vista === "cobros" && "Cobros de cuotas"}
                 {vista === "suspensiones" && "Suspensiones"}
                 {vista === "mensajes" && "Mensajes a tus clientes"}
-                {vista === "paneles" && "Paneles de tus sistemas"}
                 {vista === "punto-venta" && "Punto de venta: tus tiendas"}
                 {vista === "estado-sistemas" && "Estado de tus sistemas y webs"}
                 {vista === "ayuda" && "Ayuda a clientes de tus sistemas"}
