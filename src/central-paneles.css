@@ -1,6 +1,8 @@
 /* Firztnet Central · Paneles: los superadministradores de tus sistemas dentro de Central.
    El panel manda: una barra fina arriba y todo lo demás de la pantalla para él. */
 .fz-raiz .fzq-cuerpo>.fn-main:has(.fzp){max-width:none !important;padding:0 !important}
+/* En Paneles sobra la fila de arriba de Central: ese alto es para el panel. En el móvil se queda, que lleva el botón del menú */
+@media (min-width:769px){.fz-raiz .fzq-cuerpo:has(.fzp)>.fzq-cabeza{display:none}}
 .fzp{--p-tx:#101828;--p-tx2:#4a5468;--p-sup:#fff;--p-raya:rgba(16,24,40,.12);--p-pasa:rgba(255,255,255,.65);--p-foco:#1f5eff;
   position:relative;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px 14px 0;color:var(--p-tx);font-family:"Geist",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 /* El fondo cubre toda la zona de trabajo, también por debajo del panel */
