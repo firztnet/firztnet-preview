@@ -2,6 +2,7 @@
 // cifras clave y lo que pide atención hoy. Con cuatro temas que se recuerdan en este navegador.
 import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Flame, Users, CalendarCheck, Package, Clock, LayoutGrid } from "lucide-react";
+import { cerrada } from "./orden.jsx";
 import "./inicio-taller.css";
 
 // Desde el 12/12/2026 solo quedan Central y Día (Noche, Aurora y Grafito se quitaron).
@@ -23,7 +24,7 @@ export function FondoInicio() {
 
 const COLOR_ETAPA = {
   recibido: "var(--vio)", contratado: "var(--vio)", diagnostico: "var(--warn)", reparacion: "var(--info)", en_proceso: "var(--info)",
-  listo: "var(--ok)", entregado: "var(--tx2)", completado: "var(--ok)",
+  listo: "var(--ok)", no_reparable: "var(--bad)", entregado: "var(--tx2)", completado: "var(--ok)",
 };
 const FINALES = ["entregado", "completado", "no_reparable"];
 const euros = (n) => `${Number(n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
@@ -61,21 +62,22 @@ export default function InicioTaller({
     const c = {};
     for (const r of delTipo) {
       if (FINALES.includes(r.estado_actual)) {
-        if (r.estado_actual !== "no_reparable" && (r.fecha_entrega || "").startsWith(mesActual)) c[r.estado_actual] = (c[r.estado_actual] || 0) + 1;
+        if (r.estado_actual === "no_reparable") { if (!cerrada(r)) c.no_reparable = (c.no_reparable || 0) + 1; }
+        else if ((r.fecha_entrega || "").startsWith(mesActual)) c[r.estado_actual] = (c[r.estado_actual] || 0) + 1;
       } else c[r.estado_actual] = (c[r.estado_actual] || 0) + 1;
     }
     return c;
   }, [delTipo, mesActual]);
-  const etapasVisibles = etapas.filter((e) => e.key !== "no_reparable");
-  const enTaller = delTipo.filter((r) => !FINALES.includes(r.estado_actual)).length;
+  const etapasVisibles = etapas.filter((e) => e.key !== "no_reparable" || conteo.no_reparable).map((e) => (e.key === "no_reparable" ? { ...e, label: "Sin reparar, por recoger" } : e));
+  const enTaller = delTipo.filter((r) => !cerrada(r)).length;
   const maxEtapa = Math.max(1, ...etapasVisibles.map((e) => conteo[e.key] || 0));
 
-  const listos = delTipo.filter((r) => r.estado_actual === "listo" || (vistaTrabajo === "domicilio" && r.estado_actual === "completado" && !r.fecha_entrega));
+  const listos = delTipo.filter((r) => r.estado_actual === "listo" || (vistaTrabajo !== "domicilio" && r.estado_actual === "no_reparable") || (vistaTrabajo === "domicilio" && r.estado_actual === "completado" && !r.fecha_entrega));
   const atencion = retrasadasLista.filter((r) => (r.tipo_trabajo || "taller") === vistaTrabajo);
 
   const frase = cargando ? "Cargando tu taller…" : (() => {
     const partes = [];
-    if (listos.length) partes.push(<b key="l">{listos.length} {listos.length === 1 ? "equipo listo" : "equipos listos"} para entregar</b>);
+    if (listos.length) partes.push(<b key="l">{listos.length} {listos.length === 1 ? "equipo" : "equipos"} para entregar</b>);
     if (atencion.length) partes.push(<b key="a" style={{ color: "var(--bad)" }}>{atencion.length} {atencion.length === 1 ? "que va" : "que van"} con retraso</b>);
     if (!partes.length) return enTaller ? <>Tienes <b>{enTaller} {enTaller === 1 ? "equipo" : "equipos"} en el taller</b> y todo va en orden.</> : <>El taller está despejado. Buen momento para registrar la siguiente reparación.</>;
     return <>Hoy tienes {partes.reduce((acc, p, i) => (i ? [...acc, " y ", p] : [p]), [])}.{enTaller ? ` En total, ${enTaller} en el taller.` : ""}</>;
@@ -112,7 +114,7 @@ export default function InicioTaller({
               const final = FINALES.includes(e.key);
               return (
                 <button key={e.key} type="button" className="fz-etapa" style={{ "--c": COLOR_ETAPA[e.key] || "var(--ac)" }} onClick={() => onEtapa(e.key)}>
-                  <span className="l">{final ? `${e.label} este mes` : e.label}</span>
+                  <span className="l">{final && e.key !== "no_reparable" ? `${e.label} este mes` : e.label}</span>
                   <span className="n fz-num">{n}</span>
                   <span className="fz-barra" style={{ display: "block" }}><i style={{ width: `${Math.round((n / maxEtapa) * 100)}%` }} /></span>
                 </button>
@@ -140,7 +142,7 @@ export default function InicioTaller({
             <div key={r.id} className="fz-item" style={{ "--c": "var(--ok)" }} onClick={() => onAbrir(r)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onAbrir(r)}>
               <span className="fz-av">{iniciales(r.cliente?.nombre)}</span>
               <div><b>{r.cliente?.nombre || "Sin cliente"}</b><small>{equipoDe(r)} · #{r.numero_orden}</small></div>
-              <em className="fz-num">{r.presupuesto_importe != null ? euros(r.presupuesto_importe) : "Avisar"}</em>
+              <em className="fz-num">{r.estado_actual === "no_reparable" ? "Sin reparar" : r.pago?.estado === "pagado" ? "Pagado" : r.pago?.falta ? euros(r.pago.falta) : "Avisar"}</em>
             </div>
           ))}
         </div>

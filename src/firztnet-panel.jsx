@@ -19,6 +19,7 @@ import MensajesCentral from "./central-mensajes.jsx";
 import ImpagoAutomatico from "./central-impagos.jsx";
 import { PagosEnRevision, VentanaCobro } from "./central-pagos.jsx";
 import { BotonesClase, ClaseYDiaDePago, DIAS_PAGO } from "./central-clases.jsx";
+import { DialogoEntrega, SituacionOrden, cerrada, entregada, etiquetaOrden, noCuadra, sinReparar } from "./orden.jsx";
 import VisitasDelMes, { Etiqueta, PendientesContrato, ReparacionDesdeVisita, TRAMO_CUOTA, enlaceWa, resumenVisita } from "./mantenimientos-visitas.jsx";
 import { ClaveWifi, RevisionDocumentos, useNumeroDeCobro } from "./central-documentos.jsx";
 import { AccesoYSeguridad, VentanaCodigo, fetchConCodigo } from "./central-acceso.jsx";
@@ -506,6 +507,8 @@ function DialogoEditarOrden({ t, onCerrar, onCambio }) {
   };
   const [form, setForm] = useState(inicial);
   const [tecnicos, setTecnicos] = useState([]);
+  const estaEntregada = entregada(t);
+  const [motivo, setMotivo] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const numero = (t.numero_orden || "").split("-")[1] || t.numero_orden;
@@ -527,6 +530,8 @@ function DialogoEditarOrden({ t, onCerrar, onCambio }) {
       else cambios[campo] = typeof form[campo] === "string" ? form[campo].trim() : form[campo];
     }
     if (Object.keys(cambios).length === 0) { onCerrar(); return; }
+    if (estaEntregada && !motivo.trim()) { setError("Escribe por qué lo corriges: queda guardado lo que ponía antes."); return; }
+    if (estaEntregada) cambios.motivo = motivo.trim();
     setGuardando(true);
     setError("");
     try {
@@ -545,7 +550,7 @@ function DialogoEditarOrden({ t, onCerrar, onCambio }) {
   const fila = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 12 };
 
   return (
-    <VentanaDialogo titulo={`Editar orden #${numero}`} subtitulo={`${t.cliente?.nombre || "Sin cliente"} · ${domicilio ? "A domicilio" : "Taller"}`} onCerrar={onCerrar} ancho={620}>
+    <VentanaDialogo titulo={`${estaEntregada ? "Corregir un dato de la" : "Editar"} orden #${numero}`} subtitulo={`${t.cliente?.nombre || "Sin cliente"} · ${domicilio ? "A domicilio" : "Taller"}`} onCerrar={onCerrar} ancho={620}>
       <div style={{ marginBottom: 12 }}>
         <label style={etiqueta}>{domicilio ? "Descripción del servicio" : "Equipo"}</label>
         <input style={campo} value={form.equipo} onChange={set("equipo")} maxLength={120} autoFocus />
@@ -622,6 +627,12 @@ function DialogoEditarOrden({ t, onCerrar, onCambio }) {
       <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: COLORS.text, cursor: "pointer" }}>
         <input type="checkbox" checked={form.urgente} onChange={set("urgente")} /> <Flame size={14} color={COLORS.rust} /> Urgente
       </label>
+      {estaEntregada && (
+        <div style={{ marginTop: 12 }}>
+          <label style={etiqueta} htmlFor="or-motivo">Esta orden ya está entregada. ¿Por qué lo corriges?</label>
+          <input id="or-motivo" style={campo} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} placeholder="Queda guardado junto a lo que ponía antes" />
+        </div>
+      )}
       {error && <div style={{ marginTop: 12, fontSize: 12.5, color: COLORS.rust, background: `${COLORS.rust}12`, borderRadius: 8, padding: "9px 11px" }}>{error}</div>}
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
         <button type="button" onClick={onCerrar} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.line), flex: "none", padding: "9px 14px" }}>Cancelar</button>
@@ -743,11 +754,11 @@ function MenuAccionesOrden({ t, stage, esFinal, onAbrir, onCambio }) {
 
   const opciones = [
     { icono: Eye, texto: "Ver orden", accion: () => onAbrir(t) },
-    { icono: Pencil, texto: "Editar", accion: () => setDialogo("editar") },
+    { icono: Pencil, texto: entregada(t) ? "Corregir un dato" : "Editar", accion: () => setDialogo("editar") },
     { icono: MessageSquare, texto: "WhatsApp", accion: () => window.open(enlace, "_blank", "noreferrer"), desactivada: !enlace, motivo: "El cliente no tiene teléfono" },
     { icono: FileText, texto: "Factura", accion: async () => { if ((await abrirFacturaDe(t)) === "sin_factura") setDialogo("factura"); }, desactivada: !esFinal, motivo: "Solo cuando está entregada o completada" },
     { icono: Printer, texto: "Imprimir etiqueta", accion: () => imprimirEtiquetaDe(t) },
-    { icono: Paperclip, texto: "Adjuntar fotos", accion: () => inputFotosRef.current?.click() },
+    { icono: Paperclip, texto: "Adjuntar fotos", accion: () => inputFotosRef.current?.click(), desactivada: entregada(t), motivo: "La orden ya está entregada" },
     { separador: true },
     { icono: Trash2, texto: "Eliminar", peligro: true, accion: () => eliminarOrdenDe(t, onCambio) },
   ];
@@ -939,8 +950,8 @@ function TablaOrdenes({ filas, etapasDe, onAbrir, onHover, onCambio, mensajeVaci
             const diasVisita = visita && !esFinal ? diasNaturalesDesde(visita) : null;
             const dias = diasVisita !== null ? diasVisita : diasDesde(t.fecha_recepcion);
             const futura = diasVisita !== null && diasVisita < 0;
-            const retrasada = diasVisita !== null ? diasVisita >= 1 : dias >= 5;
-            const textoDias = diasVisita === null ? `${dias} ${dias === 1 ? "día" : "días"}`
+            const retrasada = esFinal ? false : diasVisita !== null ? diasVisita >= 1 : dias >= 5;
+            const textoDias = esFinal && t.fecha_entrega ? `${domicilio ? "Hecho" : "Entregado"} ${new Date(t.fecha_entrega).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" })}` : diasVisita === null ? `${dias} ${dias === 1 ? "día" : "días"}`
               : diasVisita === 0 ? "Hoy"
               : futura ? `En ${-diasVisita} ${diasVisita === -1 ? "día" : "días"}`
               : `${diasVisita} ${diasVisita === 1 ? "día" : "días"} tarde`;
@@ -991,7 +1002,7 @@ function TablaOrdenes({ filas, etapasDe, onAbrir, onHover, onCambio, mensajeVaci
                 <td style={{ padding: "10px 8px" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 600, color: COLORS.text, background: `${stage.accent}1A`, borderRadius: 999, padding: "5px 11px", whiteSpace: "nowrap", maxWidth: "100%", boxSizing: "border-box" }}>
                     <span style={{ width: 7, height: 7, borderRadius: 999, background: stage.accent, flexShrink: 0 }} />
-                    {stage.label}
+                    <span title={etiquetaOrden(t, stage)} style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{etiquetaOrden(t, stage)}</span>
                   </span>
                 </td>
                 <td style={{ padding: "10px 8px" }}>
@@ -1020,7 +1031,7 @@ function TablaOrdenesActivas({ reparaciones, onAbrir, onHover, onCambio }) {
   const hoy = new Date().toDateString();
   const filas = reparaciones
     .filter((r) =>
-      !["entregado", "no_reparable", "completado"].includes(r.estado_actual) ||
+      !cerrada(r) ||
       (["entregado", "completado"].includes(r.estado_actual) && r.fecha_entrega && new Date(r.fecha_entrega).toDateString() === hoy)
     )
     .sort((a, b) => (b.urgente ? 1 : 0) - (a.urgente ? 1 : 0) || fechaReferencia(a) - fechaReferencia(b));
@@ -1486,8 +1497,10 @@ function CrearRecordatorio({ reparacion }) {
 
 // onDatosCambiados: avisa al panel de que hay cobros/gastos/facturas nuevos, para que
 // recargue las tarjetas (Balance de hoy, Este mes...) sin tener que recargar la página.
-function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
+function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados, onAbrirOrden }) {
   const [motivo, setMotivo] = useState("");
+  const [pideCobro, setPideCobro] = useState(false);
+  const [otroCobro, setOtroCobro] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [comprobante, setComprobante] = useState(null);
@@ -1914,6 +1927,10 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
 
   const stage = listaEstados.find((s) => s.key === t.estado_actual) || listaEstados[0];
   const esFinal = ["entregado", "no_reparable", "completado"].includes(t.estado_actual);
+  const estaCerrada = cerrada(t);
+  const nombreEstado = etiquetaOrden(t, stage);
+  // Un equipo por recoger todavía se puede cobrar (el diagnóstico); entregado, solo lo que falte, o pulsando
+  const verCobro = !estaCerrada || t.pago?.estado === "pendiente" || otroCobro;
 
   const totalCobrado = movimientos.filter((m) => m.tipo === "ingreso").reduce((s, m) => s + Number(m.monto), 0);
 
@@ -2098,7 +2115,8 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
 
   async function avanzar(nuevoEstado, opciones) {
     setError("");
-    if (nuevoEstado === "no_reparable" && !motivo.trim()) {
+    const noQuiere = opciones?.resultado === "rechazado";
+    if (nuevoEstado === "no_reparable" && !noQuiere && !motivo.trim()) {
       setError("Indica el motivo antes de marcarlo como no reparable.");
       return;
     }
@@ -2114,16 +2132,20 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
     }
     setGuardando(true);
     try {
-      const body = nuevoEstado === "no_reparable" ? { estado: nuevoEstado, motivo } : { estado: nuevoEstado, ...opciones };
+      const body = nuevoEstado === "no_reparable" ? { estado: nuevoEstado, motivo: motivo.trim() || "El cliente no quiere repararlo", ...opciones } : { estado: nuevoEstado, ...opciones };
       const actualizado = await apiPatch(`/reparaciones/${t.id}/estado`, body);
       onEstadoActualizado(actualizado);
       setAvisosPendientes(actualizado.avisos || []);
+      setPideCobro(false);
+      setMotivo("");
     } catch (e) {
-      if (nuevoEstado === "entregado" && e.status === 409 && e.data?.error === "pago_parcial") {
-        const continuar = window.confirm(e.data.mensaje);
-        if (continuar) {
-          await avanzar("entregado", { confirmar_pago_parcial: true });
-        }
+      if (["sin_pago", "pago_parcial"].includes(e.data?.error)) {
+        setPideCobro(true);
+        setTimeout(() => document.querySelector(".fz-or-entrega")?.scrollIntoView({ block: "center" }), 50);
+        return;
+      }
+      if (e.data?.error === "presupuesto_sin_contestar") {
+        if (window.confirm(e.data.mensaje)) await avanzar(nuevoEstado, { sin_contestar: true });
         return;
       }
       setError(e.data?.mensaje || e.message);
@@ -2132,9 +2154,22 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
     }
   }
 
+  async function contestarPresupuesto(aceptado) {
+    setErrorPresupuesto("");
+    setGuardandoPresupuesto(true);
+    try {
+      onEstadoActualizado(await apiPost(`/reparaciones/${t.id}/presupuesto/de-palabra`, { aceptado }));
+    } catch (e) {
+      setErrorPresupuesto(e.data?.mensaje || e.message);
+    } finally {
+      setGuardandoPresupuesto(false);
+    }
+  }
+
   const idx = listaEstados.findIndex((s) => s.key === t.estado_actual);
   const pasosLineales = t.tipo_trabajo === "domicilio" ? 3 : 5; // sin contar la rama "no_reparable" al final
   const siguiente = idx >= 0 && idx < pasosLineales - 1 ? listaEstados[idx + 1] : null;
+  const anterior = !esFinal && idx > 0 ? listaEstados[idx - 1] : null;
 
   return (
     <div className="fn-ticket-velo" style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 }} onClick={onClose}>
@@ -2147,7 +2182,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           <div style={{ width: 22, height: 22, borderRadius: "50%", border: `2px solid ${COLORS.amber}`, flexShrink: 0 }} />
           <div>
             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, color: COLORS.amber }}>#{t.numero_orden}</div>
-            <div style={{ fontFamily: "Oswald", fontSize: 18, color: COLORS.text }}>{stage.label}</div>
+            <div style={{ fontFamily: "Oswald", fontSize: 18, color: COLORS.text }}>{nombreEstado}</div>
           </div>
           {/* Solo en pantalla grande: quién es, por dónde va y el siguiente paso, sin bajar */}
           <div className="fn-ticket-quien">
@@ -2156,9 +2191,9 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           </div>
           <ol className="fn-ticket-etapas" aria-label="Etapas">
             {listaEstados.slice(0, pasosLineales).map((s, i) => (
-              <li key={s.key} className={s.key === t.estado_actual ? "actual" : idx >= 0 && i < idx ? "hecha" : ""}>{s.label}</li>
+              <li key={s.key} className={s.key === t.estado_actual ? "actual" : idx >= 0 && i < idx && !sinReparar(t) ? "hecha" : ""}>{s.key === t.estado_actual ? nombreEstado : s.label}</li>
             ))}
-            {t.estado_actual === "no_reparable" && <li className="actual fallo">{stage.label}</li>}
+            {t.estado_actual === "no_reparable" && <li className="actual fallo">{nombreEstado}</li>}
           </ol>
           {!esFinal && siguiente && (
             <button className="fn-ticket-avanzar" disabled={guardando} onClick={() => avanzar(siguiente.key)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "9px 16px" }}>
@@ -2167,6 +2202,9 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           )}
           {error && <div className="fn-ticket-error" role="alert">{error}</div>}
         </div>
+
+        <div className="fn-ticket-baja">
+        <SituacionOrden t={t} apiGet={apiGet} apiPost={apiPost} onCambio={onEstadoActualizado} onAbrir={onAbrirOrden} />
 
         <div className="fn-ticket-cols">
 
@@ -2190,7 +2228,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           )}
           {(!enSitu || t.problema_reportado) && <Row label={enSitu ? "Qué pide el cliente" : "Problema reportado"} value={t.problema_reportado || "—"} />}
           <Row label={enSitu ? "Fecha de alta" : "Fecha recepción"} value={fechaLarga(t.fecha_recepcion)} />
-          {!enSitu && (
+          {!enSitu && !estaCerrada && (
           <button
             type="button"
             onClick={async () => {
@@ -2210,8 +2248,8 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
             🏷️ Imprimir etiqueta con QR (para pegar en el equipo)
           </button>
           )}
-          <Row label="Estado" value={stage.label} />
-          {tecnicosDisponibles.length > 0 && (
+          <Row label="Estado" value={nombreEstado} />
+          {estaCerrada ? (t.tecnico && <Row label="Técnico responsable" value={t.tecnico} />) : tecnicosDisponibles.length > 0 && (
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <span style={{ fontSize: 13, color: COLORS.textDim }}>Técnico responsable</span>
               <select
@@ -2235,8 +2273,11 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
               />
             </div>
           ) : (
-            t.fecha_estimada && <Row label="Fecha estimada era" value={fechaLarga(t.fecha_estimada)} />
+            !estaCerrada && t.fecha_estimada && <Row label="Fecha estimada era" value={fechaLarga(t.fecha_estimada)} />
           )}
+          {estaCerrada && t.accesorios_entregados && <Row label="Accesorios" value={t.accesorios_entregados} />}
+          {estaCerrada && t.presupuesto_importe != null && <Row label="Presupuesto" value={`${Number(t.presupuesto_importe).toLocaleString("es-ES", { minimumFractionDigits: 2 })} € · ${{ aceptado: "aceptado", rechazado: "rechazado" }[t.presupuesto_estado] || "sin contestar"}`} />}
+          {t.fecha_entrega && estaCerrada && <Row label={enSitu ? "Terminado" : "Entregado"} value={fechaLarga(t.fecha_entrega)} />}
           {t.fecha_fin_garantia && <Row label="Garantía hasta" value={fechaLarga(t.fecha_fin_garantia)} />}
         </div>
 
@@ -2326,7 +2367,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           </div>
         )}
 
-        {["entregado", "completado"].includes(t.estado_actual) && t.cliente?.telefono && (
+        {entregada(t) && !sinReparar(t) && t.cliente?.telefono && (
           <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
             <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>Ya entregado</div>
             <BotonesResenaTarjeta nombre={t.cliente.nombre} telefono={t.cliente.telefono} equipo={t.equipo} soloResena />
@@ -2358,7 +2399,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           </div>
         )}
 
-        {(t.tipo_trabajo === "domicilio" || ["listo", "entregado"].includes(t.estado_actual)) && (
+        {(t.tipo_trabajo === "domicilio" || ["listo", "entregado"].includes(t.estado_actual)) && (!estaCerrada || checklist.length > 0) && (
           <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6 }}>
@@ -2408,7 +2449,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           </div>
         )}
 
-        {!esFinal && (!enSitu || t.presupuesto_importe != null) && (
+        {(!esFinal || (t.estado_actual === "no_reparable" && t.resultado === "rechazado")) && (!enSitu || t.presupuesto_importe != null) && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
             <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6 }}>Presupuesto</div>
@@ -2534,13 +2575,19 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
               Enviar presupuesto y pedir firma por WhatsApp
             </a>
           )}
+          {t.presupuesto_importe != null && ["pendiente", "rechazado"].includes(t.presupuesto_estado) && (
+            <div className="fz-mv-pies" role="group" aria-label="Lo que te ha dicho el cliente">
+              <button type="button" className="fz-mv-b" disabled={guardandoPresupuesto} onClick={() => contestarPresupuesto(true)}>Me ha dicho que sí</button>
+              {t.presupuesto_estado === "pendiente" && <button type="button" className="fz-mv-b" disabled={guardandoPresupuesto} onClick={() => contestarPresupuesto(false)}>Me ha dicho que no</button>}
+            </div>
+          )}
           {t.presupuesto_importe != null && t.presupuesto_estado === "pendiente" && !t.cliente?.telefono && (
             <div style={{ fontSize: 11, color: COLORS.rust, marginTop: 4 }}>El cliente no tiene teléfono guardado — añádelo desde Clientes.</div>
           )}
         </div>
         )}
 
-        {(!enSitu || fotos.length > 0) && (
+        {((!enSitu && !estaCerrada) || fotos.length > 0) && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
             <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6 }}>Fotos de recepción</div>
@@ -2585,7 +2632,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
         </div>
         )}
 
-        {t.estado_actual !== "no_reparable" && (!enSitu || repuestosUsados.length > 0) && (
+        {t.estado_actual !== "no_reparable" && ((!enSitu && !estaCerrada) || repuestosUsados.length > 0) && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
           <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>Repuestos usados</div>
           {errorRepuesto && <div style={{ fontSize: 12, color: COLORS.rust, marginBottom: 8 }}>{errorRepuesto}</div>}
@@ -2633,11 +2680,11 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
         </div>
         )}
 
-        <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
+        <div id="fz-or-cobro" style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
             <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6 }}>Cobro</div>
             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13.5, color: totalCobrado > 0 ? COLORS.green : COLORS.textDim }}>
-              {totalCobrado > 0 ? `Cobrado: ${totalCobrado.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €` : "Sin cobros registrados"}
+              {totalCobrado > 0 ? `Cobrado: ${totalCobrado.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €` : t.pago?.cobrado > 0 ? "Cargando…" : "Sin cobros registrados"}
             </div>
           </div>
 
@@ -2681,10 +2728,8 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
 
           {errorCobro && <div style={{ fontSize: 12, color: COLORS.rust, marginBottom: 8 }}>{errorCobro}</div>}
 
-          {esFinal ? (
-            totalCobrado <= 0 && (
-              <div style={{ fontSize: 11.5, color: COLORS.textDim, fontStyle: "italic" }}>Este trabajo ya está entregado sin ningún cobro registrado.</div>
-            )
+          {!verCobro ? (
+            <button type="button" className="fz-mv-b" onClick={() => setOtroCobro(true)}>Apuntar otro cobro o un gasto</button>
           ) : (
           <>
           {t.tipo_trabajo === "domicilio" && (
@@ -2728,7 +2773,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           </div>
           </>
           )}
-          {!esFinal && (
+          {verCobro && (
           <button
             type="button"
             disabled={guardandoCobro || !montoCobro}
@@ -2753,16 +2798,21 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
           )}
         </div>
 
-        {t.estado_actual === "no_reparable" && t.tipo_trabajo !== "domicilio" && (
+        {t.estado_actual === "no_reparable" && (
           <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${COLORS.line}` }}>
-            <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>Retirada del equipo</div>
-            <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>
-              El equipo no se pudo reparar, pero sigue en el taller hasta que el cliente venga a recogerlo. Cuando pase, márcalo aquí (no se le aplicará garantía, ya que no se reparó nada).
-            </div>
+            <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>{enSitu ? "Servicio no realizado" : "Recogida sin reparar"}</div>
+            {!enSitu && (
+              <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>
+                El equipo sigue en el taller hasta que venga el cliente. Si le cobras el diagnóstico, apúntalo antes en Cobro. Se entrega sin garantía.
+              </div>
+            )}
             {error && <div style={{ fontSize: 12, color: COLORS.rust, marginBottom: 8 }}>{error}</div>}
-            <button disabled={guardando} onClick={() => avanzar("entregado")} style={{ ...btnStyle(COLORS.textDim, "#FFFFFF"), width: "100%", padding: "9px 12px" }}>
-              {guardando ? <Loader2 size={13} className="spin" /> : "El cliente ha recogido el equipo (sin reparar)"}
-            </button>
+            {!enSitu && (
+              <button disabled={guardando} onClick={() => avanzar("entregado")} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), width: "100%", padding: "9px 12px", marginBottom: 8 }}>
+                {guardando ? <Loader2 size={13} className="spin" /> : "El cliente ha recogido el equipo"}
+              </button>
+            )}
+            <button type="button" className="fz-mv-b" disabled={guardando} onClick={() => avanzar(enSitu ? "contratado" : "diagnostico")}>{enSitu ? "Volver a abrir el servicio" : "Al final sí se repara"}</button>
           </div>
         )}
 
@@ -2776,7 +2826,12 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
                   {guardando ? <Loader2 size={13} className="spin" /> : `→ ${siguiente.label}`}
                 </button>
               )}
+              {anterior && <button type="button" className="fz-mv-b" disabled={guardando} onClick={() => avanzar(anterior.key)}>← Volver a {anterior.label}</button>}
             </div>
+            {pideCobro && (
+              <DialogoEntrega t={t} onEntregar={(como) => avanzar("entregado", como)}
+                onCobrar={() => { setPideCobro(false); if (t.pago?.falta > 0) setMontoCobro(String(t.pago.falta)); document.getElementById("fz-or-cobro")?.scrollIntoView({ block: "center" }); }} />
+            )}
             <div style={{ marginTop: 10 }}>
               <input
                 value={motivo}
@@ -2786,6 +2841,9 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
               />
               <button disabled={guardando} onClick={() => avanzar("no_reparable")} style={{ ...btnStyle("transparent", COLORS.rust, COLORS.line), width: "100%", padding: "8px 12px" }}>
                 {t.tipo_trabajo === "domicilio" ? "Marcar no realizado" : "Marcar no reparable"}
+              </button>
+              <button disabled={guardando} onClick={() => avanzar("no_reparable", { resultado: "rechazado" })} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), width: "100%", padding: "8px 12px", marginTop: 6 }}>
+                El cliente no quiere {enSitu ? "el servicio" : "repararlo"}
               </button>
             </div>
           </div>
@@ -2948,6 +3006,7 @@ function TicketModal({ t, onClose, onEstadoActualizado, onDatosCambiados }) {
               )}
             </div>
           ))}
+        </div>
         </div>
         </div>
       </div>
@@ -4171,9 +4230,10 @@ function PanelAlertas({ reparaciones, onAbrir, onIrInventario, onIrGarantias, oc
     apiGet("/reportes/garantias-activas").then((lista) => setGarantiasPorCaducar(lista.filter((g) => g.dias_restantes <= 15))).catch(() => {});
   }, [ocultarStockBajo]);
 
-  const rechazados = reparaciones.filter((r) => r.presupuesto_estado === "rechazado");
+  const rechazados = reparaciones.filter((r) => r.presupuesto_estado === "rechazado" && !cerrada(r));
+  const raras = reparaciones.filter(noCuadra);
 
-  if (stockBajo.length === 0 && rechazados.length === 0 && abandonados.length === 0 && garantiasPorCaducar.length === 0) return null;
+  if (raras.length === 0 && stockBajo.length === 0 && rechazados.length === 0 && abandonados.length === 0 && garantiasPorCaducar.length === 0) return null;
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10, alignItems: "start", marginBottom: 14 }}>
@@ -4191,10 +4251,24 @@ function PanelAlertas({ reparaciones, onAbrir, onIrInventario, onIrGarantias, oc
           </div>
         </div>
       )}
+      {raras.length > 0 && (
+        <div style={{ background: COLORS.tintAmbar, border: "1px solid #FDE68A", borderRadius: 9, padding: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.tintAmbarTx, display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+            <TriangleAlert size={14} /> {raras.length} {raras.length === 1 ? "orden con datos que no cuadran" : "órdenes con datos que no cuadran"}
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {raras.map((r) => (
+              <button key={r.id} title={noCuadra(r)} onClick={() => onAbrir(r)} style={{ fontSize: 11.5, padding: "4px 10px", borderRadius: 999, border: "1px solid #FDE68A", background: COLORS.surface, color: COLORS.tintAmbarTx, cursor: "pointer" }}>
+                {r.cliente?.nombre} · #{r.numero_orden}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {abandonados.length > 0 && (
         <div style={{ background: COLORS.tintAmbar, border: "1px solid #FDE68A", borderRadius: 9, padding: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.tintAmbarTx, display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-            <Bell size={14} /> {abandonados.length} equipo{abandonados.length === 1 ? "" : "s"} listo{abandonados.length === 1 ? "" : "s"} sin recoger hace 30+ días
+            <Bell size={14} /> {abandonados.length} equipo{abandonados.length === 1 ? "" : "s"} sin recoger hace 30+ días
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {abandonados.map((a) => (
@@ -4371,8 +4445,9 @@ function ReportesView({ reporteDiario, reporteMensual, contador, tendencia, onFi
 
         <div style={{ flex: 1, minWidth: 260, background: COLORS.surface, borderTop: `1px solid ${COLORS.line}`, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${COLORS.statusBlue}`, borderRadius: 12, padding: 20 }}>
           <div style={{ fontFamily: "Oswald", fontSize: 16, color: COLORS.text, marginBottom: 14 }}>Este mes ({reporteMensual.mes})</div>
-          <Row label="Reparaciones entregadas" value={reporteMensual.reparaciones_entregadas ?? 0} />
-          <Row label="No reparables" value={reporteMensual.reparaciones_no_reparables ?? 0} />
+          <Row label="Reparados y entregados" value={reporteMensual.reparaciones_entregadas ?? 0} />
+          <Row label="Sin arreglo" value={reporteMensual.reparaciones_no_reparables ?? 0} />
+          <Row label="El cliente no quiso" value={reporteMensual.reparaciones_rechazadas ?? 0} />
           <Row label="Ticket medio" value={`${num(reporteMensual.ticket_medio)} €`} />
           <Row label="Ingresos" value={`${num(reporteMensual.ingresos)} €`} />
           <Row label="Gastos" value={`${num(reporteMensual.gastos)} €`} />
@@ -4386,9 +4461,10 @@ function ReportesView({ reporteDiario, reporteMensual, contador, tendencia, onFi
         <div style={{ fontFamily: "Oswald", fontSize: 16, color: COLORS.text, marginBottom: 14 }}>Contador de reparaciones</div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <StatCard label="Totales" value={contador.total} icon={Ticket} accent={COLORS.amber} destacada onClick={() => onFiltrarPorEstado(null)} />
-          <StatCard label="En curso" value={contador.en_curso} icon={CircleDot} accent={COLORS.teal} onClick={() => onFiltrarPorEstado("en_curso")} />
-          <StatCard label="Entregadas" value={contador.entregadas} icon={ShieldCheck} accent={COLORS.green} onClick={() => onFiltrarPorEstado("entregadas")} />
-          <StatCard label="No reparables" value={contador.no_reparables} icon={TriangleAlert} accent={COLORS.statusAmber} onClick={() => onFiltrarPorEstado("no_reparables")} />
+          <StatCard label="En curso" value={contador.en_curso} sub={contador.por_recoger ? `${contador.por_recoger} por recoger` : undefined} icon={CircleDot} accent={COLORS.teal} onClick={() => onFiltrarPorEstado("en_curso")} />
+          <StatCard label="Reparadas" value={contador.entregadas} icon={ShieldCheck} accent={COLORS.green} onClick={() => onFiltrarPorEstado("entregadas")} />
+          <StatCard label="Sin arreglo" value={contador.no_reparables} icon={TriangleAlert} accent={COLORS.statusAmber} onClick={() => onFiltrarPorEstado("no_reparables")} />
+          <StatCard label="El cliente no quiso" value={contador.rechazadas ?? 0} icon={XCircle} accent={COLORS.slate} onClick={() => onFiltrarPorEstado("rechazadas")} />
         </div>
       </div>
     </div>
@@ -4571,7 +4647,7 @@ function RentabilidadView() {
   return (
     <div>
       <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 16 }}>
-        Ingresos, coste de piezas (a precio de compra) y margen, por línea de servicio — solo con trabajos ya entregados/completados.
+        Ingresos, coste de piezas (a precio de compra), gastos apuntados en cada orden y margen, por línea de servicio. Solo con trabajos ya terminados.
       </div>
       {cargando && <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>}
       {!cargando && datos.length === 0 && <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Todavía no hay suficientes trabajos entregados para calcular esto.</div>}
@@ -4593,6 +4669,7 @@ function RentabilidadView() {
             <div style={{ display: "flex", gap: 16, fontSize: 11.5, color: COLORS.textDim, marginBottom: 8 }}>
               <span>Ingresos: <strong style={{ color: COLORS.text }}>{d.ingresos.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €</strong></span>
               <span>Coste piezas: <strong style={{ color: COLORS.text }}>{d.coste_piezas.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €</strong></span>
+              <span>Gastos: <strong style={{ color: COLORS.text }}>{(d.gastos || 0).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €</strong></span>
             </div>
             <div style={{ height: 8, borderRadius: 999, background: COLORS.surfaceRaised, overflow: "hidden" }}>
               <div style={{ height: "100%", width: `${(d.ingresos / maxIngresos) * 100}%`, background: [COLORS.green, COLORS.statusBlue, COLORS.violet, COLORS.statusAmber, COLORS.teal][i % 5], borderRadius: 999 }} />
@@ -10571,18 +10648,22 @@ const MANUAL_SECCIONES = [
     bloques: [
       { t: "lista", titulo: "Taller", x: [
         "Recibido → Diagnóstico → En reparación → Listo para entrega → Entregado.",
-        "No reparable: cuando no tiene arreglo (hay que escribir el motivo).",
+        "No reparable: cuando no tiene arreglo (hay que escribir el motivo). El cliente no quiere repararlo: cuando dice que no al presupuesto.",
+        "En los dos casos el equipo queda «Sin reparar, por recoger» y sigue en pendientes hasta que se lo llevan.",
       ] },
       { t: "lista", titulo: "A domicilio", x: [
         "Contratado → En proceso → Completado.",
         "No realizado: cuando no se pudo hacer (con motivo).",
       ] },
-      { t: "p", x: "En la ficha, el apartado Avanzar reparación tiene un botón con el siguiente paso. Para No reparable / No realizado, escribe primero el motivo." },
+      { t: "p", x: "En la ficha, el apartado Avanzar reparación tiene un botón con el siguiente paso y otro para volver al anterior si te has equivocado. Para No reparable / No realizado, escribe primero el motivo." },
       { t: "lista", titulo: "Reglas importantes", x: [
-        "No se puede entregar un equipo sin ningún cobro registrado.",
-        "Si lo cobrado es menos que el presupuesto, el panel pregunta antes de entregar.",
+        "Si entregas sin haberlo cobrado todo, el panel pregunta cómo queda: pendiente de pago, o sin cargo y por qué.",
+        "Arriba de la ficha se ven tres cosas por separado: dónde está el equipo, cómo acabó y si está pagado.",
+        "Entregada, la orden queda cerrada: no cambian la recepción, las piezas ni el presupuesto. Sí puedes cobrar lo pendiente, recoger la firma y apuntar notas.",
+        "Deshacer entrega: solo si fue un error. Corregir un dato (menú ⋮): guarda lo que ponía antes. Los dos piden el motivo.",
+        "Vuelve por garantía: abre una orden nueva unida a la anterior, que no se toca.",
         "Al entregar o completar empieza la garantía de 6 meses.",
-        "Si un equipo No reparable se lo lleva el cliente, usa El cliente ha recogido el equipo (sin reparar): se entrega sin garantía.",
+        "Si un equipo No reparable se lo lleva el cliente, usa El cliente ha recogido el equipo: se entrega sin garantía y sin tener que cobrar.",
         "Al llegar a Listo, Entregado o Completado puedes pedir la firma del cliente en la pantalla (firma de recogida o de conformidad).",
       ] },
       { t: "nota", x: "Si tienes plantillas de mensaje asignadas a un estado (ver Plantillas), al llegar a ese estado aparece el mensaje ya escrito con un botón para enviarlo por WhatsApp." },
@@ -10600,7 +10681,8 @@ const MANUAL_SECCIONES = [
       ] },
       { t: "lista", x: [
         "Si lo acepta: queda guardada su firma, la fecha y la IP, y la orden pasa sola al siguiente paso (de Diagnóstico a En reparación, o de Contratado a En proceso).",
-        "Si lo rechaza: aparece un aviso en la pantalla principal y en la campanita.",
+        "Si lo rechaza antes de empezar: el equipo pasa a «Sin reparar, por recoger» y aparece un aviso en la pantalla principal y en la campanita.",
+        "Si te contesta en persona o por teléfono, usa Me ha dicho que sí o Me ha dicho que no. Queda apuntado, pero sin su firma.",
         "Si cambias el presupuesto, vuelve a quedar pendiente y hay que pedir que lo acepte de nuevo.",
       ] },
     ],
@@ -10807,7 +10889,7 @@ const MANUAL_SECCIONES = [
       { t: "lista", x: [
         "\"No se pudo conectar con el backend\": el servidor no responde. Espera un minuto y recarga la página. Si sigue, mira en Railway que el servidor esté en marcha.",
         "Un PDF no se abre: el navegador bloqueó la ventana nueva. Permite las ventanas emergentes para este panel.",
-        "No puedo entregar un equipo: falta registrar el cobro.",
+        "No puedo entregar un equipo: elige cómo queda el cobro (cobrar, pendiente de pago o sin cargo).",
         "No puedo emitir una factura: rellena tu NIF y dirección en Ajustes, y registra antes un cobro.",
         "No puedo eliminar una orden: tiene factura o cobros. Mira el apartado Eliminar una orden.",
         "No me llegan avisos de Telegram: en Ajustes pulsa Enviar mensaje de prueba.",
@@ -11496,6 +11578,7 @@ function SeguimientoPublico() {
   }, [tokenDeUrl, consultar]);
 
   const stage = datos && (stagesFor(datos.tipo_trabajo).find((s) => s.key === datos.estado_actual) || stagesFor(datos.tipo_trabajo)[0]);
+  const noReparado = datos && (datos.estado_actual === "no_reparable" || sinReparar(datos));
   const ICONOS_ESTADO = { recibido: Package, diagnostico: Search, reparacion: Wrench, listo: CheckCircle2, entregado: ShieldCheck, no_reparable: XCircle, contratado: Package, en_proceso: Wrench, completado: ShieldCheck };
 
   return (
@@ -11550,7 +11633,7 @@ function SeguimientoPublico() {
                 style={{
                   display: "inline-flex", alignItems: "center", gap: 5, marginTop: 10,
                   fontSize: 12, fontWeight: 700, color: stage.accent === COLORS.textDim ? "#475569" : stage.accent,
-                  background: datos.estado_actual === "no_reparable" ? "#FEF2F2" : datos.estado_actual === "entregado" ? "#F0FDF4" : datos.estado_actual === "listo" ? "#F0FDF4" : "#EFF6FF",
+                  background: noReparado ? "#FEF2F2" : datos.estado_actual === "entregado" ? "#F0FDF4" : datos.estado_actual === "listo" ? "#F0FDF4" : "#EFF6FF",
                   padding: "5px 12px", borderRadius: 999,
                 }}
               >
@@ -11564,8 +11647,8 @@ function SeguimientoPublico() {
                 const listaPublica = stagesFor(datos.tipo_trabajo);
                 const idxActual = listaPublica.findIndex((x) => x.key === datos.estado_actual);
                 const idxEsta = listaPublica.findIndex((x) => x.key === s.key);
-                const completado = datos.estado_actual !== "no_reparable" && idxEsta <= idxActual;
-                const esActual = datos.estado_actual !== "no_reparable" && idxEsta === idxActual;
+                const completado = !noReparado && idxEsta <= idxActual;
+                const esActual = !noReparado && idxEsta === idxActual;
                 const Icono = ICONOS_ESTADO[s.key] || Package;
                 const esUltimo = i === arr.length - 1;
                 return (
@@ -11584,7 +11667,7 @@ function SeguimientoPublico() {
                         <Icono size={15} />
                       </div>
                       {!esUltimo && (
-                        <div style={{ width: 2, flex: 1, minHeight: 26, background: idxEsta < idxActual ? s.accent : "#E2E8F0", marginTop: 2, marginBottom: 2 }} />
+                        <div style={{ width: 2, flex: 1, minHeight: 26, background: !noReparado && idxEsta < idxActual ? s.accent : "#E2E8F0", marginTop: 2, marginBottom: 2 }} />
                       )}
                     </div>
                     <div style={{ paddingTop: 5, paddingBottom: esUltimo ? 0 : 20 }}>
@@ -11593,13 +11676,13 @@ function SeguimientoPublico() {
                   </div>
                 );
               })}
-              {datos.estado_actual === "no_reparable" && (
+              {noReparado && (
                 <div style={{ display: "flex", gap: 12 }}>
                   <div style={{ width: 30, height: 30, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: COLORS.rust, color: "#FFF" }}>
                     <XCircle size={15} />
                   </div>
                   <div style={{ paddingTop: 5 }}>
-                    <div style={{ fontSize: 13.5, color: COLORS.text, fontWeight: 700 }}>No reparable</div>
+                    <div style={{ fontSize: 13.5, color: COLORS.text, fontWeight: 700 }}>{datos.estado_label || "No reparable"}</div>
                     {datos.motivo_no_reparable && (
                       <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 4 }}>{datos.motivo_no_reparable}</div>
                     )}
@@ -12634,9 +12717,9 @@ function FirztnetPanel({ onCerrarSesion }) {
   // Tablero completo de la pantalla principal: solo el tipo (taller / in situ) y el filtro de las tarjetas.
   const tableroPrincipal = useMemo(() => reparaciones.filter((t) => {
     if ((t.tipo_trabajo || "taller") !== vistaTrabajo) return false;
-    if (filtroEstadoResumen === "en_curso" && ["entregado", "no_reparable", "completado"].includes(t.estado_actual)) return false;
-    if (filtroEstadoResumen === "entregadas" && !["entregado", "completado"].includes(t.estado_actual)) return false;
-    if (filtroEstadoResumen === "no_reparables" && t.estado_actual !== "no_reparable") return false;
+    if (filtroEstadoResumen === "en_curso" && cerrada(t)) return false;
+    const grupo = { entregadas: "reparado", no_reparables: "sin_arreglo", rechazadas: "rechazado" }[filtroEstadoResumen];
+    if (grupo && (!cerrada(t) || t.resultado !== grupo)) return false;
     return true;
   }), [reparaciones, vistaTrabajo, filtroEstadoResumen]);
 
@@ -12701,6 +12784,17 @@ function FirztnetPanel({ onCerrarSesion }) {
     setReparaciones((prev) => prev.map((r) => (r.id === actualizado.id ? actualizado : r)));
     setSelected(actualizado);
     cargarTodo();
+  }
+
+  // Desde la ficha: la orden de la que viene una garantía, o la nueva que se acaba de abrir
+  async function abrirOrden(orden, nueva) {
+    try {
+      const entera = nueva ? orden : await apiGet(`/reparaciones/${orden.id}`);
+      setSelected(entera);
+      if (nueva) cargarTodo();
+    } catch (e) {
+      window.alert(`No se ha podido abrir la orden: ${e.message}`);
+    }
   }
 
   function handleCreada(nueva) {
@@ -13469,7 +13563,7 @@ function FirztnetPanel({ onCerrarSesion }) {
         </div>
       </div>
 
-      <TicketModal key={selected?.id || "ninguna"} t={selected} onClose={() => { setSelected(null); cargarTodo(); }} onEstadoActualizado={handleEstadoActualizado} onDatosCambiados={cargarTodo} />
+      <TicketModal key={selected?.id || "ninguna"} t={selected && (reparaciones.find((r) => r.id === selected.id) || selected)} onAbrirOrden={abrirOrden} onClose={() => { setSelected(null); cargarTodo(); }} onEstadoActualizado={handleEstadoActualizado} onDatosCambiados={cargarTodo} />
       {mostrarNueva && <NuevaReparacionModal onClose={() => setMostrarNueva(false)} onCreada={handleCreada} />}
     </div>
   );

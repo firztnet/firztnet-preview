@@ -875,3 +875,29 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
 .fz-mv-rep small { font-size: 12px; color: #475569; }
 .fz-mv-pies { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 @media (max-width: 640px) { .fz-mv .acc { flex-basis: 100%; } .fz-mv .acc button, .fz-mv .acc a { flex: 1 1 auto; min-height: 42px; } }
+
+/* Ficha de una reparación: dónde está, cómo acabó y si está pagado */
+.fz-or { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; color: #0f172a; padding: 14px; margin-bottom: 14px; font-size: 13.5px; }
+.fz-or .tres { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.fz-or .tres small { display: block; font-size: 12px; color: #475569; margin-bottom: 4px; }
+.fz-or .fz-mv-et { display: inline-block; font-size: 12.5px; white-space: normal; }
+.fz-or p { margin: 10px 0 0; overflow-wrap: anywhere; }
+.fz-or .nota { color: #475569; font-size: 12.5px; }
+.fz-or .mal, .fz-or-entrega .mal { color: #b91c1c; }
+.fz-or .enl { border: 0; background: none; padding: 4px 0; font: inherit; font-weight: 600; color: #1d4ed8; cursor: pointer; text-decoration: underline; }
+.fz-or .fz-mv-rep { margin-top: 10px; }
+.fz-or .notas { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f7; }
+.fz-or .notas form { display: flex; gap: 8px; }
+.fz-or .notas input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 38px; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font: inherit; }
+.fz-or .notas ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.fz-or .notas li { padding: 8px 0; border-top: 1px solid #eef2f7; overflow-wrap: anywhere; }
+.fz-or .notas li small, .fz-or .notas li em { display: block; font-size: 12px; font-style: normal; color: #475569; }
+.fz-or-entrega { margin-top: 10px; }
+.fz-or-entrega .op { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 13.5px; }
+.fz-or-entrega .op input { flex: none; min-height: 0; width: 17px; height: 17px; margin: 0; }
+/* La situación y las columnas bajan juntas: con la altura fijada, las columnas que no cabían se iban a la derecha */
+@media (min-width: 1000px) {
+  .fn-ticket-baja { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .fn-ticket-baja > .fz-or { margin: 14px 18px 0; }
+  .fn-ticket-baja > .fn-ticket-cols { overflow: visible; }
+}
