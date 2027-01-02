@@ -25,7 +25,11 @@ export function VentanaCobro({ cliente: c, unidad = "cuota", sinCuotas = false, 
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const primero = useRef(null);
-  const texto = importe ?? (c.importe_cents ? ((c.importe_cents * cuotas) / 100).toFixed(2).replace(".", ",") : "");
+  const [desde, setDesde] = useState(c.primer_pago ? "dia_pago" : null); // de qué cuota es (solo Punto de venta)
+  const [debe, setDebe] = useState(0); // cuotas que debe, si el servidor pregunta
+  const parte = desde === "dia_pago" && c.primer_pago;
+  const toca = parte ? c.primer_pago.importe_cents + c.importe_cents * (cuotas - 1) : (c.importe_cents || 0) * cuotas;
+  const texto = importe ?? (toca ? (toca / 100).toFixed(2).replace(".", ",") : "");
   const valor = aNumero(texto);
   const meses = cuotas * (c.meses_cuota || 1);
   const deHoy = c.ultimo_cobro && c.ultimo_cobro.fecha === hoy();
@@ -47,8 +51,9 @@ export function VentanaCobro({ cliente: c, unidad = "cuota", sinCuotas = false, 
     if (!(valor > 0)) { setError("Escribe cuánto te ha pagado."); return; }
     setEnviando(true); setError("");
     try {
-      onHecho(await enviar({ cuotas, importe: valor, metodo, id_operacion: id }));
+      onHecho(await enviar({ cuotas, importe: valor, metodo, id_operacion: id, ...(desde ? { desde } : {}), ...(parte ? { dia_pago: c.primer_pago.dia } : {}) }));
     } catch (x) {
+      if (x.data?.falta_elegir) { setDebe(x.data.cuotas_debidas); setDesde("atrasos"); setEnviando(false); return; }
       setError(`${x.message === "Failed to fetch" ? "No hay conexión con Central" : x.message}. Puedes pulsar otra vez en esta misma ventana: no se apuntará dos veces.`);
       setEnviando(false);
     }
@@ -72,6 +77,18 @@ export function VentanaCobro({ cliente: c, unidad = "cuota", sinCuotas = false, 
             </select>
           </label>
         )}
+        {c.primer_pago && (
+          <fieldset><legend>Es su primer pago</legend>
+            <label><input type="radio" name="desde" checked={desde === "dia_pago"} onChange={() => { setDesde("dia_pago"); setImporte(null); }} />Paga cada día {c.primer_pago.dia}: ahora solo {c.primer_pago.dias} {c.primer_pago.dias === 1 ? "día" : "días"}, {euros(c.primer_pago.importe_cents)}</label>
+            <label><input type="radio" name="desde" checked={desde === null} onChange={() => { setDesde(null); setImporte(null); }} />Mes completo desde hoy, {euros(c.importe_cents)}</label>
+          </fieldset>
+        )}
+        {debe > 1 && (
+          <fieldset role="alert"><legend>Debe {debe} cuotas. ¿Qué te paga?</legend>
+            <label><input type="radio" name="desde" checked={desde === "atrasos"} onChange={() => setDesde("atrasos")} />Las más antiguas: le {debe - cuotas === 1 ? "queda" : "quedan"} {Math.max(0, debe - cuotas)} por pagar</label>
+            <label><input type="radio" name="desde" checked={desde === "este_mes"} onChange={() => setDesde("este_mes")} />Solo desde este mes: se le perdonan las anteriores</label>
+          </fieldset>
+        )}
         <label><span>Importe total (€)</span>
           <input ref={sinCuotas ? primero : null} inputMode="decimal" maxLength={10} value={texto} onChange={(e) => setImporte(e.target.value)} />
         </label>
@@ -79,7 +96,7 @@ export function VentanaCobro({ cliente: c, unidad = "cuota", sinCuotas = false, 
           <select value={metodo} onChange={(e) => setMetodo(e.target.value)}>{METODOS.map((m) => <option key={m}>{m}</option>)}</select>
         </label>
         <p className="fz-pago-resumen">
-          {valor > 0 ? <><b>{euros(Math.round(valor * 100))}</b>{sinCuotas ? "" : <> por {meses} {meses === 1 ? "mes" : "meses"}</>}</> : "Falta el importe"}
+          {valor > 0 ? <><b>{euros(Math.round(valor * 100))}</b>{sinCuotas ? "" : <>{parte ? ` hasta el ${dia(c.primer_pago.hasta)}${cuotas > 1 ? ` y ${cuotas - 1} ${cuotas === 2 ? "mes" : "meses"} más` : ""}` : ` por ${meses} ${meses === 1 ? "mes" : "meses"}`}</>}</> : "Falta el importe"}
         </p>
         {error && <p className="fz-pago-ojo" role="alert">{error}</p>}
         <div className="fz-cua-bot">

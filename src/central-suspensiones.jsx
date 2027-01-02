@@ -14,7 +14,9 @@ const euros = (c) => `${Math.round((c || 0) / 100).toLocaleString("es-ES")} €`
 function acceso(c) {
   if (c.estado === "suspendido") return { txt: "Suspendido", color: "#dc2626", que: c.motivo_suspension || "No puede entrar" };
   if (c.estado === "prueba_vencida") return { txt: "Prueba terminada", color: "#64748b", que: "No puede entrar hasta que se active" };
-  if (c.renovacion_vencida || (c.estado === "activo" && c.dias !== null && c.dias < 0)) return { txt: "Cuota vencida", color: "#d97706", que: "Entra, con aviso de pago" };
+  if (c.clase === "prueba") return { txt: "De prueba", color: "#64748b", que: "Cliente de prueba: no cuenta" };
+  if (c.tramo === "retraso") return { txt: "Con retraso", color: "#d97706", que: "Entra; está en su margen, hasta el día 10 de su cuota" };
+  if (c.tramo === "vencido") return { txt: "Cuota vencida", color: "#d97706", que: "Entra, con aviso de pago" };
   if (c.estado === "prueba") return { txt: "En prueba", color: "#6366f1", que: c.dias !== null ? `Entra; le quedan ${c.dias} días de prueba` : "Entra" };
   return { txt: "Activo", color: "#059669", que: "Entra con normalidad" };
 }

@@ -66,11 +66,11 @@ const FILTROS = [
 ];
 const encaja = (l, f) => {
   if (f === "todos") return true;
-  if (f === "atrasado") return l.estado === "activo" && (l.renovacion_vencida || (l.dias != null && l.dias < 0));
+  if (f === "atrasado") return ["retraso", "vencido"].includes(l.tramo);
   if (f === "prueba") return l.estado === "prueba" || l.estado === "prueba_vencida";
   if (f === "acaba") return l.estado === "prueba_vencida" || (l.estado === "prueba" && l.dias != null && l.dias <= 7);
   if (f === "suspendido") return l.estado === "suspendido";
-  if (f === "corriente") return l.estado === "activo" && !l.renovacion_vencida && !(l.dias != null && l.dias < 0);
+  if (f === "corriente") return l.estado === "activo" && !["retraso", "vencido"].includes(l.tramo);
   return true;
 };
 
@@ -82,7 +82,7 @@ export default function MensajesCentral({ apiGet, apiPost }) {
 
   const cargar = () => apiGet("/central/mensajes").then(setDatos).catch((e) => setError(e.message));
   useEffect(() => {
-    apiGet("/central/clientes").then((l) => setClientes((l || []).filter((x) => x.estado !== "baja"))).catch((e) => setError(e.message));
+    apiGet("/central/clientes").then((l) => setClientes((l || []).filter((x) => x.estado !== "baja" && x.clase !== "prueba"))).catch((e) => setError(e.message));
     cargar();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

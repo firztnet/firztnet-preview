@@ -18,6 +18,7 @@ import NuevoClienteCentral from "./central-alta.jsx";
 import MensajesCentral from "./central-mensajes.jsx";
 import ImpagoAutomatico from "./central-impagos.jsx";
 import { PagosEnRevision, VentanaCobro } from "./central-pagos.jsx";
+import { BotonesClase, ClaseYDiaDePago, DIAS_PAGO } from "./central-clases.jsx";
 import { ClaveWifi, RevisionDocumentos, useNumeroDeCobro } from "./central-documentos.jsx";
 import { AccesoYSeguridad, VentanaCodigo, fetchConCodigo } from "./central-acceso.jsx";
 import ClientesTablero from "./central-clientes.jsx";
@@ -210,7 +211,10 @@ async function apiPost(path, body) {
     body: JSON.stringify(body),
   });
   manejar401(res);
-  if (!res.ok) throw new Error((await res.json()).error || `POST ${path} → ${res.status}`);
+  if (!res.ok) {
+    const datos = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(datos.error || `POST ${path} → ${res.status}`), { status: res.status, data: datos });
+  }
   return res.json();
 }
 async function apiDelete(path) {
@@ -3783,19 +3787,19 @@ function CampanitaNotificaciones({ onIrVista, onAbrirTicket, onAbrir, activo, pa
         tipo: "ssl", texto: `🔒 El candado HTTPS de ${x.nombre} caduca en ${x.ssl_dias} día(s)`, accion: () => onIrVista("estado-sistemas"),
       }));
       // Firztnet Central (fase 3): pruebas que terminan y renovaciones vencidas de tus clientes
-      (clientesSis || []).filter((c) => c.estado === "prueba" && c.dias !== null && c.dias <= 3).forEach((c) => nuevos.push({
+      (clientesSis || []).filter((c) => c.clase !== "prueba" && c.estado === "prueba" && c.dias !== null && c.dias <= 3).forEach((c) => nuevos.push({
         tipo: "prueba", texto: `⏳ La prueba de ${c.nombre} termina ${c.dias === 0 ? "hoy" : c.dias === 1 ? "mañana" : `en ${c.dias} días`}`, accion: () => onIrVista("clientes-sistemas"),
       }));
-      (clientesSis || []).filter((c) => c.estado === "prueba_vencida").forEach((c) => nuevos.push({
+      (clientesSis || []).filter((c) => c.clase !== "prueba" && c.estado === "prueba_vencida").forEach((c) => nuevos.push({
         tipo: "prueba", texto: `⌛ ${c.nombre}: la prueba ya terminó y no puede entrar`, accion: () => onIrVista("clientes-sistemas"),
       }));
-      (clientesSis || []).filter((c) => c.estado === "activo" && c.renovacion_vencida).forEach((c) => nuevos.push({
-        tipo: "prueba", texto: `💶 ${c.nombre}: renovación vencida`, accion: () => onIrVista("clientes-sistemas"),
+      (clientesSis || []).filter((c) => c.tramo === "vencido").forEach((c) => nuevos.push({
+        tipo: "prueba", texto: `💶 ${c.nombre}: cuota vencida`, accion: () => onIrVista("clientes-sistemas"),
       }));
       const riesgoAlto = (riesgo || []).filter((c) => c.nivel === "alto").length;
       if ((riesgo || []).length) nuevos.push({ tipo: "riesgo", texto: `⚠️ ${riesgo.length} cliente(s) en riesgo${riesgoAlto ? ` (${riesgoAlto} alto)` : ""}: llámales antes de que se vayan`, accion: () => onIrVista("riesgo") });
       const cobrosUrgentes = (cobros || []).filter((c) => c.vencida || c.dias <= 3);
-      if (cobrosUrgentes.length) nuevos.push({ tipo: "cobro", texto: `💶 ${cobrosUrgentes.length} cuota(s) vencida(s) o que se renueva(n) en 3 días`, accion: () => onIrVista("cobros") });
+      if (cobrosUrgentes.length) nuevos.push({ tipo: "cobro", texto: `💶 ${cobrosUrgentes.length} cuota(s) por cobrar o que se renueva(n) en 3 días`, accion: () => onIrVista("cobros") });
       const copiasMal = (copias || []).filter((c) => c.estado === "atrasada");
       if (copiasMal.length) nuevos.push({ tipo: "copia", texto: `💾 Copias de seguridad atrasadas: ${copiasMal.map((c) => c.nombre).join(", ")}`, accion: () => onIrVista("estado-sistemas") });
       // Informes de visitas preparados que esperan tu revisión
@@ -6594,7 +6598,10 @@ const fechaCorta = (iso) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00
 function textoPlazo(l) {
   if (l.estado === "prueba" && l.dias !== null) return l.dias === 0 ? "Termina hoy" : l.dias === 1 ? "Termina mañana" : `Quedan ${l.dias} días`;
   if (l.estado === "prueba_vencida") return `Terminó el ${fechaCorta(l.prueba_hasta)}`;
-  if (l.estado === "activo" && l.renueva) return l.renovacion_vencida ? `Renovación vencida (${fechaCorta(l.renueva)})` : `Renueva el ${fechaCorta(l.renueva)}`;
+  if (l.clase === "prueba") return "Cliente de prueba: no cuenta en las cifras";
+  if (l.tramo === "plazo") return `En plazo: puede pagar hasta el ${fechaCorta(l.pagar_hasta)}`;
+  if (l.tramo === "retraso") return `Con retraso: margen hasta el ${fechaCorta(l.margen_hasta)}`;
+  if (l.estado === "activo" && l.renueva) return l.tramo === "vencido" ? `Cuota vencida (${fechaCorta(l.renueva)})` : `Renueva el ${fechaCorta(l.renueva)}`;
   if (l.estado === "suspendido") return l.motivo_suspension || "Suspendido";
   return "";
 }
@@ -7062,7 +7069,7 @@ function AparatosCobro({ f, onCambiado }) {
   );
 }
 
-function FichaCliente({ id, onCerrar }) {
+function FichaCliente({ id, onCerrar, onDatos }) {
   const [f, setF] = useState(null);
   const [notas, setNotas] = useState("");
   const [guardado, setGuardado] = useState("");
@@ -7157,7 +7164,7 @@ function FichaCliente({ id, onCerrar }) {
     ["Alta", fechaCorta(f.alta), true],
     ["Hoy", textoPlazo(f) || e.label, true],
     ...(f.prueba_hasta ? [[f.estado === "prueba_vencida" ? "Terminó la prueba" : "Fin de la prueba", fechaCorta(f.prueba_hasta), f.prueba_hasta.slice(0, 10) <= hoyIso]] : []),
-    [f.renovacion_vencida ? "Renovación vencida" : "Renovación", f.renueva ? fechaCorta(f.renueva) : "—", false],
+    [f.tramo === "vencido" ? "Cuota vencida" : ["plazo", "retraso"].includes(f.tramo) ? "Cuota por pagar" : "Renovación", f.renueva ? fechaCorta(f.renueva) : "—", false],
   ];
 
   return (
@@ -7204,6 +7211,7 @@ function FichaCliente({ id, onCerrar }) {
       {/* ============ Lo que te paga ============ */}
       <div className="fzb-mitad fzb-din">
         <h3 className="fzb-h">💶 Lo que te paga</h3>
+        <ClaseYDiaDePago f={f} apiGet={apiGet} apiPost={apiPost} apiPatch={apiPatch} onCambiado={(d) => { setF(d); onDatos?.(d); }} />
         <div className="fzb-suma">
           <div className="fzb-k">
             <small>Cuota de su sistema</small>
@@ -7212,7 +7220,7 @@ function FichaCliente({ id, onCerrar }) {
           <span className="fzb-op">+</span>
           <div className="fzb-k"><small>Módulos extra</small><b>{euros(extras)}</b><em>{activos.length ? activos.map((m) => m.nombre).join(" · ") : "ningún módulo"}</em></div>
           <span className="fzb-op">=</span>
-          <div className="fzb-k fzb-tot"><small>Al mes</small><b>{euros(total)}</b><em>lo que cuenta en tus ingresos</em></div>
+          <div className="fzb-k fzb-tot"><small>Al mes</small><b>{euros(total)}</b><em>{f.clase === "prueba" ? "de prueba: no cuenta" : "lo que cuenta en tus ingresos"}</em></div>
         </div>
         <div className="fzb-caja">
           <div className="fzb-tit">✨ Módulos extra <span>{activos.length} de {(f.modulos || []).length} activados</span></div>
@@ -7462,9 +7470,9 @@ function CampusTotales() {
 function ClientesSistemasView({ onIrVista }) {
   // Tablero (11/12/2026): pestañas por sistema y por el taller, columnas por estado; la ficha se abre a la derecha
   return (
-    <ClientesTablero apiGet={apiGet} onIrVista={onIrVista} cabecera={<><PreciosModulos /><CampusTotales /></>}
+    <ClientesTablero apiGet={apiGet} apiPost={apiPost} onIrVista={onIrVista} cabecera={<><PreciosModulos /><CampusTotales /></>}
       accion={({ recargar, sistema }) => <NuevoClienteCentral apiGet={apiGet} apiPost={apiPost} sistemaInicial={sistema} onCreado={() => { setTimeout(recargar, 4000); setTimeout(recargar, 15000); }} />}
-      renderFicha={(id, cerrar) => <FichaCliente id={id} onCerrar={cerrar} />} />
+      renderFicha={(id, cerrar, alCambiar) => <FichaCliente id={id} onCerrar={cerrar} onDatos={alCambiar} />} />
   );
 }
 
@@ -7509,7 +7517,7 @@ function CuadroMandoView({ onIrVista }) {
         background: "radial-gradient(500px circle at 0% 0%, rgba(255,255,255,0.18), transparent 60%), linear-gradient(135deg, #1D4ED8, #0F1B3D)" }}>
         <TrendingUp size={34} />
         <div style={{ flex: 1, minWidth: 220 }}>
-          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", opacity: 0.85 }}>Ingresos fijos al mes</div>
+          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", opacity: 0.85 }}>Contratado al mes</div>
           <div style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.1 }}>{euros(d.ingresos_mes_cents)}</div>
           <div style={{ fontSize: 13, opacity: 0.9 }}>
             {cambio === null ? "Se compara con el mes pasado cuando haya 30 días de datos" : cambio === 0 ? "Igual que hace 30 días" : `${cambio > 0 ? "▲ +" : "▼ "}${euros(cambio)} respecto a hace 30 días`}
@@ -7522,7 +7530,7 @@ function CuadroMandoView({ onIrVista }) {
           )}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: "4px 22px", fontSize: 13 }}>
-          {[["Clientes que pagan", d.pagando], ["En prueba", d.en_prueba], ["Ticket medio", euros(d.ticket_medio_cents)]].map(([k, v]) => (
+          {[["Clientes que pagan", d.pagando], ["Mes de prueba", d.en_prueba], ["Ticket medio", euros(d.ticket_medio_cents)]].map(([k, v]) => (
             <div key={k}><div style={{ opacity: 0.8, fontSize: 11.5 }}>{k}</div><div style={{ fontSize: 20, fontWeight: 800 }}>{v}</div></div>
           ))}
         </div>
@@ -7535,13 +7543,16 @@ function CuadroMandoView({ onIrVista }) {
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 16 }}>
-        <Kpi titulo="Si se quedan los de prueba" valor={`+${euros(d.prueba_potencial_cents || 0)}`} color={d.prueba_potencial_cents ? COLORS.green : COLORS.text}
+        <Kpi titulo="Si siguen tras el mes gratis" valor={`+${euros(d.prueba_potencial_cents || 0)}`} color={d.prueba_potencial_cents ? COLORS.green : COLORS.text}
           sub={d.en_prueba ? (d.prueba_con_cuota < d.en_prueba ? `al mes · ${d.en_prueba - d.prueba_con_cuota} en prueba sin cuota puesta` : "al mes más") : "nadie en prueba ahora"} />
         <Kpi titulo="Altas este mes" valor={d.altas_mes} color={COLORS.green} />
         <Kpi titulo="Bajas este mes" valor={d.bajas_mes} color={d.bajas_mes ? COLORS.rust : COLORS.text} />
         <Kpi titulo="Pruebas que pagan" valor={d.conversion_pct === null ? "—" : `${d.conversion_pct} %`} sub="últimos 90 días" />
         <Kpi titulo="Pruebas que acaban en 7 días" valor={d.pruebas_7_dias} color={d.pruebas_7_dias ? COLORS.statusBlue : COLORS.text} sub="buen momento para llamar" />
-        <Kpi titulo="Renovaciones vencidas" valor={d.renovaciones_vencidas} color={d.renovaciones_vencidas ? COLORS.rust : COLORS.text} />
+        <Kpi titulo="Cobrado este mes" valor={euros(d.cobrado_mes_cents)} color={COLORS.green} sub="cuotas de tus sistemas" />
+        <Kpi titulo="Pendiente de cobro" valor={euros(d.pendiente_cents)} sub={d.pendiente_cents ? [[d.plazo_cents, "en plazo"], [d.retraso_cents, "con retraso"], [d.vencido_cents, "vencido"], [d.suspendido_cents, "suspendidos"]].filter(([c]) => c).map(([c, t]) => `${euros(c)} ${t}`).join(" · ") : "nadie debe nada"} color={d.vencido_cents ? COLORS.rust : COLORS.text} />
+        {d.de_prueba > 0 && <Kpi titulo="Clientes de prueba" valor={d.de_prueba} sub="no cuentan en las cifras" />}
+        <Kpi titulo="Cuotas vencidas" valor={d.renovaciones_vencidas} color={d.renovaciones_vencidas ? COLORS.rust : COLORS.text} />
         <Kpi titulo="Ayudas abiertas" valor={d.ayudas_abiertas} sub={d.respuesta_media_min === null ? "" : `respondes en ${d.respuesta_media_min < 60 ? `${d.respuesta_media_min} min` : `${Math.round(d.respuesta_media_min / 60)} h`} de media`} color={d.ayudas_abiertas ? COLORS.statusAmber : COLORS.text} />
         <Kpi titulo="Sistemas y webs" valor={d.salud.caidos ? `${d.salud.caidos} caído${d.salud.caidos > 1 ? "s" : ""}` : "Todo bien"} sub={`${d.salud.total} vigilados`} color={d.salud.caidos ? COLORS.rust : COLORS.green} />
         <div onClick={() => onIrVista?.("riesgo")} style={{ cursor: "pointer" }}><Kpi titulo="Clientes en riesgo" valor={d.en_riesgo ?? 0} color={d.en_riesgo ? COLORS.rust : COLORS.green} sub="pulsa para verlos" /></div>
@@ -7593,7 +7604,7 @@ function CuadroMandoView({ onIrVista }) {
             const info = SISTEMAS_AYUDA[p.sistema] || { label: p.sistema, color: COLORS.slate };
             const wa = enlaceWhatsapp(p.telefono, "Hola, te escribimos de Firztnet: ");
             const texto = p.tipo === "prueba" ? (p.dias === 0 ? "La prueba termina hoy" : `La prueba termina en ${p.dias} día${p.dias > 1 ? "s" : ""}`)
-              : p.tipo === "vencida" ? "Renovación vencida" : `Renueva en ${p.dias} día${p.dias !== 1 ? "s" : ""}${p.importe_cents ? ` · ${euros(p.importe_cents)}` : ""}`;
+              : p.tipo === "vencida" ? "Cuota vencida" : p.tipo === "plazo" ? "En plazo para pagar" : p.tipo === "retraso" ? "Con retraso, en su margen" : `Renueva en ${p.dias} día${p.dias !== 1 ? "s" : ""}${p.importe_cents ? ` · ${euros(p.importe_cents)}` : ""}`;
             return (
               <div key={`${p.id}-${p.tipo}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: `1px solid ${COLORS.line}` }}>
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: info.color, flexShrink: 0 }} />
@@ -7826,17 +7837,22 @@ function RiesgoView() {
 // Todos los clientes que pagan o van a pagar, por apartados: los que te deben, los próximos 30 días,
 // los que no tienen fecha de renovación, los que están en prueba y los que están al día. Pulsando el nombre se abre su ficha.
 const GRUPOS_COBRO = [
-  { clave: "deben", titulo: "🔴 Te deben", ayuda: "Cuota vencida o sistema suspendido.", color: "#DC2626" },
-  { clave: "proximos", titulo: "🟠 Próximos 30 días", ayuda: "Con el recordatorio preparado.", color: "#D97706" },
+  { clave: "deben", titulo: "🔴 Te deben", ayuda: "Más de 10 días sin pagar, o sistema suspendido.", color: "#DC2626" },
+  { clave: "retraso", titulo: "🟠 Con retraso", ayuda: "Del día 6 al 10: en su margen.", color: "#C2410C" },
+  { clave: "plazo", titulo: "🔵 En plazo", ayuda: "Del día 1 al 5: les toca pagar ahora.", color: "#2563EB" },
+  { clave: "proximos", titulo: "🟡 Próximos 30 días", ayuda: "Con el recordatorio preparado.", color: "#D97706" },
   { clave: "sin_fecha", titulo: "⚠️ Sin fecha de renovación", ayuda: "Pónsela en su panel: si no, Central no puede avisarte de su cobro.", color: "#CA8A04" },
-  { clave: "prueba", titulo: "🧪 En prueba", ayuda: "Su primer cobro llega cuando termina la prueba.", color: "#2563EB" },
+  { clave: "prueba", titulo: "🧪 Mes de prueba", ayuda: "Su primer cobro llega cuando termina la prueba.", color: "#2563EB" },
   { clave: "al_dia", titulo: "🟢 Al día", ayuda: "Renuevan dentro de más de 30 días.", color: "#16A34A" },
 ];
 
 function plazoCobro(c) {
+  const debe = c.cuotas_debidas > 1 ? ` · debe ${c.cuotas_debidas} cuotas` : "";
+  if (c.grupo === "plazo") return `Cuota del ${fechaCorta(c.renueva)}${debe}`;
+  if (c.grupo === "retraso") return `Cuota del ${fechaCorta(c.renueva)}, sin pagar${debe}`;
   if (c.grupo === "deben") {
     if (c.estado === "suspendido") return `Suspendido${c.motivo_suspension ? ` · ${c.motivo_suspension}` : ""}${c.renueva ? ` · cuota del ${fechaCorta(c.renueva)}` : ""}`;
-    return c.renueva ? `Vencida el ${fechaCorta(c.renueva)}` : "Cuota vencida";
+    return c.renueva ? `Vencida el ${fechaCorta(c.renueva)}${debe}` : "Cuota vencida";
   }
   if (c.grupo === "proximos") return c.dias === 0 ? "Se renueva hoy" : `Se renueva el ${fechaCorta(c.renueva)} (en ${c.dias} día${c.dias > 1 ? "s" : ""})`;
   if (c.grupo === "al_dia") return `Renueva el ${fechaCorta(c.renueva)} (en ${c.dias} días)`;
@@ -7885,9 +7901,9 @@ function CobrosView() {
   return (
     <div className="fz-cl">
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 14 }}>
-        <StatCard label="Total al mes (los que pagan)" value={euros(resumen.total_mes_cents || 0)} icon={TrendingUp} accent={COLORS.green} />
-        <StatCard label="Por cobrar (30 días y vencidas)" value={euros(resumen.por_cobrar_cents || 0)} icon={Banknote} accent={COLORS.amber} />
-        <StatCard label="Te deben" value={resumen.deben || 0} icon={Flame} accent={COLORS.rust} />
+        <StatCard label="Contratado al mes" value={euros(resumen.total_mes_cents || 0)} icon={TrendingUp} accent={COLORS.green} />
+        <StatCard label="Pendiente ahora" value={euros(resumen.pendiente_cents || 0)} icon={Banknote} accent={COLORS.amber} />
+        <StatCard label="Vencido" value={euros((resumen.vencido_cents || 0) + (resumen.suspendido_cents || 0))} icon={Flame} accent={COLORS.rust} />
         <StatCard label="Clientes" value={clientes.length} icon={Users} accent={COLORS.slate} />
       </div>
       <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>Aquí están todos tus clientes que pagan o van a pagar. Pulsa el nombre para abrir su ficha. Cada mañana a las 9:00 te llega un Telegram con las cuotas que se renuevan en 3 días o ya vencidas; el recordatorio por WhatsApp o por correo solo sale cuando pulsas.</div>
@@ -7901,7 +7917,7 @@ function CobrosView() {
       {GRUPOS_COBRO.map((g) => {
         const filas = visibles.filter((c) => c.grupo === g.clave);
         if (!filas.length) return null;
-        const suma = filas.reduce((s, c) => s + (c.importe_cents || 0), 0);
+        const suma = filas.reduce((s, c) => s + (c.importe_cents || 0) * (["deben", "retraso", "plazo"].includes(g.clave) ? c.cuotas_debidas : 1), 0);
         const cerrado = cerrados[g.clave];
         return (
           <section key={g.clave} style={{ marginBottom: 18 }}>
@@ -7927,7 +7943,7 @@ function CobrosView() {
                           <span style={{ fontSize: 11, color: info.color, fontWeight: 700 }}>· {info.label}</span>
                           <div style={{ fontSize: 12.5, color: urgente ? COLORS.rust : COLORS.textDim, fontWeight: urgente ? 700 : 400 }}>
                             {plazoCobro(c)}
-                            {c.importe_cents ? ` · ${euros(c.importe_cents)}${c.meses_cuota > 1 ? ` cada ${c.meses_cuota} meses` : ""}${c.grupo === "prueba" ? (c.meses_cuota > 1 ? " cuando pague" : " al mes cuando pague") : ""}` : " · sin cuota apuntada"}
+                            {c.importe_cents ? ` · ${euros(c.importe_cents)}${c.meses_cuota > 1 ? ` cada ${c.meses_cuota} meses` : ""}${c.cuotas_debidas > 1 ? ` cada una, ${euros(c.importe_cents * c.cuotas_debidas)} en total` : ""}${c.grupo === "prueba" ? (c.meses_cuota > 1 ? " cuando pague" : " al mes cuando pague") : ""}` : " · sin cuota apuntada"}
                           </div>
                           {(c.contacto_nombre || c.contacto_telefono) && <div style={{ fontSize: 11.5, color: COLORS.textDim }}>{c.contacto_nombre || ""}{c.contacto_telefono ? `${c.contacto_nombre ? " · " : ""}${c.contacto_telefono}` : ""}</div>}
                         </div>
@@ -7962,11 +7978,11 @@ function CobrosView() {
               <div>
                 <small>{(SISTEMAS_AYUDA[abierto.sistema] || { label: abierto.sistema }).label}</small>
                 <h2>{abierto.nombre}</h2>
-                <div style={{ fontSize: 12.5, color: COLORS.textDim }}>{plazoCobro(abierto)}</div>
+                <div style={{ fontSize: 12.5, color: COLORS.textDim }}>{abierto.grupo ? plazoCobro(abierto) : textoPlazo(abierto)}</div>
               </div>
             </div>
             <div className="fz-cl-ficha-cuerpo">
-              <FichaCliente id={abierto.id} onCerrar={() => setAbierto(null)} />
+              <FichaCliente id={abierto.id} onCerrar={() => setAbierto(null)} onDatos={(d) => { setAbierto((a) => a && { ...a, ...d, grupo: null }); cargar(); }} />
             </div>
           </aside>
         </>
@@ -7981,7 +7997,7 @@ function CobrosView() {
 const COLOR_SECCION_INGRESOS = { reparaciones: "#F59E0B", otras: "#64748B" };
 const colorSeccion = (k) => (SISTEMAS_AYUDA[k] || {}).color || COLOR_SECCION_INGRESOS[k] || COLORS.slate;
 const ESTADO_INGRESOS = {
-  al_dia: ["Al día", "#16A34A"], debe: ["Debe", "#DC2626"], suspendido: ["Suspendido", "#DC2626"],
+  al_dia: ["Al día", "#16A34A"], retraso: ["Con retraso", "#C2410C"], de_prueba: ["De prueba", "#64748B"], debe: ["Debe", "#DC2626"], suspendido: ["Suspendido", "#DC2626"],
   prueba: ["En prueba", "#2563EB"], sin_fecha: ["Sin fecha", "#CA8A04"], baja: ["De baja", "#64748B"],
 };
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -8060,7 +8076,7 @@ function IngresosView() {
         <StatCard label="Cobrado este mes" value={euros(resumen.este_mes_cents)} icon={Banknote} accent={COLORS.green}
           sub={variacion === null ? "Sin cobros el mes pasado" : `${variacion >= 0 ? "▲" : "▼"} ${Math.abs(variacion)} % frente al mes pasado (${euros(resumen.mes_anterior_cents)})`} />
         <StatCard label="Cobrado este año" value={euros(resumen.este_ano_cents)} icon={TrendingUp} accent={COLORS.amber} />
-        <StatCard label="Cuotas fijas al mes" value={euros(resumen.cuotas_mes_cents)} icon={Calendar} accent="#6366F1" sub="Lo que te dejan cada mes los clientes que pagan" />
+        <StatCard label="Contratado al mes" value={euros(resumen.cuotas_mes_cents)} icon={Calendar} accent="#6366F1" sub="Lo que te dejan cada mes los clientes que pagan" />
         <StatCard label="Cobrado en total" value={euros(resumen.total_cents)} icon={Layers} accent={COLORS.slate} />
       </div>
 
@@ -8224,7 +8240,7 @@ function IngresosView() {
 const ESTADO_TIENDA = {
   prueba: ["En prueba", "#2563EB"], activa: ["Activa", "#16A34A"], suspendida: ["Suspendida", "#DC2626"], baja: ["De baja", "#64748B"],
 };
-const TIENDA_VACIA = { nombre: "", nif: "", contacto_nombre: "", contacto_telefono: "", contacto_email: "", modo: "cuota", cuota: "", max_equipos: 1, dias_gracia: 7, dias_sin_conexion: 15, notas: "" };
+const TIENDA_VACIA = { nombre: "", nif: "", contacto_nombre: "", contacto_telefono: "", contacto_email: "", modo: "cuota", cuota: "", max_equipos: 1, dias_gracia: 9, dias_sin_conexion: 15, notas: "" };
 
 function haceCuanto(iso) {
   if (!iso) return "nunca";
@@ -8261,7 +8277,17 @@ function FormTienda({ inicial, onGuardar, onCancelar }) {
         </label>
         {campo("cuota", f.modo === "cuota" ? "Cuota al mes (€)" : "Precio pagado (€)", { inputMode: "decimal" })}
         {campo("max_equipos", "Ordenadores con el programa", { type: "number", min: 1, max: 20 })}
-        {f.modo === "cuota" && campo("dias_gracia", "Días de margen si no paga", { type: "number", min: 0, max: 60 })}
+        {f.modo === "cuota" && campo("dias_gracia", "Días de margen si no paga", { type: "number", min: 9, max: 60 })}
+        {!inicial?.id && f.modo === "cuota" && (
+          <label style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>Día de pago
+            <select style={inputStyle} value={f.dia_pago ?? 1} onChange={(e) => setF({ ...f, dia_pago: Number(e.target.value) })}>{DIAS_PAGO.map((n) => <option key={n} value={n}>El {n} de cada mes</option>)}</select>
+          </label>
+        )}
+        {!inicial?.id && (
+          <div style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600, display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>Tipo de cliente
+            <BotonesClase valor={f.clase || "real"} onElegir={(v) => setF({ ...f, clase: v })} />
+          </div>
+        )}
         {f.modo === "cuota" && campo("dias_sin_conexion", "Días máximo sin internet", { type: "number", min: 3, max: 90 })}
       </div>
       <label style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600, display: "block", marginTop: 10 }}>Notas
@@ -8299,7 +8325,7 @@ function PuntoVentaView() {
   useEffect(() => { if (abierta) apiGet(`/central/pos/tiendas/${abierta}`).then(setDetalle).catch(() => setDetalle(null)); else setDetalle(null); }, [abierta, tiendas]);
 
   async function crear(f) {
-    const r = await apiPost("/central/pos/tiendas", f);
+    const r = await apiPost("/central/pos/tiendas", { clase: "real", dia_pago: 1, ...f });
     setNueva(false);
     setCodigo({ nombre: r.nombre, codigo: r.codigo, telefono: f.contacto_telefono, nuevo: true });
     await cargar();
@@ -8371,16 +8397,17 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
   }
 
   if (!tiendas) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
-  const activas = tiendas.filter((t) => t.estado === "activa");
+  const reales = tiendas.filter((t) => t.clase !== "prueba"); // las de prueba se ven en la lista, pero no cuentan
+  const activas = reales.filter((t) => t.estado === "activa");
   const mensual = activas.filter((t) => t.modo === "cuota").reduce((s, t) => s + (t.cuota || 0), 0);
-  const impagos = tiendas.filter((t) => t.impago);
+  const impagos = reales.filter((t) => t.impago);
   const sinNoticias = tiendas.filter((t) => ["activa", "prueba"].includes(t.estado) && t.equipos.some((e) => e.activo && (e.sin_noticias_horas === null || e.sin_noticias_horas > 24)));
   const caja = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 14, marginBottom: 12 };
   const boton = (bg, color, borde) => ({ ...btnStyle(bg, color, borde), flex: "none", padding: "6px 10px", fontSize: 11.5 });
 
   return (
     <div>
-      {pagando && <VentanaCobro unidad="mes" sinCuotas={pagando.modo !== "cuota"} cliente={{ nombre: pagando.nombre, importe_cents: Math.round((pagando.cuota || 0) * 100) }}
+      {pagando && <VentanaCobro unidad="mes" sinCuotas={pagando.modo !== "cuota"} cliente={{ nombre: pagando.nombre, importe_cents: Math.round((pagando.cuota || 0) * 100), primer_pago: pagando.primer_pago }}
         enviar={({ cuotas, ...d }) => apiPost(`/central/pos/tiendas/${pagando.id}/pago`, { ...d, meses: cuotas })} onHecho={(r) => pagoHecho(pagando, r)} onCerrar={() => setPagando(null)} />}
       {config && !config.licencias && (
         <div style={{ ...caja, borderColor: "#FCA5A5", background: "#FEF2F2", color: "#991B1B", fontSize: 13 }}>
@@ -8389,13 +8416,13 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
       )}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 14 }}>
         <StatCard label="Tiendas activas" value={activas.length} icon={Store} accent={COLORS.green} />
-        <StatCard label="En prueba" value={tiendas.filter((t) => t.estado === "prueba").length} icon={Calendar} accent={COLORS.amber} />
+        <StatCard label="Mes de prueba" value={reales.filter((t) => t.estado === "prueba").length} icon={Calendar} accent={COLORS.amber} />
         <StatCard label="Cuotas al mes" value={mensual.toLocaleString("es-ES", { style: "currency", currency: "EUR" })} icon={Banknote} accent={COLORS.green} />
         <StatCard label="Impagos" value={impagos.length} icon={Flame} accent={COLORS.rust} />
         <StatCard label="Sin noticias +24 h" value={sinNoticias.length} icon={Activity} accent={COLORS.rust} />
       </div>
       <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>
-        Cada tienda funciona en su ordenador aunque no tenga internet. Cuando hay conexión, cada 10 minutos te manda sus ventas del día (solo totales), su versión y su copia de seguridad cifrada, y recoge su licencia. Si un día deja de pagar, en su siguiente conexión deja de poder vender (pero puede consultar sus datos).
+        Cada tienda funciona en su ordenador aunque no tenga internet. Cuando hay conexión, cada 10 minutos te manda sus ventas del día (solo totales), su versión y su copia de seguridad cifrada, y recoge su licencia. Si no paga, pasado su margen (como pronto el día 11), en su siguiente conexión deja de poder vender (pero puede consultar sus datos).
       </div>
       {aviso && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: aviso.startsWith("✓") ? COLORS.green : COLORS.rust }}>{aviso}</div>}
 
@@ -8457,7 +8484,10 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
                 <div style={{ minWidth: 0 }}>
                   <strong style={{ fontSize: 14.5 }}>{t.nombre}</strong>{" "}
                   <span style={{ fontSize: 11, fontWeight: 700, color: estadoColor }}>· {estadoTxt}</span>
-                  {t.impago && <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.rust }}> · Cuota vencida</span>}
+                  {t.clase === "prueba" ? <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.textDim }}> · De prueba, no cuenta</span>
+                    : t.impago ? <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.rust }}> · Cuota vencida</span>
+                    : t.tramo === "retraso" ? <span style={{ fontSize: 11, fontWeight: 700, color: "#C2410C" }}> · Con retraso</span>
+                    : t.tramo === "plazo" ? <span style={{ fontSize: 11, fontWeight: 700, color: "#2563EB" }}> · En plazo para pagar</span> : null}
                   <div style={{ fontSize: 12.5, color: COLORS.textDim, marginTop: 2 }}>
                     {t.modo === "cuota" ? `Cuota ${(t.cuota || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" })}/mes` : "Pago único"}
                     {t.estado === "prueba" && t.prueba_hasta && ` · prueba hasta el ${fechaCorta(t.prueba_hasta)}`}

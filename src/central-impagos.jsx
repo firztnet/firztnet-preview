@@ -105,7 +105,7 @@ export default function ImpagoAutomatico({ apiGet, apiPost, recargar }) {
         <div className="fz-imp-cuerpo">
           <div className="fz-imp-ajustes">
             <label>Días de margen tras vencer la cuota
-              <input type="number" min="1" max="90" defaultValue={config.dias} key={`d${config.dias}`}
+              <input type="number" min="10" max="90" defaultValue={config.dias} key={`d${config.dias}`}
                 onBlur={(e) => { const v = parseInt(e.target.value, 10); if (v && v !== config.dias) guardar({ dias: v, aviso_dias: Math.min(config.aviso_dias, v) }); }} />
             </label>
             <label>Avisar al cliente antes (días)

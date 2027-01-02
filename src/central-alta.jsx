@@ -2,6 +2,7 @@
 // sistemas sin salir de Central: eliges el sistema, rellenas sus datos y Central se lo pide a ese sistema, que lo
 // crea igual que su superadministrador. La clave temporal del titular se enseña UNA sola vez (Central no la guarda):
 // cópiala o mándasela por WhatsApp antes de cerrar. En unos segundos el cliente aparece en tu lista.
+import { BotonesClase, DIAS_PAGO } from "./central-clases.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { Coffee, Scissors, Home, Truck, Recycle, Wallet, Car, CircleParking, Plane, UserPlus, X, Copy, Check, MessageCircle, ArrowLeft, ExternalLink } from "lucide-react";
 
@@ -21,7 +22,7 @@ const POR_CLAVE = Object.fromEntries(SISTEMAS.map((s) => [s.k, s]));
 
 const aSlug = (t) => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
-const VACIO = { nombre: "", slug: "", titular_nombre: "", titular_email: "", telefono: "", dias_prueba: "30", cuota: "", razon_social: "", nif: "", notas: "", opciones: {} };
+const VACIO = { clase: "real", dia_pago: "1", nombre: "", slug: "", titular_nombre: "", titular_email: "", telefono: "", dias_prueba: "30", cuota: "", razon_social: "", nif: "", notas: "", opciones: {} };
 const telWa = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length === 9 ? `34${d}` : d; };
 
 export default function NuevoClienteCentral({ apiGet, apiPost, onCreado, sistemaInicial }) {
@@ -66,7 +67,7 @@ export default function NuevoClienteCentral({ apiGet, apiPost, onCreado, sistema
     e.preventDefault();
     setError(""); setEnviando(true);
     try {
-      const r = await apiPost("/central/alta", { ...f, sistema, slug: aSlug(f.slug), dias_prueba: f.dias_prueba === "" ? 30 : Number(f.dias_prueba) });
+      const r = await apiPost("/central/alta", { ...f, sistema, slug: aSlug(f.slug), dia_pago: Number(f.dia_pago), dias_prueba: f.dias_prueba === "" ? 30 : Number(f.dias_prueba) });
       setHecho({ ...r, telefono: f.telefono, titular: f.titular_nombre });
     } catch (err) {
       setError(err.message || "No se ha podido dar de alta");
@@ -137,7 +138,11 @@ export default function NuevoClienteCentral({ apiGet, apiPost, onCreado, sistema
                 </fieldset>
                 <fieldset>
                   <legend>Condiciones</legend>
-                  <label><span>Días de prueba</span><input type="number" min={0} max={365} {...campo("dias_prueba")} /><small>0 = activo desde hoy</small></label>
+                  <div className="ancho fz-alta-clase"><span>¿Qué es?</span>
+                    <BotonesClase valor={f.clase} onElegir={(v) => setF((x) => ({ ...x, clase: v }))} />
+                    <small>{f.clase === "prueba" ? "Lo usas tú para probar: no cuenta en las cifras" : "Cliente de verdad, aunque empiece con un mes gratis"}</small></div>
+                  <label><span>Día de pago</span><select {...campo("dia_pago")}>{DIAS_PAGO.map((n) => <option key={n} value={n}>El {n} de cada mes</option>)}</select></label>
+                  <label><span>Días gratis</span><input type="number" min={0} max={365} {...campo("dias_prueba")} /><small>0 = activo desde hoy</small></label>
                   <label><span>Cuota al mes (€)</span><input inputMode="decimal" placeholder="Ej.: 39,90" maxLength={10} {...campo("cuota")} /></label>
                   {sistema === "hosteleria" && (
                     <label><span>Carta para empezar</span>

@@ -793,3 +793,36 @@ a.fz-lz-pos,a.fz-lz-pos:hover{text-decoration:none;box-sizing:border-box}
 .fz-pago-resumen { font-size: 15px; padding: 10px 12px; border-radius: 10px; background: #f1f5f9; }
 .fz-pago-nota { margin: 0; font-size: 12.5px; opacity: .8; }
 .fz-pago-ojo { font-size: 13px; font-weight: 600; color: #b91c1c; }
+
+/* Clientes reales o de prueba (enero de 2027) */
+.fz-clase { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #fff; flex: none; }
+.fz-clase button, .fz-clasificar .fz-clase button { border: 0; background: none; color: #334155; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 13px; min-height: 38px; cursor: pointer; }
+.fz-clase button + button { border-left: 1px solid #cbd5e1; }
+.fz-clase button.real { background: #15803d; color: #fff; }
+.fz-clase button.prueba { background: #475569; color: #fff; }
+.fz-clase button:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+.fz-clase button:disabled { opacity: .6; cursor: default; }
+.fz-sin-clase { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 16px; border: 1px solid #fcd34d; border-radius: 14px; background: #fffbeb; color: #713f12; }
+.fz-sin-clase > div { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.fz-sin-clase b { font-size: 14.5px; }
+.fz-sin-clase button.fz-c-btn.pri, .fz-clasificar button.fz-c-btn { flex: none; min-height: 42px; padding: 9px 18px; }
+.fz-pago.fz-clasificar { width: min(640px, calc(100vw - 24px)); display: flex; flex-direction: column; overflow: hidden; }
+.fz-clasificar ul { list-style: none; margin: 0; padding: 0; overflow: auto; min-height: 0; flex: 1 1 auto; }
+.fz-clasificar li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 9px 2px; border-top: 1px solid #e2e8f0; }
+.fz-clasificar li > div:first-child { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; font-size: 14px; }
+.fz-clasificar small { display: block; font-size: 12px; color: #475569; }
+.fz-ficha-clase { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.fz-ficha-clase > div { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.fz-ficha-clase small { font-size: 11.5px; font-weight: 700; color: var(--tx2); }
+.fz-ficha-clase em { font-style: normal; font-size: 12px; color: var(--tx2); }
+.fz-ficha-clase em.ojo { color: #b45309; font-weight: 700; }
+.fz-ficha-clase select { font: inherit; font-size: 13px; min-height: 38px; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; }
+.fz-pago fieldset { border: 1px solid #cbd5e1; border-radius: 10px; margin: 0; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+.fz-pago legend { font-size: 13px; font-weight: 700; padding: 0 4px; }
+.fz-pago fieldset label { flex-direction: row; align-items: center; gap: 9px; font-weight: 500; min-height: 30px; }
+.fz-pago input[type="radio"] { min-height: 0; width: 18px; height: 18px; padding: 0; flex: none; }
+.fz-alta-clase { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; grid-column: 1 / -1; }
+.fz-alta-clase > span { font-size: 12.5px; font-weight: 700; }
+.fz-alta-clase small { font-size: 11.5px; color: #475569; }
+/* En el móvil la ficha se salía por la derecha: la columna no puede ser más ancha que la pantalla */
+@media (max-width:1100px){.fzb{grid-template-columns:minmax(0,1fr)}.fzb-mitad{min-width:0}}

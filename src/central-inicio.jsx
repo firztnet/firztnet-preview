@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Banknote, CalendarClock, CircleAlert, DatabaseBackup, Layers, UserRoundX } from "lucide-react";
 import ListasEnCuarentena from "./central-cuarentena.jsx";
+import { ClientesSinClasificar } from "./central-clases.jsx";
 
 const NOMBRE_SISTEMA = {
   hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", viajes: "Viajes", pos: "Punto de venta", reparaciones: "Reparaciones", central: "Central",
@@ -162,21 +163,23 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
   const nombreBonito = (nombre || "").charAt(0).toUpperCase() + (nombre || "").slice(1);
   const hoy = ahora.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-  // Cobros: vencidos y los que renuevan en 14 días
-  const { vencidos, proximos } = useMemo(() => ({
-    vencidos: (cobros || []).filter((c) => c.vencida),
-    proximos: (cobros || []).filter((c) => !c.vencida && c.dias <= 14),
+  // Cobros: vencidos (desde el día 11), con retraso (6 al 10), en plazo (1 al 5) y los que renuevan en 14 días
+  const { vencidos, retrasados, enPlazo, proximos } = useMemo(() => ({
+    vencidos: (cobros || []).filter((c) => c.tramo === "vencido"),
+    retrasados: (cobros || []).filter((c) => c.tramo === "retraso"),
+    enPlazo: (cobros || []).filter((c) => c.tramo === "plazo"),
+    proximos: (cobros || []).filter((c) => c.tramo === "proximo" && c.dias <= 14),
   }), [cobros]);
-  const sumaVencida = vencidos.reduce((s, c) => s + (c.importe_cents || 0), 0);
-  const sumaProxima = proximos.reduce((s, c) => s + (c.importe_cents || 0), 0);
+  const debido = (c) => (c.importe_cents || 0) * Math.max(1, c.cuotas_debidas || 1);
 
-  // Clientes: al día / por renovar / vencidos / en prueba
-  const alDia = Math.max(0, (cuadro?.pagando || 0) - vencidos.length - proximos.length);
+  // Clientes reales: al día / por renovar / pagando estos días / vencidos / en su mes de prueba
+  const alDia = Math.max(0, (cuadro?.pagando || 0) - vencidos.length - retrasados.length - enPlazo.length - proximos.length);
   const tramos = [
     { nombre: "Al día", valor: alDia, color: "var(--q-bien)" },
     { nombre: "Renuevan en 14 días", valor: proximos.length, color: "var(--q-ojo)" },
+    { nombre: "En plazo o con retraso", valor: enPlazo.length + retrasados.length, color: "#ea7317" },
     { nombre: "Vencidos", valor: vencidos.length, color: "var(--q-mal)" },
-    { nombre: "En prueba", valor: cuadro?.en_prueba || 0, color: "var(--q-azul)" },
+    { nombre: "Mes de prueba", valor: cuadro?.en_prueba || 0, color: "var(--q-azul)" },
   ];
   const totalBarra = Math.max(cuadro?.clientes || 0, tramos.reduce((s, t) => s + t.valor, 0)) || 1;
 
@@ -194,6 +197,7 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
 
   // Lo que viene, por fecha: renovaciones y pruebas que terminan
   const agenda = [
+    ...enPlazo.map((c) => ({ clave: `e${c.id}`, dias: 0, nombre: c.nombre, que: "En plazo para pagar", sistema: c.sistema, importe: debido(c), vista: "cobros" })),
     ...proximos.map((c) => ({ clave: `c${c.id}`, dias: c.dias, nombre: c.nombre, que: "Renueva", sistema: c.sistema, importe: c.importe_cents, vista: "cobros" })),
     ...(cuadro?.proximos || []).filter((p) => p.tipo === "prueba").map((p) => ({ clave: `p${p.id}`, dias: p.dias, nombre: p.nombre, que: "Termina la prueba", sistema: p.sistema, vista: "clientes-sistemas" })),
   ].sort((a, b) => a.dias - b.dias);
@@ -216,16 +220,18 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
       </div>
 
       <ListasEnCuarentena apiGet={apiGet} apiPost={apiPost} />
+      <ClientesSinClasificar apiGet={apiGet} apiPost={apiPost} onCambio={cargar} />
 
       <section className="fzq-kpis" aria-label="Indicadores principales">
-        <Indicador titulo="Ingresos mensuales" Icono={Banknote} valor={cuadro ? Math.round(cuadro.ingresos_mes_cents / 100).toLocaleString("es-ES", { useGrouping: "always" }) : "…"} unidad="€/mes" onClick={() => onIrVista("cuadro")}>
+        <Indicador titulo="Contratado al mes" Icono={Banknote} valor={cuadro ? Math.round(cuadro.ingresos_mes_cents / 100).toLocaleString("es-ES", { useGrouping: "always" }) : "…"} unidad="€/mes" onClick={() => onIrVista("cuadro")}>
           {cambio === null ? "Se compara cuando haya 30 días de datos" : cambio === 0 ? "Igual que hace 30 días" : <><b className={tonoCambio}>{textoCambio}</b> frente a hace 30 días</>}
         </Indicador>
-        <Indicador titulo="Cobros pendientes" Icono={CalendarClock} valor={cobros === null ? "…" : Math.round((sumaVencida + sumaProxima) / 100).toLocaleString("es-ES", { useGrouping: "always" })} unidad="€" onClick={() => onIrVista("cobros")}>
-          {cobros === null ? "Cargando…" : vencidos.length ? <b className="fzq-tx-mal">{euros(sumaVencida)} atrasados</b> : "Nada atrasado"}
+        <Indicador titulo="Cobros pendientes" Icono={CalendarClock} valor={cuadro ? Math.round(cuadro.pendiente_cents / 100).toLocaleString("es-ES", { useGrouping: "always" }) : "…"} unidad="€" onClick={() => onIrVista("cobros")}>
+          {!cuadro ? "Cargando…" : cuadro.vencido_cents + cuadro.suspendido_cents ? <b className="fzq-tx-mal">{euros(cuadro.vencido_cents + cuadro.suspendido_cents)} vencidos</b>
+            : cuadro.retraso_cents ? <b className="fzq-tx-ojo">{euros(cuadro.retraso_cents)} con retraso</b> : cuadro.plazo_cents ? "Todo en plazo" : "Nada pendiente"}
         </Indicador>
         <Indicador titulo="Clientes" Icono={Layers} valor={cuadro ? cuadro.clientes : "…"} onClick={() => onIrVista("clientes-sistemas")}>
-          {cuadro ? `${cuadro.pagando} pagando, ${cuadro.en_prueba} en prueba` : "Cargando…"}
+          {cuadro ? `${cuadro.pagando} pagando, ${cuadro.en_prueba} en mes de prueba` : "Cargando…"}
         </Indicador>
         <Indicador titulo="Sistemas conectados" Icono={Activity} valor={salud ? enMarcha : "…"} unidad={salud ? `de ${sistemas.length}` : ""} onClick={() => onIrVista("estado-sistemas")}>
           {salud === null ? "Comprobando…" : salud === false ? "No se pudo consultar el estado"
@@ -241,8 +247,9 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
           <Tarjeta titulo="Evolución de ingresos" enlace="Cuadro de mando" onEnlace={() => onIrVista("cuadro")}>
             <div className="fzq-ingresos">
               <div className="fzq-resumen">
-                <span>Al mes<b>{cuadro ? euros(cuadro.ingresos_mes_cents) : "…"}</b></span>
+                <span>Contratado al mes<b>{cuadro ? euros(cuadro.ingresos_mes_cents) : "…"}</b></span>
                 <span>Al año<b>{cuadro ? euros(cuadro.ingresos_anual_cents) : "…"}</b></span>
+                <span>Cobrado este mes<b>{cuadro ? euros(cuadro.cobrado_mes_cents) : "…"}</b></span>
                 {cambio !== null && <span>Últimos 30 días<b className={tonoCambio}>{textoCambio || "Sin cambios"}</b></span>}
               </div>
               {cuadro ? <GraficaIngresos historia={cuadro.historia || []} /> : <p className="fzq-vacio fzq-lienzo-vacio">Cargando…</p>}
@@ -277,11 +284,12 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
               {caidos.map((s) => <Aviso key={s.id || s.nombre} tono="mal" Icono={CircleAlert} titulo={`${s.nombre} no responde`} detalle="Incidencia en un sistema" dato="Caído" onClick={() => onIrVista("estado-sistemas")} />)}
               {lentos.map((s) => <Aviso key={s.id || s.nombre} tono="ojo" Icono={CircleAlert} titulo={`${s.nombre} va lento`} detalle="Tarda más de lo normal" dato="Lento" onClick={() => onIrVista("estado-sistemas")} />)}
               {vencidos.slice(0, 4).map((c) => (
-                <Aviso key={`v${c.id}`} tono="mal" Icono={Banknote} titulo={c.nombre} dato={c.importe_cents ? euros(c.importe_cents) : "—"} onClick={() => onIrVista("cobros")}
-                  detalle={`${c.dias < 0 ? `Venció hace ${-c.dias} ${enDias(-c.dias)}` : "Cuota vencida"} · ${NOMBRE_SISTEMA[c.sistema] || c.sistema}`} />
+                <Aviso key={`v${c.id}`} tono="mal" Icono={Banknote} titulo={c.nombre} dato={c.importe_cents ? euros(debido(c)) : "—"} onClick={() => onIrVista("cobros")}
+                  detalle={`${c.cuotas_debidas > 1 ? `Debe ${c.cuotas_debidas} cuotas` : c.dias < 0 ? `Venció hace ${-c.dias} ${enDias(-c.dias)}` : "Cuota vencida"} · ${NOMBRE_SISTEMA[c.sistema] || c.sistema}`} />
               ))}
               {masAviso > 0 && <p className="fzq-mas">y {masAviso} {masAviso === 1 ? "cobro vencido" : "cobros vencidos"} más</p>}
-              {cobros && !vencidos.length && <Aviso tono="nada" Icono={Banknote} titulo="Cobros vencidos" detalle="Todo cobrado" dato="0" onClick={() => onIrVista("cobros")} />}
+              {cobros && !vencidos.length && <Aviso tono="nada" Icono={Banknote} titulo="Cobros vencidos" detalle="Ninguno" dato="0" onClick={() => onIrVista("cobros")} />}
+              {retrasados.length > 0 && <Aviso tono="ojo" Icono={Banknote} titulo="Cuotas con retraso" detalle="En su margen de 5 días más" dato={retrasados.length} onClick={() => onIrVista("cobros")} />}
               <Aviso tono={cuadro?.en_riesgo ? "ojo" : "nada"} Icono={UserRoundX} titulo="Clientes en riesgo" detalle={cuadro?.en_riesgo ? "Podrías perderlos" : "Ninguno por ahora"} dato={cuadro?.en_riesgo ?? "…"} onClick={() => onIrVista("riesgo")} />
               <Aviso tono={cuadro?.copias_mal ? "ojo" : "nada"} Icono={DatabaseBackup} titulo="Copias de seguridad" detalle={cuadro?.copias_mal ? "Por revisar" : "Ninguna por revisar"} dato={cuadro?.copias_mal ?? "…"} onClick={() => onIrVista("estado-sistemas")} />
             </div>
@@ -307,6 +315,7 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
             <div className="fzq-clientes">
               <div className="fzq-barra" aria-hidden="true">{tramos.filter((t) => t.valor > 0).map((t) => <i key={t.nombre} style={{ width: `${(100 * t.valor) / totalBarra}%`, background: t.color }} />)}</div>
               {tramos.map((t) => <div key={t.nombre} className="fzq-leyenda"><i style={{ background: t.color }} />{t.nombre}<b>{t.valor}</b></div>)}
+              {cuadro?.de_prueba > 0 && <p className="fzq-nota">Aparte, {cuadro.de_prueba} de prueba que no {cuadro.de_prueba === 1 ? "cuenta" : "cuentan"}.</p>}
             </div>
           </Tarjeta>
         </div>

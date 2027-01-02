@@ -6,6 +6,7 @@
 // Al pulsar un cliente se abre su ficha a la derecha.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Coffee, Scissors, Home, Truck, Recycle, Wallet, ShoppingBasket, Wrench, Layers, Car, CircleParking, Plane } from "lucide-react";
+import { ClientesSinClasificar } from "./central-clases.jsx";
 import "./central.css";
 
 export const NOMBRES_SISTEMA_CLIENTES = {
@@ -20,9 +21,11 @@ const nombreSis = (k) => NOMBRES_SISTEMA_CLIENTES[k] || k || "Otro";
 // [clave, nombre de la pestaña, tono, nombre en cada fila]: tono "mal" (actuar ya), "aviso" (pronto) o "" (neutro)
 const EST_SIS = [
   ["suspendido", "Suspendidos", "mal", "Suspendido"],
-  ["atrasado", "Pago atrasado", "mal", "Pago atrasado"],
-  ["prueba", "En prueba", "", "En prueba"], // incluye las que terminan ya y las terminadas, con su nota
+  ["atrasado", "Pago vencido", "mal", "Pago vencido"],
+  ["retraso", "Con retraso", "aviso", "Con retraso"], // del día 6 al 10: todavía en margen
+  ["prueba", "Mes de prueba", "", "Mes de prueba"], // incluye las que terminan ya y las terminadas, con su nota
   ["corriente", "Al corriente", "", "Al corriente"],
+  ["inventado", "De prueba (no cuentan)", "", "De prueba"],
   ["baja", "De baja", "", "De baja"],
 ];
 const EST_TALLER = [
@@ -41,10 +44,12 @@ const fechaCorta = (iso) => { try { return new Date(iso).toLocaleDateString("es-
 const iniciales = (n) => String(n || "?").replace(/[^\p{L}\p{N} ]/gu, "").split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
 
 export function estadoSistema(l) {
+  if (l.clase === "prueba" && l.estado !== "baja") return "inventado";
   if (l.estado === "suspendido") return "suspendido";
   if (l.estado === "baja") return "baja";
   if (l.estado === "prueba" || l.estado === "prueba_vencida") return "prueba";
-  if (l.renovacion_vencida || (l.estado === "activo" && l.dias !== null && l.dias !== undefined && l.dias < 0)) return "atrasado";
+  if (l.tramo === "vencido") return "atrasado";
+  if (l.tramo === "retraso") return "retraso";
   return "corriente";
 }
 
@@ -53,9 +58,14 @@ function plazoSistema(l, e) {
   if (e === "baja") return "Ya no usa el sistema";
   if (e === "prueba") {
     if (l.estado === "prueba_vencida") return l.prueba_hasta ? `La prueba terminó el ${fechaCorta(l.prueba_hasta)}` : "La prueba terminó";
-    if (l.dias === null || l.dias === undefined) return "En prueba";
+    if (l.dias === null || l.dias === undefined) return "En su mes de prueba";
     return l.dias <= 0 ? "La prueba termina hoy" : l.dias === 1 ? "La prueba termina mañana" : `Le quedan ${l.dias} días de prueba`;
   }
+  if (e === "inventado") return "Cliente de prueba: no cuenta en las cifras";
+  const debe = l.cuotas_debidas > 1 ? ` · debe ${l.cuotas_debidas} cuotas` : "";
+  if (e === "retraso") return `Cuota del ${fechaCorta(l.renueva)}, margen hasta el ${fechaCorta(l.margen_hasta)}${debe}`;
+  if (l.tramo === "plazo") return `Puede pagar hasta el ${fechaCorta(l.pagar_hasta)}${debe}`;
+  if (e === "atrasado" && debe) return `Cuota vencida el ${fechaCorta(l.renueva)}${debe}`;
   if (e === "atrasado") return l.renueva ? `Cuota vencida el ${fechaCorta(l.renueva)}` : "Cuota vencida";
   return l.renueva ? `Renueva el ${fechaCorta(l.renueva)}` : "Todo en orden";
 }
@@ -67,7 +77,7 @@ function Estado({ tono, children }) {
   return <span className={`fz-cl-estado ${tono || ""}`}><i />{children}</span>;
 }
 
-export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabecera, accion }) {
+export default function ClientesTablero({ apiGet, apiPost, onIrVista, renderFicha, cabecera, accion }) {
   const [sistemas, setSistemas] = useState(null);
   const [taller, setTaller] = useState(null);
   const [error, setError] = useState("");
@@ -106,13 +116,13 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
   const coincide = (txt) => !t || txt.toLowerCase().includes(t);
 
   // Lo que pide atención y lo que deja cada sistema (sale en los botones y bajo el título)
-  const atencionSis = (k) => sis.filter((l) => l.sistema === k && (["suspendido", "atrasado"].includes(l._e) || pruebaApurada(l))).length;
+  const atencionSis = (k) => sis.filter((l) => l.sistema === k && (["suspendido", "atrasado", "retraso"].includes(l._e) || (l._e === "prueba" && pruebaApurada(l)))).length;
   const atencionTaller = taller.filter((c) => c.estado === "cobrar" || c.estado === "listo").length;
-  const cuotasSis = (k) => sis.filter((l) => l.sistema === k && (l._e === "corriente" || l._e === "atrasado")).reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0);
+  const cuotasSis = (k) => sis.filter((l) => l.sistema === k && ["corriente", "atrasado", "retraso"].includes(l._e)).reduce((s, l) => s + (l.ingreso_mes_cents || 0), 0);
 
   const otros = [...new Set(sis.map((l) => l.sistema))].filter((k) => !ORDEN_SISTEMAS.includes(k));
   const selector = [
-    ...[...ORDEN_SISTEMAS, ...otros].map((k) => [k, nombreSis(k), sis.filter((l) => l.sistema === k && l._e !== "baja").length]),
+    ...[...ORDEN_SISTEMAS, ...otros].map((k) => [k, nombreSis(k), sis.filter((l) => l.sistema === k && l._e !== "baja" && l._e !== "inventado").length]),
   ];
 
   const base = esTaller
@@ -132,6 +142,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
 
   return (
     <div className="fz-cl">
+      <ClientesSinClasificar apiGet={apiGet} apiPost={apiPost} onCambio={cargar} />
       {/* Arriba a la derecha: «Nuevo cliente» (da de alta en cualquier sistema sin salir de Central) */}
       {accion && <div className="fz-cl-acciones">{accion({ recargar: cargar, sistema: pestana })}</div>}
       {/* Sistema */}
@@ -179,7 +190,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                   {atencionTaller > 0 && <> · <b className="mal">{atencionTaller} necesitan atención</b></>}
                   {taller.some((c) => c.pendiente > 0) && <> · {euros(taller.reduce((s, c) => s + (c.pendiente || 0), 0))} por cobrar en total</>}</>
               ) : (
-                <>{sis.filter((l) => l.sistema === pestana && l._e !== "baja").length} clientes en {nombreSis(pestana)}
+                <>{sis.filter((l) => l.sistema === pestana && l._e !== "baja" && l._e !== "inventado").length} clientes en {nombreSis(pestana)}
                   {atencionSis(pestana) > 0 && <> · <b className="mal">{atencionSis(pestana)} necesitan atención</b></>}
                   {" · "}{eurosC(cuotasSis(pestana))} al mes en cuotas</>
               )}
@@ -214,7 +225,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                   </span>
                 </span>
                 <span className={`sit ${tono}`}>{esTaller ? c.detalle : plazoSistema(c, e)}</span>
-                <span><Estado tono={tono}>{!esTaller && c.estado === "prueba_vencida" ? "Prueba terminada" : unoDe(e)}</Estado></span>
+                <span><Estado tono={tono}>{!esTaller && e === "prueba" && c.estado === "prueba_vencida" ? "Prueba terminada" : unoDe(e)}</Estado></span>
                 <span className="der imp">
                   {esTaller
                     ? (c.pendiente > 0 ? <b className="mal">{euros(c.pendiente)}</b> : <span className="suave">{euros(c.gastado)} cobrados</span>)
@@ -243,7 +254,7 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                   const ests = abierto.tipo === "taller" ? EST_TALLER : EST_SIS;
                   const e = ests.find(([k]) => k === (abierto.tipo === "taller" ? abierto.c.estado : abierto.c._e));
                   if (!e) return null;
-                  if (abierto.tipo !== "taller" && e[0] === "prueba") return <Estado tono={pruebaApurada(abierto.c) ? "aviso" : ""}>{abierto.c.estado === "prueba_vencida" ? "Prueba terminada" : "En prueba"}</Estado>;
+                  if (abierto.tipo !== "taller" && e[0] === "prueba") return <Estado tono={pruebaApurada(abierto.c) ? "aviso" : ""}>{abierto.c.estado === "prueba_vencida" ? "Prueba terminada" : "Mes de prueba"}</Estado>;
                   return <Estado tono={e[2]}>{e[3]}</Estado>;
                 })()}
               </div>
@@ -267,7 +278,8 @@ export default function ClientesTablero({ apiGet, onIrVista, renderFicha, cabece
                   </div>
                 </>
               ) : (
-                renderFicha ? renderFicha(abierto.c.id, () => { setAbierto(null); cargar(); }) : null
+                renderFicha ? renderFicha(abierto.c.id, () => { setAbierto(null); cargar(); },
+                  (d) => setAbierto((a) => a && { ...a, c: { ...a.c, ...d, _e: estadoSistema(d) } })) : null
               )}
             </div>
           </aside>
