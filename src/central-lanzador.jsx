@@ -2,22 +2,23 @@
 // completa con tus sistemas en tarjetas grandes (opción C). Un clic abre el sistema en otra pestaña (el Punto de venta, aquí mismo). El punto de color es su estado
 // según el vigilante de Central (verde funciona, ámbar lento, rojo caído).
 import React, { useEffect, useState } from "react";
-import { LayoutGrid, Coffee, Scissors, Home, Truck, Recycle, GraduationCap, ArrowUpRight, ShoppingBasket, ChevronRight, Wallet, Car, CircleParking, Plane } from "lucide-react";
+import { LayoutGrid, ArrowUpRight, ShoppingBasket, ChevronRight } from "lucide-react";
+import { SISTEMAS as MARCAS } from "./central-iconos.jsx";
 
 export const SISTEMAS_LANZADOR = [
-  { nombre: "Hostelería", sub: "Bares y restaurantes", url: "https://hosteleria.firztnet.es/", c1: "#E0A04A", c2: "#A24F22", Icono: Coffee },
-  { nombre: "Peluquerías", sub: "Salones de belleza", url: "https://peluquerias.firztnet.es/", c1: "#D06A9A", c2: "#7A3F93", Icono: Scissors },
-  { nombre: "Talleres", sub: "Talleres mecánicos · altas de clientes", url: "https://talleres.firztnet.es/", c1: "#3B82F6", c2: "#C2410C", Icono: Car },
-  { nombre: "Parking", sub: "Parkings y lavado de coches · altas de clientes", url: "https://parking.firztnet.es/superadmin/", c1: "#FACC15", c2: "#A16207", Icono: CircleParking },
-  { nombre: "Viajes", sub: "Agencias de viajes · altas de clientes", url: "https://viajes.firztnet.es/", c1: "#FF8063", c2: "#B23415", Icono: Plane },
-  { nombre: "Reformas", sub: "Obras y presupuestos", url: "https://reformas.firztnet.es/", c1: "#3D6FA3", c2: "#0E1B33", Icono: Home },
-  { nombre: "Logística", sub: "Rutas y repartos", url: "https://logistica.firztnet.es/", c1: "#4F8EF7", c2: "#1E40AF", Icono: Truck },
-  { nombre: "Reciclaje", sub: "Chatarrerías", url: "https://admin.reciclar.firztnet.es/plataforma/", c1: "#E98A46", c2: "#3A3F44", Icono: Recycle },
-  { nombre: "Campus", sub: "Mi agenda", url: "https://campus.firztnet.es/admin", c1: "#30A395", c2: "#0D4A5A", Icono: GraduationCap },
+  { ...MARCAS.hosteleria, nombre: "Hostelería", sub: "Bares y restaurantes", url: "https://hosteleria.firztnet.es/" },
+  { ...MARCAS.peluquerias, nombre: "Peluquerías", sub: "Salones de belleza", url: "https://peluquerias.firztnet.es/" },
+  { ...MARCAS.talleres, nombre: "Talleres", sub: "Talleres mecánicos · altas de clientes", url: "https://talleres.firztnet.es/" },
+  { ...MARCAS.parking, nombre: "Parking", sub: "Parkings y lavado de coches · altas de clientes", url: "https://parking.firztnet.es/superadmin/" },
+  { ...MARCAS.viajes, nombre: "Viajes", sub: "Agencias de viajes · altas de clientes", url: "https://viajes.firztnet.es/" },
+  { ...MARCAS.reformas, nombre: "Reformas", sub: "Obras y presupuestos", url: "https://reformas.firztnet.es/" },
+  { ...MARCAS.logistica, nombre: "Logística", sub: "Rutas y repartos", url: "https://logistica.firztnet.es/" },
+  { ...MARCAS.reciclaje, nombre: "Reciclaje", sub: "Chatarrerías", url: "https://admin.reciclar.firztnet.es/plataforma/" },
+  { ...MARCAS.campus, nombre: "Campus", sub: "Mi agenda", url: "https://campus.firztnet.es/admin" },
 ];
 
 // Finanzas: libro de cuentas para autónomos, empresas y particulares. Se abre su panel de altas (superadministrador)
-export const FINANZAS_LANZADOR = { nombre: "Finanzas", sub: "Cuentas, facturas e impuestos · altas de clientes", url: "https://finanzas.firztnet.es/admin/", c1: "#34D399", c2: "#0E7490" };
+export const FINANZAS_LANZADOR = { ...MARCAS.finanzas, nombre: "Finanzas", sub: "Cuentas, facturas e impuestos · altas de clientes", url: "https://finanzas.firztnet.es/admin/" };
 
 const COLOR_ESTADO = { ok: "#10B981", lento: "#F59E0B", caido: "#EF4444" };
 const anfitrion = (u) => { try { return new URL(u).hostname; } catch { return ""; } };
@@ -52,7 +53,7 @@ export default function LanzadorSistemas({ cargarSalud, onIrVista, onAbrir, acti
     <>
       <div className="fz-pg-grupo">Tus sistemas · se abren en otra pestaña</div>
       <div className="fz-pg-sistemas">
-        {[...SISTEMAS_LANZADOR, { ...FINANZAS_LANZADOR, Icono: Wallet }].map(({ nombre, sub, url, c1, c2, Icono }) => (
+        {[...SISTEMAS_LANZADOR, FINANZAS_LANZADOR].map(({ nombre, sub, url, c1, c2, Icono }) => (
           <a key={url} className="fz-pg-sis" href={url} target="_blank" rel="noopener noreferrer" style={{ "--c1": c1, "--c2": c2 }} title={`Abrir ${nombre}`}>
             <span className="fz-pg-sis-ico"><Icono size={26} strokeWidth={1.9} />{punto(url)}</span>
             <span className="fz-pg-sis-tx"><b>{nombre}</b><small>{sub}</small></span>

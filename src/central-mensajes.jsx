@@ -7,20 +7,20 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   MessageCircle, Megaphone, History, Send, Check, Search, Wrench, Sparkles, Bell, Undo2, Users, Clock, CircleAlert,
-  Coffee, Scissors, Home, Truck, Recycle, Wallet, Car, CircleParking, Plane, ShoppingBasket,
 } from "lucide-react";
+import { SISTEMAS as MARCAS } from "./central-iconos.jsx";
 
 const SIS = {
-  peluquerias: { n: "Peluquerías", c: "#db2777", ico: Scissors },
-  hosteleria: { n: "Hostelería", c: "#d97706", ico: Coffee },
-  talleres: { n: "Talleres", c: "#2563eb", ico: Car },
-  parking: { n: "Parking", c: "#ca8a04", ico: CircleParking },
-  viajes: { n: "Viajes", c: "#e2563b", ico: Plane },
-  reformas: { n: "Reformas", c: "#0d9488", ico: Home },
-  logistica: { n: "Logística", c: "#7c3aed", ico: Truck },
-  reciclaje: { n: "Reciclaje", c: "#65a30d", ico: Recycle },
-  finanzas: { n: "Finanzas", c: "#059669", ico: Wallet },
-  pos: { n: "Punto de venta", c: "#0f766e", ico: ShoppingBasket },
+  peluquerias: { n: "Peluquerías", c: "#db2777", ico: MARCAS.peluquerias.Icono },
+  hosteleria: { n: "Hostelería", c: "#d97706", ico: MARCAS.hosteleria.Icono },
+  talleres: { n: "Talleres", c: "#2563eb", ico: MARCAS.talleres.Icono },
+  parking: { n: "Parking", c: "#ca8a04", ico: MARCAS.parking.Icono },
+  viajes: { n: "Viajes", c: "#e2563b", ico: MARCAS.viajes.Icono },
+  reformas: { n: "Reformas", c: "#0d9488", ico: MARCAS.reformas.Icono },
+  logistica: { n: "Logística", c: "#7c3aed", ico: MARCAS.logistica.Icono },
+  reciclaje: { n: "Reciclaje", c: "#65a30d", ico: MARCAS.reciclaje.Icono },
+  finanzas: { n: "Finanzas", c: "#059669", ico: MARCAS.finanzas.Icono },
+  pos: { n: "Punto de venta", c: "#0f766e", ico: MARCAS.pos.Icono },
 };
 const sis = (k) => SIS[k] || { n: k || "Otro", c: "#64748b", ico: Users };
 

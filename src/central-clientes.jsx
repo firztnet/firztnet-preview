@@ -5,7 +5,8 @@
 // Colores: neutros; el acento del tema solo marca lo elegido; rojo = hay que actuar, ámbar = pronto.
 // Al pulsar un cliente se abre su ficha a la derecha.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Coffee, Scissors, Home, Truck, Recycle, Wallet, ShoppingBasket, Wrench, Layers, Car, CircleParking, Plane } from "lucide-react";
+import { Wrench, Layers } from "lucide-react";
+import { SISTEMAS as MARCAS } from "./central-iconos.jsx";
 import { ClientesSinClasificar } from "./central-clases.jsx";
 import "./central.css";
 
@@ -15,7 +16,7 @@ export const NOMBRES_SISTEMA_CLIENTES = {
 };
 const ORDEN_SISTEMAS = ["hosteleria", "peluquerias", "talleres", "parking", "viajes", "reformas", "logistica", "reciclaje", "finanzas", "pos"];
 // Iconos de una sola tinta (sin colores de marca) para el selector de sistema
-const ICONO_SISTEMA = { hosteleria: Coffee, peluquerias: Scissors, talleres: Car, parking: CircleParking, viajes: Plane, reformas: Home, logistica: Truck, reciclaje: Recycle, finanzas: Wallet, pos: ShoppingBasket, taller: Wrench };
+const ICONO_SISTEMA = { ...Object.fromEntries(ORDEN_SISTEMAS.map((k) => [k, MARCAS[k].Icono])), taller: Wrench };
 const nombreSis = (k) => NOMBRES_SISTEMA_CLIENTES[k] || k || "Otro";
 
 // [clave, nombre de la pestaña, tono, nombre en cada fila]: tono "mal" (actuar ya), "aviso" (pronto) o "" (neutro)

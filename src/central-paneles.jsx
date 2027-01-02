@@ -4,24 +4,24 @@
 // Enero de 2027: el panel ocupa toda la pantalla, se ajusta a su ancho y, una vez abierto, se vuelve a él sin recargar.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUpRight, Banknote, Car, Check, ChevronDown, ChevronUp, Eye, EyeOff, GraduationCap, HardHat, Maximize2, Minimize2, Pause, Plane,
-  Recycle, RotateCw, Scissors, SlidersHorizontal, SquareParking, Truck, UserPlus, UtensilsCrossed, Wallet,
+  ArrowUpRight, Banknote, Check, ChevronDown, ChevronUp, Eye, EyeOff, Maximize2, Minimize2, Pause, RotateCw, SlidersHorizontal, UserPlus,
 } from "lucide-react";
+import { SISTEMAS } from "./central-iconos.jsx";
 import "./central-paneles.css";
 
 const PANELES = [
-  { k: "peluquerias", n: "Peluquerías", sub: "Salones de belleza", Icono: Scissors, c1: "#D946EF", c2: "#86198F", directa: "https://peluquerias.firztnet.es/" },
-  { k: "hosteleria", n: "Hostelería", sub: "Bares y restaurantes", Icono: UtensilsCrossed, c1: "#F59E0B", c2: "#B45309", directa: "https://hosteleria.firztnet.es/" },
-  { k: "talleres", n: "Talleres", sub: "Talleres mecánicos", Icono: Car, c1: "#2563EB", c2: "#1E3A8A", directa: "https://talleres.firztnet.es/" },
-  { k: "parking", n: "Parking", sub: "Parkings y lavado", Icono: SquareParking, c1: "#FACC15", c2: "#CA8A04", directa: "https://parking.firztnet.es/superadmin/" },
-  { k: "viajes", n: "Viajes", sub: "Agencias de viajes", Icono: Plane, c1: "#FF8063", c2: "#E2563B", directa: "https://viajes.firztnet.es/" },
-  { k: "reformas", n: "Reformas", sub: "Obras y presupuestos", Icono: HardHat, c1: "#14B8A6", c2: "#0F766E", directa: "https://reformas.firztnet.es/" },
-  { k: "logistica", n: "Logística", sub: "Rutas y repartos", Icono: Truck, c1: "#8B5CF6", c2: "#5B21B6", directa: "https://logistica.firztnet.es/" },
-  { k: "reciclaje", n: "Reciclaje", sub: "Chatarrerías", Icono: Recycle, c1: "#84CC16", c2: "#4D7C0F", directa: "https://admin.reciclar.firztnet.es/plataforma/" },
-  { k: "finanzas", n: "Finanzas", sub: "Cuentas e impuestos", Icono: Wallet, c1: "#10B981", c2: "#047857", directa: "https://finanzas.firztnet.es/admin/" },
+  { k: "peluquerias", n: "Peluquerías", sub: "Salones de belleza", directa: "https://peluquerias.firztnet.es/" },
+  { k: "hosteleria", n: "Hostelería", sub: "Bares y restaurantes", directa: "https://hosteleria.firztnet.es/" },
+  { k: "talleres", n: "Talleres", sub: "Talleres mecánicos", directa: "https://talleres.firztnet.es/" },
+  { k: "parking", n: "Parking", sub: "Parkings y lavado", directa: "https://parking.firztnet.es/superadmin/" },
+  { k: "viajes", n: "Viajes", sub: "Agencias de viajes", directa: "https://viajes.firztnet.es/" },
+  { k: "reformas", n: "Reformas", sub: "Obras y presupuestos", directa: "https://reformas.firztnet.es/" },
+  { k: "logistica", n: "Logística", sub: "Rutas y repartos", directa: "https://logistica.firztnet.es/" },
+  { k: "reciclaje", n: "Reciclaje", sub: "Chatarrerías", directa: "https://admin.reciclar.firztnet.es/plataforma/" },
+  { k: "finanzas", n: "Finanzas", sub: "Cuentas e impuestos", directa: "https://finanzas.firztnet.es/admin/" },
   // El Campus no tiene servidor propio (web + Supabase): no puede dar un pase, así que se abre su panel aquí mismo y se entra con su contraseña
-  { k: "campus", n: "Campus", sub: "Estudiantes y tu agenda", Icono: GraduationCap, c1: "#F43F5E", c2: "#9F1239", directa: "https://campus.firztnet.es/admin.html", propia: true },
-];
+  { k: "campus", n: "Campus", sub: "Estudiantes y tu agenda", directa: "https://campus.firztnet.es/admin.html", propia: true },
+].map((p) => ({ ...SISTEMAS[p.k], ...p }));
 const ESTADO = { lento: "va lento", caido: "no responde" };
 const anfitrion = (u) => { try { return new URL(u).hostname; } catch { return ""; } };
 const RECORDAR = "fz-panel-abierto";
