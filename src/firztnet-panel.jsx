@@ -19,6 +19,7 @@ import MensajesCentral from "./central-mensajes.jsx";
 import ImpagoAutomatico from "./central-impagos.jsx";
 import { PagosEnRevision, VentanaCobro } from "./central-pagos.jsx";
 import { BotonesClase, ClaseYDiaDePago, DIAS_PAGO } from "./central-clases.jsx";
+import VisitasDelMes, { Etiqueta, PendientesContrato, ReparacionDesdeVisita, TRAMO_CUOTA, enlaceWa, resumenVisita } from "./mantenimientos-visitas.jsx";
 import { ClaveWifi, RevisionDocumentos, useNumeroDeCobro } from "./central-documentos.jsx";
 import { AccesoYSeguridad, VentanaCodigo, fetchConCodigo } from "./central-acceso.jsx";
 import ClientesTablero from "./central-clientes.jsx";
@@ -3818,9 +3819,13 @@ function CampanitaNotificaciones({ onIrVista, onAbrirTicket, onAbrir, activo, pa
       if (ayudaNuevas.length > 8) nuevos.push({ tipo: "ayuda", texto: `…y ${ayudaNuevas.length - 8} petición(es) de ayuda más`, accion: () => onIrVista("ayuda") });
       const solicitudesPendientes = solicitudes.filter((s) => !s.atendida);
       if (solicitudesPendientes.length > 0) nuevos.push({ tipo: "solicitud", texto: `${solicitudesPendientes.length} solicitud(es) de servicio sin atender`, accion: () => onIrVista("solicitudes") });
-      // Mantenimientos: ya has ido este mes pero la cuota sigue sin cobrar
-      (contratosMant || []).filter((c) => c.estado === "activo" && c.mes_actual && c.mes_actual.num_visitas > 0 && !c.mes_actual.cuota_pagada)
-        .forEach((c) => nuevos.push({ tipo: "cuota", texto: `Cuota de ${c.mes_actual.nombre.split(" ")[0]} sin cobrar — ${c.cliente?.nombre}`, accion: () => onIrVista("mantenimientos") }));
+      // Mantenimientos: visitas de hoy o que se han pasado, y cuotas fuera de plazo
+      (contratosMant || []).forEach((c) => {
+        const v = c.visita_mes;
+        if (v?.estado === "atrasada") nuevos.push({ tipo: "cuota", texto: `🗓️ Visita de mantenimiento atrasada — ${c.cliente?.nombre}`, accion: () => onIrVista("mantenimientos") });
+        else if (v?.fecha === hoyLocalISO() && ["cita", "toca"].includes(v.estado)) nuevos.push({ tipo: "cuota", texto: `🗓️ Hoy toca mantenimiento — ${c.cliente?.nombre}`, accion: () => onIrVista("mantenimientos") });
+        if (["retraso", "vencido"].includes(c.deuda?.tramo)) nuevos.push({ tipo: "cuota", texto: `Mantenimiento sin cobrar (${eurosMant(c.deuda.importe)}) — ${c.cliente?.nombre}`, accion: () => onIrVista("mantenimientos") });
+      });
       // Flota: ITV, seguro o mantenimiento vencidos o a 30 días / 1.000 km
       (avisosFlota || []).forEach((a) => nuevos.push({ tipo: "flota", texto: `${a.texto} — ${a.matricula}`, accion: () => onIrVista("flota") }));
       const textoVisitas = textoNovedades(novedadesWeb);
@@ -8946,6 +8951,7 @@ function MantenimientosView({ onCambio }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [abiertoId, setAbiertoId] = useState(null);
+  const [periodoAbierto, setPeriodoAbierto] = useState(null); // el mes que se debe, si se abre desde «Cobrar»
   const [creando, setCreando] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -8968,7 +8974,8 @@ function MantenimientosView({ onCambio }) {
     return (
       <FichaContratoMantenimiento
         id={abiertoId}
-        onVolver={() => { setAbiertoId(null); cargar(); }}
+        periodoInicial={periodoAbierto}
+        onVolver={() => { setAbiertoId(null); setPeriodoAbierto(null); cargar(); }}
         onCambio={onCambio}
       />
     );
@@ -8979,14 +8986,12 @@ function MantenimientosView({ onCambio }) {
     (a.cliente?.nombre || "").localeCompare(b.cliente?.nombre || "", "es"));
   const activos = contratos.filter((c) => c.estado === "activo");
   const cuotaMensual = activos.reduce((s, c) => s + Number(c.cuota || 0), 0);
-  const pendientesCobro = activos.filter((c) => c.mes_actual && !c.mes_actual.cuota_pagada).length;
 
   return (
     <div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
         <div style={{ fontSize: 13, color: COLORS.textDim }}>
           {activos.length} {activos.length === 1 ? "contrato activo" : "contratos activos"} · {eurosMant(cuotaMensual)} al mes
-          {pendientesCobro > 0 && <span style={{ color: COLORS.statusAmber, fontWeight: 600 }}> · {pendientesCobro} {pendientesCobro === 1 ? "cuota" : "cuotas"} de este mes sin cobrar</span>}
         </div>
         {!creando && (
           <button onClick={() => setCreando(true)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "9px 16px", fontSize: 13 }}>
@@ -9010,6 +9015,9 @@ function MantenimientosView({ onCambio }) {
         </div>
       )}
 
+      {!creando && <VisitasDelMes contratos={contratos} apiPost={apiPost} apiPatch={apiPatch} onCambio={async () => { await cargar(); onCambio?.(); }}
+        onAbrir={(c, periodo) => { setPeriodoAbierto(periodo || null); setAbiertoId(c.id); }} />}
+      {contratos.length > 0 && <div style={{ fontSize: 14, fontWeight: 700, margin: "4px 0 10px" }}>Contratos</div>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
         {ordenados.map((c) => {
           const est = ESTADOS_CONTRATO_UI[c.estado] || ESTADOS_CONTRATO_UI.activo;
@@ -9037,9 +9045,9 @@ function MantenimientosView({ onCambio }) {
                   <span style={{ background: COLORS.surfaceRaised, borderRadius: 999, padding: "3px 9px", color: COLORS.text }}>
                     {mayusculaInicial(mes.nombre)}: {mes.num_visitas} {mes.num_visitas === 1 ? "visita" : "visitas"}
                   </span>
-                  <span style={{ borderRadius: 999, padding: "3px 9px", fontWeight: 600, color: mes.cuota_pagada ? COLORS.green : COLORS.statusAmber, background: mes.cuota_pagada ? `${COLORS.green}1A` : `${COLORS.statusAmber}1A` }}>
-                    {mes.cuota_pagada ? "Cuota cobrada" : "Cuota sin cobrar"}
-                  </span>
+                  {c.deuda?.cuotas > 1 ? <Etiqueta c={TRAMO_CUOTA[c.deuda.tramo].c}>Debe {c.deuda.cuotas} cuotas</Etiqueta>
+                    : mes.cuota_pagada ? <Etiqueta c="verde">Cuota cobrada</Etiqueta>
+                    : <Etiqueta c={(TRAMO_CUOTA[mes.tramo] || TRAMO_CUOTA.proximo).c}>Cuota: {(TRAMO_CUOTA[mes.tramo] || TRAMO_CUOTA.proximo).t.toLowerCase()}</Etiqueta>}
                 </div>
               ) : (
                 <div style={{ fontSize: 12, color: COLORS.textDim }}>
@@ -9048,6 +9056,7 @@ function MantenimientosView({ onCambio }) {
               )}
               <div style={{ fontSize: 11.5, color: COLORS.textDim }}>
                 {c.ultima_visita ? `Última visita: ${fechaDia(c.ultima_visita)}` : "Todavía sin visitas"}
+                {c.dia_visita && ` · va el día ${c.dia_visita}`}
                 {c.proxima_visita && <span style={{ color: COLORS.amber, fontWeight: 600 }}> · Próxima: {fechaDia(c.proxima_visita)}</span>}
               </div>
             </button>
@@ -9076,6 +9085,8 @@ function FormularioContrato({ inicial, onCancelar, onGuardado }) {
     tareas: (inicial?.tareas || []).join("\n"),
     notas: inicial?.notas || "",
     estado: inicial?.estado || "activo",
+    dia_visita: inicial?.dia_visita || "",
+    dia_pago: inicial ? inicial.dia_pago || 1 : 1,
   });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -9182,6 +9193,19 @@ function FormularioContrato({ inicial, onCancelar, onGuardado }) {
           <label style={etiqueta}>Cuota mensual (precio final, €)</label>
           <input value={f.cuota} onChange={cambiar("cuota")} inputMode="decimal" placeholder="40" style={inputStyle} />
         </div>
+        <div>
+          <label style={etiqueta} htmlFor="mant-dia-visita">Día de visita</label>
+          <select id="mant-dia-visita" value={f.dia_visita} onChange={cambiar("dia_visita")} style={inputStyle}>
+            <option value="">Lo decido cada mes</option>
+            {DIAS_PAGO.map((n) => <option key={n} value={n}>Sobre el {n} de cada mes</option>)}
+          </select>
+        </div>
+        <div>
+          <label style={etiqueta} htmlFor="mant-dia-pago">Día de pago</label>
+          <select id="mant-dia-pago" value={f.dia_pago} onChange={cambiar("dia_pago")} style={inputStyle}>
+            {DIAS_PAGO.map((n) => <option key={n} value={n}>El {n} de cada mes</option>)}
+          </select>
+        </div>
         <div style={{ gridColumn: "1 / -1" }}>
           <label style={etiqueta}>Dirección</label>
           <input value={f.direccion} onChange={cambiar("direccion")} maxLength={200} style={inputStyle} />
@@ -9222,10 +9246,10 @@ function FormularioContrato({ inicial, onCancelar, onGuardado }) {
   );
 }
 
-function FichaContratoMantenimiento({ id, onVolver, onCambio }) {
+function FichaContratoMantenimiento({ id, periodoInicial, onVolver, onCambio }) {
   const [contrato, setContrato] = useState(null);
   const [error, setError] = useState("");
-  const [periodo, setPeriodo] = useState(null);
+  const [periodo, setPeriodo] = useState(periodoInicial || null);
   const [editando, setEditando] = useState(false);
 
   const cargar = useCallback(async (periodoDeseado) => {
@@ -9267,7 +9291,7 @@ function FichaContratoMantenimiento({ id, onVolver, onCambio }) {
   if (error) return <div>{volver}<div style={{ fontSize: 13, color: COLORS.rust }}>{error}</div></div>;
   if (!contrato) return <div>{volver}<div style={{ fontSize: 13, color: COLORS.textDim }}>Cargando...</div></div>;
 
-  const telefono = (contrato.cliente?.telefono || "").replace(/\D/g, "");
+  const whatsapp = enlaceWa(contrato.cliente?.telefono, "");
   const mes = contrato.meses.find((m) => m.periodo === periodo);
   const tarjeta = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 16 };
 
@@ -9294,8 +9318,8 @@ function FichaContratoMantenimiento({ id, onVolver, onCambio }) {
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {telefono && (
-                <a href={`https://wa.me/${telefono}`} target="_blank" rel="noreferrer" style={{ ...btnStyle(COLORS.green, "#FFFFFF"), flex: "none", padding: "8px 12px", fontSize: 12.5, textDecoration: "none" }}>
+              {whatsapp && (
+                <a href={whatsapp} target="_blank" rel="noreferrer" style={{ ...btnStyle(COLORS.green, "#FFFFFF"), flex: "none", padding: "8px 12px", fontSize: 12.5, textDecoration: "none" }}>
                   <IconoWhatsApp size={14} /> WhatsApp
                 </a>
               )}
@@ -9323,6 +9347,10 @@ function FichaContratoMantenimiento({ id, onVolver, onCambio }) {
               <div style={{ color: COLORS.textDim, fontWeight: 600, marginBottom: 3 }}>Tareas incluidas</div>
               <div>{contrato.tareas.length ? contrato.tareas.join(" · ") : "—"}</div>
             </div>
+            <div>
+              <div style={{ color: COLORS.textDim, fontWeight: 600, marginBottom: 3 }}>Días</div>
+              <div>Visita: {contrato.dia_visita ? `sobre el ${contrato.dia_visita}` : "sin día fijo"} · Pago: el {contrato.dia_pago || 1}</div>
+            </div>
             {contrato.notas && (
               <div>
                 <div style={{ color: COLORS.textDim, fontWeight: 600, marginBottom: 3 }}>Notas</div>
@@ -9332,6 +9360,8 @@ function FichaContratoMantenimiento({ id, onVolver, onCambio }) {
           </div>
         </div>
       )}
+
+      {contrato.estado !== "baja" && <PendientesContrato contrato={contrato} apiPatch={apiPatch} onCambio={() => refrescar()} />}
 
       {/* Meses: cada uno con lo suyo */}
       <div style={{ fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>Meses</div>
@@ -9352,7 +9382,7 @@ function FichaContratoMantenimiento({ id, onVolver, onCambio }) {
               >
                 <div style={{ fontSize: 13, fontWeight: 700 }}>{mayusculaInicial(m.nombre)}</div>
                 <div style={{ fontSize: 11, color: COLORS.textDim }}>
-                  {m.num_visitas} {m.num_visitas === 1 ? "visita" : "visitas"} · <span style={{ color: m.cuota_pagada ? COLORS.green : COLORS.statusAmber, fontWeight: 600 }}>{m.cuota_pagada ? "cobrado" : "sin cobrar"}</span>
+                  {m.num_visitas} {m.num_visitas === 1 ? "visita" : "visitas"} · <span style={{ color: m.cuota_pagada ? "#166534" : m.tramo === "vencido" ? "#B91C1C" : "#92400E", fontWeight: 600 }}>{m.cuota_pagada ? "cobrado" : m.tramo === "vencido" ? "vencido" : "sin cobrar"}</span>
                 </div>
               </button>
             );
@@ -9366,12 +9396,12 @@ function FichaContratoMantenimiento({ id, onVolver, onCambio }) {
           <div style={tarjeta}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
               <div style={{ fontSize: 14, fontWeight: 700 }}>Visitas de {mes.nombre}</div>
-              <NuevaVisitaMantenimiento contrato={contrato} periodo={mes.periodo} onCreada={(p) => refrescar(p)} />
+              {contrato.estado !== "baja" && <NuevaVisitaMantenimiento contrato={contrato} periodo={mes.periodo} onCreada={(p) => refrescar(p)} />}
             </div>
             {mes.visitas.length === 0 && <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Sin visitas este mes. Las visitas van incluidas en la cuota (no se cobran aparte).</div>}
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {mes.visitas.map((v) => (
-                <VisitaMantenimientoTarjeta key={v.id} visita={v} tareas={contrato.tareas} onCambio={(p) => refrescar(p || mes.periodo)} />
+                <VisitaMantenimientoTarjeta key={v.id} visita={v} contrato={contrato} onCambio={(p) => refrescar(p || mes.periodo)} />
               ))}
             </div>
           </div>
@@ -9432,6 +9462,7 @@ function NuevaVisitaMantenimiento({ contrato, periodo, onCreada }) {
 function CuotaDelMes({ contrato, mes, onCambio }) {
   const cuotaMes = mes.cuota ?? contrato.cuota; // la cuota acordada para ese mes
   const pendiente = Math.max(0, Math.round((cuotaMes - mes.cobrado) * 100) / 100);
+  const numeroDeCobro = useNumeroDeCobro(); // pulsar dos veces, o reintentar, no apunta dos cobros
   const [monto, setMonto] = useState(String(pendiente || cuotaMes).replace(".", ","));
   const [metodo, setMetodo] = useState("efectivo");
   const [guardando, setGuardando] = useState(false);
@@ -9440,6 +9471,7 @@ function CuotaDelMes({ contrato, mes, onCambio }) {
   useEffect(() => { setMonto(String(pendiente || cuotaMes).replace(".", ",")); setError(""); }, [mes.periodo, pendiente, cuotaMes]);
 
   async function cobrar() {
+    if (guardando) return;
     setError("");
     const importe = parseFloat(String(monto).replace(",", "."));
     if (!(importe > 0)) { setError("Indica un importe válido."); return; }
@@ -9451,7 +9483,9 @@ function CuotaDelMes({ contrato, mes, onCambio }) {
         concepto: `Cuota ${contrato.servicio} · ${mes.nombre}`,
         monto: importe,
         metodo_pago: metodo,
+        id_operacion: numeroDeCobro.numero(mes.reparacion_id, mes.nombre, importe, metodo),
       });
+      numeroDeCobro.usado();
       onCambio();
     } catch (e) {
       setError(e.message);
@@ -9503,7 +9537,7 @@ function CuotaDelMes({ contrato, mes, onCambio }) {
         <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 22, fontWeight: 700, color: mes.cuota_pagada ? COLORS.green : COLORS.text }}>{eurosMant(mes.cobrado)}</span>
         <span style={{ fontSize: 12.5, color: COLORS.textDim }}>de {eurosMant(cuotaMes)}</span>
         <span style={{ marginLeft: "auto", fontSize: 11.5, fontWeight: 600, borderRadius: 999, padding: "3px 9px", color: mes.cuota_pagada ? COLORS.green : COLORS.statusAmber, background: mes.cuota_pagada ? `${COLORS.green}1A` : `${COLORS.statusAmber}1A` }}>
-          {mes.cuota_pagada ? "Cobrada" : "Sin cobrar"}
+          {mes.cuota_pagada ? "Cobrada" : (TRAMO_CUOTA[mes.tramo] || TRAMO_CUOTA.proximo).t}
         </span>
       </div>
 
@@ -9542,7 +9576,8 @@ function CuotaDelMes({ contrato, mes, onCambio }) {
   );
 }
 
-function VisitaMantenimientoTarjeta({ visita, tareas, onCambio }) {
+function VisitaMantenimientoTarjeta({ visita, contrato, onCambio }) {
+  const tareas = contrato.tareas;
   const [notas, setNotas] = useState(visita.notas || "");
   const [hechas, setHechas] = useState(visita.tareas_hechas || []);
   const [firmando, setFirmando] = useState(false);
@@ -9566,7 +9601,7 @@ function VisitaMantenimientoTarjeta({ visita, tareas, onCambio }) {
   function marcarTarea(tarea, marcada) {
     const nuevas = marcada ? [...hechas, tarea] : hechas.filter((t) => t !== tarea);
     setHechas(nuevas);
-    patch({ tareas_hechas: nuevas }, false);
+    patch({ tareas_hechas: nuevas }, !tareas.includes(tarea)); // si era algo pendiente, se recarga para que salga de la lista
   }
 
   async function firmar(dataUrl) {
@@ -9599,7 +9634,20 @@ function VisitaMantenimientoTarjeta({ visita, tareas, onCambio }) {
   else estado = { texto: "Sin empezar", color: COLORS.textDim };
 
   // Tareas del contrato + las que se marcaron antes y ya no están en el contrato
-  const todasTareas = [...tareas, ...hechas.filter((t) => !tareas.includes(t))];
+  const arrastradas = contrato.estado === "baja" || visita.fecha.slice(0, 7) < periodoActualLocal() ? [] : contrato.pendientes.map((p) => p.texto);
+  const todasTareas = [...new Set([...tareas, ...arrastradas, ...hechas])];
+  const conTrabajo = visita.fin || visita.firmada || hechas.length > 0;
+  const whatsapp = conTrabajo && enlaceWa(contrato.cliente?.telefono, resumenVisita(contrato, { ...visita, notas }, hechas));
+
+  async function verParte() {
+    const ventana = window.open("", "_blank");
+    try {
+      await abrirPdfEnPestana(`${API_BASE}/mantenimientos/visitas/${visita.id}/parte`, ventana);
+    } catch (e) {
+      ventana?.close();
+      setError(e.message);
+    }
+  }
 
   return (
     <div style={{ border: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${estado.color}`, borderRadius: 10, padding: 12 }}>
@@ -9624,6 +9672,7 @@ function VisitaMantenimientoTarjeta({ visita, tareas, onCambio }) {
             <label key={t} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, cursor: "pointer" }}>
               <input type="checkbox" checked={hechas.includes(t)} onChange={(e) => marcarTarea(t, e.target.checked)} style={{ width: 16, height: 16 }} />
               <span style={{ color: hechas.includes(t) ? COLORS.textDim : COLORS.text, textDecoration: hechas.includes(t) ? "line-through" : "none" }}>{t}</span>
+              {arrastradas.includes(t) && !hechas.includes(t) && <Etiqueta c="ambar">Pendiente</Etiqueta>}
             </label>
           ))}
         </div>
@@ -9633,7 +9682,7 @@ function VisitaMantenimientoTarjeta({ visita, tareas, onCambio }) {
         value={notas}
         onChange={(e) => setNotas(e.target.value)}
         onBlur={() => { if ((notas || "") !== (visita.notas || "")) patch({ notas }, false); }}
-        placeholder="Notas de la visita (qué se hizo, qué queda pendiente...)"
+        placeholder="Qué se hizo (sale en el parte del cliente)" aria-label="Notas de la visita"
         rows={2}
         style={{ width: "100%", boxSizing: "border-box", marginTop: 10, fontSize: 12.5, padding: "8px 10px", borderRadius: 7, border: `1px solid ${COLORS.line}`, resize: "vertical", fontFamily: "inherit" }}
       />
@@ -9655,6 +9704,12 @@ function VisitaMantenimientoTarjeta({ visita, tareas, onCambio }) {
             <Pencil size={13} /> Firma del cliente
           </button>
         )}
+      </div>
+      <div className="fz-mv-pies">
+        {conTrabajo && <button type="button" className="fz-mv-b" onClick={verParte}>Parte en PDF</button>}
+        {whatsapp && <a className="fz-mv-b" href={whatsapp} target="_blank" rel="noreferrer">Resumen por WhatsApp</a>}
+        {contrato.estado !== "baja" && <ReparacionDesdeVisita contrato={contrato} visita={{ ...visita, notas }} apiPost={apiPost} apiPatch={apiPatch}
+          onCreada={(r) => { window.alert(`Abierta la reparación ${r.numero_orden}. La tienes en tu tablero.`); onCambio(); }} />}
       </div>
       {error && <div style={{ fontSize: 12, color: COLORS.rust, marginTop: 6 }}>{error}</div>}
     </div>
@@ -10616,11 +10671,15 @@ const MANUAL_SECCIONES = [
       { t: "lista", x: [
         "Cada mes va por separado: arriba eliges el mes y solo ves sus visitas y su cuota.",
         "El mes en curso se crea solo en los contratos activos. Los meses anteriores quedan como historial.",
+        "Visitas del mes: arriba sale a quién te falta ir, por orden de fecha. Pon el día de visita en cada contrato y cada mes te lo propone; con Poner día confirmas la cita, con WhatsApp tienes el mensaje escrito y con Empezar se pone en marcha.",
+        "Pendiente para la próxima visita: lo apuntas en el contrato y sale como tarea en la siguiente visita hasta que la marcas.",
+        "Al terminar: Parte en PDF, resumen por WhatsApp y, si te llevas un equipo, Abrir reparación (se cobra aparte).",
         "Visitas: puedes ir las veces que haga falta; no se cobran aparte. En cada visita: Empezar, Terminar, marcar tareas, notas y la firma del cliente.",
         "Si te equivocas de día, borra la visita (icono de papelera) y créala de nuevo con la fecha buena.",
         "Cuota: pulsa Cobrar cuota. El importe ya viene puesto. Puedes sacar el Recibo o Anular un cobro mal apuntado.",
         "Los cobros de las cuotas cuentan en Caja e Informes como cualquier otro cobro.",
-        "La campanita te avisa si ya has ido ese mes y la cuota sigue sin cobrar.",
+        "Plazos de la cuota: 5 días en plazo desde el día de pago, 5 más con retraso y vencida desde el día 11. Lo que deban de meses anteriores sigue saliendo en Cuotas sin cobrar.",
+        "La campanita y el Telegram de las 9:00 te avisan de las visitas de hoy, de las que se te pasan y de las cuotas fuera de plazo.",
         "Si dejas de hacer un mantenimiento, edítalo y ponlo en Dado de baja (se guarda su historial). Borrar el contrato solo se puede si no tiene cobros.",
       ] },
     ],
@@ -12465,7 +12524,8 @@ function FirztnetPanel({ onCerrarSesion }) {
           const activos = lista.filter((c) => c.estado === "activo");
           setResumenMant({
             activos: activos.length,
-            sinCobrar: activos.filter((c) => c.mes_actual && !c.mes_actual.cuota_pagada).length,
+            sinCobrar: lista.reduce((s, c) => s + (c.deuda?.cuotas || 0), 0),
+            porVisitar: activos.filter((c) => c.visita_mes && c.visita_mes.estado !== "hecha").length,
             pendientes: lista.filter((c) => c.estado === "pendiente").length,
           });
         })
