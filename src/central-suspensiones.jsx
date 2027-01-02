@@ -116,7 +116,7 @@ export default function SuspensionesView({ apiGet, apiPost, onIrVista }) {
           </Filas>
           {!visibles.length && <Vacio Icono={Pause}>{q ? `Ningún cliente coincide con «${buscar}».` : "No hay clientes en este grupo."}</Vacio>}
           <p className="fzs-nota">Sus datos no se borran nunca: suspendido, ve «Servicio suspendido» hasta que lo reactives (en Reciclaje, también su web pública).
-            Las tiendas del punto de venta se suspenden en <button type="button" onClick={() => onIrVista("punto-venta")}>Clientes → Tiendas</button>: dejan de vender en su próxima conexión, pero pueden consultar sus datos.</p>
+            Las tiendas del punto de venta se suspenden en <button type="button" onClick={() => onIrVista("punto-venta")}>Paneles → Punto de venta</button>: dejan de vender en su próxima conexión, pero pueden consultar sus datos.</p>
         </Carta>
 
         <Carta titulo="Historial" Icono={History} className="fzs-pega">

@@ -16,6 +16,7 @@ import "./central-premium.css";
 import "./central-diseno.css"; // el sistema de diseño oficial: va el último para mandar sobre lo anterior
 import SuspensionesView from "./central-suspensiones.jsx";
 import PanelesView from "./central-paneles.jsx";
+import PuntoVentaPanel from "./central-punto-venta.jsx";
 import MesaSistemas, { MesaAparte } from "./central-mesa.jsx";
 import NuevoClienteCentral from "./central-alta.jsx";
 import MensajesCentral from "./central-mensajes.jsx";
@@ -203,6 +204,12 @@ function manejar401(res) {
     guardarToken(null);
     onSesionExpirada?.();
   }
+}
+// Petición con la sesión puesta que devuelve la respuesta tal cual (archivos que se suben o se bajan)
+async function pedirConSesion(path, opciones = {}) {
+  const res = await fetch(`${API_BASE}${path}`, { ...opciones, headers: cabecerasAuth() });
+  manejar401(res);
+  return res;
 }
 
 async function apiGet(path) {
@@ -8045,497 +8052,6 @@ function IngresosView() {
 
 // -------------------- vista: Punto de venta (Firztnet POS en las tiendas) --------------------
 // Alta de tiendas con su código de activación, cuota o pago único, cobros, ordenadores y copias.
-const ESTADO_TIENDA = {
-  prueba: ["En prueba", "azul"], activa: ["Activa", "bien"], suspendida: ["Suspendida", "mal"], baja: ["De baja", ""],
-};
-const TIENDA_VACIA = { nombre: "", nif: "", contacto_nombre: "", contacto_telefono: "", contacto_email: "", modo: "cuota", cuota: "", max_equipos: 1, dias_gracia: 9, dias_sin_conexion: 15, notas: "" };
-
-function haceCuanto(iso) {
-  if (!iso) return "nunca";
-  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (min < 2) return "ahora mismo";
-  if (min < 60) return `hace ${min} min`;
-  if (min < 48 * 60) return `hace ${Math.round(min / 60)} h`;
-  return `hace ${Math.round(min / 1440)} días`;
-}
-
-function FormTienda({ inicial, onGuardar, onCancelar }) {
-  const [f, setF] = useState({ ...TIENDA_VACIA, ...inicial, cuota: inicial?.cuota ? String(inicial.cuota).replace(".", ",") : "" });
-  const [error, setError] = useState("");
-  const inputStyle = { width: "100%", fontSize: 13, padding: "8px 10px", borderRadius: 7, border: `1px solid ${COLORS.line}`, boxSizing: "border-box", marginTop: 4, fontFamily: "inherit" };
-  const campo = (k, label, props = {}) => (
-    <label style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>{label}
-      <input style={inputStyle} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...props} />
-    </label>
-  );
-  return (
-    <form onSubmit={async (e) => { e.preventDefault(); setError(""); try { await onGuardar(f); } catch (err) { setError(err.message); } }}
-      style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
-        {campo("nombre", "Nombre de la tienda *", { required: true })}
-        {campo("nif", "NIF")}
-        {campo("contacto_nombre", "Persona de contacto")}
-        {campo("contacto_telefono", "Teléfono")}
-        {campo("contacto_email", "Correo", { type: "email" })}
-        <label style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>Cómo paga
-          <select style={inputStyle} value={f.modo} onChange={(e) => setF({ ...f, modo: e.target.value })}>
-            <option value="cuota">Cuota mensual</option>
-            <option value="unico">Pago único</option>
-          </select>
-        </label>
-        {campo("cuota", f.modo === "cuota" ? "Cuota al mes (€)" : "Precio pagado (€)", { inputMode: "decimal" })}
-        {campo("max_equipos", "Ordenadores con el programa", { type: "number", min: 1, max: 20 })}
-        {f.modo === "cuota" && campo("dias_gracia", "Días de margen si no paga", { type: "number", min: 9, max: 60 })}
-        {!inicial?.id && f.modo === "cuota" && (
-          <label style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>Día de pago
-            <select style={inputStyle} value={f.dia_pago ?? 1} onChange={(e) => setF({ ...f, dia_pago: Number(e.target.value) })}>{DIAS_PAGO.map((n) => <option key={n} value={n}>El {n} de cada mes</option>)}</select>
-          </label>
-        )}
-        {!inicial?.id && (
-          <div style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600, display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>Tipo de cliente
-            <BotonesClase valor={f.clase || "real"} onElegir={(v) => setF({ ...f, clase: v })} />
-          </div>
-        )}
-        {f.modo === "cuota" && campo("dias_sin_conexion", "Días máximo sin internet", { type: "number", min: 3, max: 90 })}
-      </div>
-      <label style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600, display: "block", marginTop: 10 }}>Notas
-        <textarea style={{ ...inputStyle, minHeight: 50 }} value={f.notas ?? ""} onChange={(e) => setF({ ...f, notas: e.target.value })} />
-      </label>
-      {error && <div style={{ color: COLORS.rust, fontSize: 12.5, fontWeight: 600, marginTop: 8 }}>{error}</div>}
-      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        <button type="submit" style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none" }}>Guardar</button>
-        <button type="button" onClick={onCancelar} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none" }}>Cancelar</button>
-      </div>
-    </form>
-  );
-}
-
-function PuntoVentaView() {
-  const [filtro, setFiltro] = useState("");
-  const [buscar, setBuscar] = useState("");
-  const [tiendas, setTiendas] = useState(null);
-  const [config, setConfig] = useState(null);
-  const [nueva, setNueva] = useState(false);
-  const [editando, setEditando] = useState(null);
-  const [abierta, setAbierta] = useState(null);
-  const [detalle, setDetalle] = useState(null);
-  const [aviso, setAviso] = useState("");
-  const [codigo, setCodigo] = useState(null);
-  const [pagando, setPagando] = useState(null);
-  const [licencia, setLicencia] = useState(null);
-  const [rescate, setRescate] = useState(null);
-  const codigoRef = useRef(null);
-  // Al mostrar un código, la página sube hasta él para que nunca quede fuera de la vista
-  useEffect(() => { if (codigo && codigoRef.current) codigoRef.current.scrollIntoView({ behavior: "smooth", block: "center" }); }, [codigo]);
-
-  const cargar = useCallback(async () => {
-    try { setTiendas(await apiGet("/central/pos/tiendas")); } catch (e) { setTiendas([]); }
-  }, []);
-  useEffect(() => { cargar(); apiGet("/central/pos/estado").then(setConfig).catch(() => setConfig(null)); }, [cargar]);
-  useEffect(() => { if (abierta) apiGet(`/central/pos/tiendas/${abierta}`).then(setDetalle).catch(() => setDetalle(null)); else setDetalle(null); }, [abierta, tiendas]);
-
-  async function crear(f) {
-    const r = await apiPost("/central/pos/tiendas", { clase: "real", dia_pago: 1, ...f });
-    setNueva(false);
-    setCodigo({ nombre: r.nombre, codigo: r.codigo, telefono: f.contacto_telefono, nuevo: true });
-    await cargar();
-  }
-  async function guardar(t, f) {
-    await apiPatch(`/central/pos/tiendas/${t.id}`, f);
-    setEditando(null);
-    setAviso(`✓ Guardado: ${f.nombre}`);
-    await cargar();
-  }
-  async function nuevoCodigo(t) {
-    if (!window.confirm(`¿Crear un código nuevo para ${t.nombre}? El anterior deja de valer (los ordenadores ya activados siguen funcionando).`)) return;
-    try { const r = await apiPost(`/central/pos/tiendas/${t.id}/codigo`, {}); setCodigo({ nombre: t.nombre, codigo: r.codigo, telefono: t.contacto_telefono, nuevo: true }); await cargar(); } catch (e) { setAviso(e.message); }
-  }
-  async function verCodigo(t) {
-    try { const r = await apiGet(`/central/pos/tiendas/${t.id}/codigo`); setCodigo({ nombre: t.nombre, codigo: r.codigo, telefono: t.contacto_telefono, nuevo: false }); } catch (e) { setAviso(e.message); }
-  }
-  async function pagoHecho(t, r) {
-    setPagando(null);
-    setAviso(`✓ Pago apuntado en «Ventas»${r.pagado_hasta ? `. Pagado hasta el ${fechaCorta(r.pagado_hasta)}` : ""}. La tienda lo recibe en su próxima conexión.`);
-    await cargar();
-  }
-  async function cambiarEstado(t, estado) {
-    const textos = { suspendida: `¿Suspender ${t.nombre}? En su próxima conexión dejará de poder vender (podrá consultar sus datos).`, activa: `¿Reactivar ${t.nombre}?`, baja: `¿Dar de baja ${t.nombre}?` };
-    if (!window.confirm(textos[estado])) return;
-    try { await apiPatch(`/central/pos/tiendas/${t.id}`, { estado }); await cargar(); } catch (e) { setAviso(e.message); }
-  }
-  async function borrar(t) {
-    const vivos = t.equipos.filter((e) => e.activo).length;
-    const texto = `¿Borrar la tienda «${t.nombre}»?\n\n`
-      + "Se borran de tu panel: la tienda, sus ordenadores y sus copias de seguridad guardadas aquí. "
-      + "Los cobros ya apuntados en «Ventas» se quedan.\n\n"
-      + (vivos ? `⚠️ Tiene ${vivos} ordenador(es) activado(s): dejarán de informarte, pero el programa NO se bloquea solo. Si quieres que deje de vender, pulsa «Cancelar» y usa antes «Suspender».\n\n` : "")
-      + "Esto no se puede deshacer.";
-    if (!window.confirm(texto)) return;
-    try {
-      await apiDelete(`/central/pos/tiendas/${t.id}`);
-      setAbierta(null);
-      setAviso(`✓ Tienda borrada: ${t.nombre}`);
-      await cargar();
-    } catch (e) { setAviso(e.message); }
-  }
-  async function licenciaManual(t) {
-    const id = window.prompt(`Licencia sin internet para ${t.nombre}.\nEscribe el ID del equipo (12 cifras) que sale en su pantalla de activación, pestaña «Sin internet»:`);
-    if (!id) return;
-    try { const r = await apiPost(`/central/pos/tiendas/${t.id}/licencia-manual`, { machine_id: id }); setLicencia({ nombre: t.nombre, texto: r.licencia }); } catch (e) { setAviso(e.message); }
-  }
-  async function codigoRescate(t, e) {
-    const usuario = window.prompt(`Contraseña olvidada en «${e.nombre}» (${t.nombre}).
-Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
-    if (!usuario) return;
-    try { const r = await apiPost(`/central/pos/equipos/${e.id}/rescate`, { usuario }); setRescate({ ...r, tienda: t.nombre }); setCodigo(null); setLicencia(null); }
-    catch (err) { setAviso(err.message); }
-  }
-  async function desactivar(e) {
-    if (!window.confirm(`¿Desactivar el ordenador «${e.nombre}»? Dejará de informar y tendrá que activarse con un código nuevo.`)) return;
-    try { await apiPost(`/central/pos/equipos/${e.id}/desactivar`, {}); await cargar(); } catch (err) { setAviso(err.message); }
-  }
-  async function descargar(e, nombre) {
-    try {
-      const res = await fetch(`${API_BASE}/central/pos/equipos/${e.id}/copias/${nombre}`, { headers: cabecerasAuth() });
-      manejar401(res);
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "No se pudo descargar");
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement("a");
-      a.href = url; a.download = `pos-${detalle?.slug || "tienda"}-${nombre.slice(0, 15)}.db`; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch (err) { setAviso(err.message); }
-  }
-
-  if (!tiendas) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
-  const q = buscar.trim().toLowerCase();
-  const visibles = tiendas.filter((t) => (!filtro || t.estado === filtro) && (!q || `${t.nombre} ${t.contacto_nombre || ""} ${t.contacto_telefono || ""}`.toLowerCase().includes(q)));
-  const reales = tiendas.filter((t) => t.clase !== "prueba"); // las de prueba se ven en la lista, pero no cuentan
-  const activas = reales.filter((t) => t.estado === "activa");
-  const mensual = activas.filter((t) => t.modo === "cuota").reduce((s, t) => s + (t.cuota || 0), 0);
-  const impagos = reales.filter((t) => t.impago);
-  const sinNoticias = tiendas.filter((t) => ["activa", "prueba"].includes(t.estado) && t.equipos.some((e) => e.activo && (e.sin_noticias_horas === null || e.sin_noticias_horas > 24)));
-  const caja = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 14, marginBottom: 12 };
-  const boton = (bg, color, borde) => ({ ...btnStyle(bg, color, borde), flex: "none", padding: "6px 10px", fontSize: 11.5 });
-
-  return (
-    <Pagina>
-      {pagando && <VentanaCobro unidad="mes" sinCuotas={pagando.modo !== "cuota"} cliente={{ nombre: pagando.nombre, importe_cents: Math.round((pagando.cuota || 0) * 100), primer_pago: pagando.primer_pago }}
-        enviar={({ cuotas, ...d }) => apiPost(`/central/pos/tiendas/${pagando.id}/pago`, { ...d, meses: cuotas })} onHecho={(r) => pagoHecho(pagando, r)} onCerrar={() => setPagando(null)} />}
-      {config && !config.licencias && (
-        <div style={{ ...caja, borderColor: "#FCA5A5", background: "#FEF2F2", color: "#991B1B", fontSize: 13 }}>
-          Falta poner en Railway la variable <strong>POS_CLAVE_PRIVADA</strong> (está en el archivo «PRIVADO-claves-punto-de-venta.txt»). Sin ella las tiendas no se pueden activar.
-        </div>
-      )}
-      <Cifras>
-        <StatCard label="Tiendas activas" value={activas.length} icon={Store} accent={COLORS.green} />
-        <StatCard label="Mes de prueba" value={reales.filter((t) => t.estado === "prueba").length} icon={Calendar} accent={COLORS.amber} />
-        <StatCard label="Cuotas al mes" value={mensual.toLocaleString("es-ES", { style: "currency", currency: "EUR" })} icon={Banknote} accent={COLORS.green} />
-        <StatCard label="Impagos" value={impagos.length} icon={Flame} accent={COLORS.rust} />
-        <StatCard label="Sin noticias +24 h" value={sinNoticias.length} icon={Activity} accent={COLORS.rust} />
-      </Cifras>
-      <Aviso tono={aviso.startsWith("✓") ? "bien" : "mal"}>{aviso}</Aviso>
-
-      {codigo && (
-        <div ref={codigoRef} style={{ ...caja, borderColor: COLORS.green, textAlign: "center", scrollMarginTop: 80 }}>
-          <div style={{ fontSize: 13, color: COLORS.textDim }}>{codigo.nuevo ? "Código de activación nuevo" : "Código de activación vigente"} de <strong>{codigo.nombre}</strong></div>
-          <div style={{ fontSize: "clamp(24px, 8vw, 36px)", fontWeight: 800, letterSpacing: "clamp(2px, 0.8vw, 5px)", fontFamily: "monospace", margin: "10px 0", color: COLORS.text, whiteSpace: "nowrap", overflowX: "auto", userSelect: "all" }}>{codigo.codigo}</div>
-          <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 10 }}>
-            En la tienda: pantalla de activación → «Tengo un código» (con o sin el guion). Puedes volver a verlo cuando quieras con «Ver código» en la ficha de la tienda.
-            {codigo.nuevo ? " El código anterior ya no sirve; los ordenadores ya activados siguen funcionando." : ""}
-          </div>
-          <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-            <button onClick={() => { navigator.clipboard?.writeText(codigo.codigo); setAviso("✓ Código copiado"); }} style={boton(COLORS.amber, "#FFFFFF")}>Copiar</button>
-            {codigo.telefono && (
-              <a href={`https://wa.me/${String(codigo.telefono).replace(/\D/g, "").replace(/^(?!34)(\d{9})$/, "34$1")}?text=${encodeURIComponent(`Código de activación de Firztnet POS para ${codigo.nombre}: ${codigo.codigo}\nEn el programa: «Tengo un código» → escríbelo → Activar.`)}`}
-                target="_blank" rel="noopener noreferrer" style={{ ...boton("#25D366", "#FFFFFF"), textDecoration: "none" }}>Enviar por WhatsApp</a>
-            )}
-            <button onClick={() => setCodigo(null)} style={boton("transparent", COLORS.text, COLORS.line)}>Cerrar</button>
-          </div>
-        </div>
-      )}
-      {rescate && (
-        <div style={{ ...caja, borderColor: COLORS.amber, textAlign: "center" }}>
-          <div style={{ fontSize: 13, color: COLORS.textDim }}>Código para restablecer la contraseña de <strong>{rescate.usuario}</strong> en <strong>{rescate.equipo}</strong> ({rescate.tienda})</div>
-          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: 4, fontFamily: "monospace", margin: "8px 0", color: COLORS.text }}>{rescate.codigo}</div>
-          <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>Díctaselo por teléfono. Vale unos {rescate.minutos} minutos y una sola vez. En la tienda: pantalla de entrada → «¿Has olvidado la contraseña?» → usuario, código y contraseña nueva. Funciona aunque no tenga internet.</div>
-          {rescate.aviso && <div style={{ fontSize: 12.5, fontWeight: 700, color: COLORS.rust, marginBottom: 8 }}>{rescate.aviso}</div>}
-          <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-            <button onClick={() => { navigator.clipboard?.writeText(rescate.codigo); setAviso("✓ Código copiado"); }} style={boton(COLORS.amber, "#FFFFFF")}>Copiar</button>
-            <button onClick={() => setRescate(null)} style={boton("transparent", COLORS.text, COLORS.line)}>Cerrar</button>
-          </div>
-        </div>
-      )}
-      {licencia && (
-        <div style={caja}>
-          <div style={{ fontSize: 13, marginBottom: 6 }}>Licencia sin internet para <strong>{licencia.nombre}</strong>: pégala en su pantalla de activación → «Sin internet».</div>
-          <textarea readOnly value={licencia.texto} style={{ width: "100%", minHeight: 80, fontFamily: "monospace", fontSize: 11, boxSizing: "border-box" }} onFocus={(e) => e.target.select()} />
-          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-            <button onClick={() => { navigator.clipboard?.writeText(licencia.texto); setAviso("✓ Licencia copiada"); }} style={boton(COLORS.amber, "#FFFFFF")}>Copiar</button>
-            <button onClick={() => setLicencia(null)} style={boton("transparent", COLORS.text, COLORS.line)}>Cerrar</button>
-          </div>
-        </div>
-      )}
-
-      {nueva && <FormTienda onGuardar={crear} onCancelar={() => setNueva(false)} />}
-      <Carta>
-        <Barra>
-          <Filtros etiqueta="Estado" valor={filtro} onElegir={setFiltro} opciones={[["", "Todas", tiendas.length], ...Object.entries(ESTADO_TIENDA).map(([k, [texto, tono]]) => [k, texto, tiendas.filter((t) => t.estado === k).length, tono === "mal" ? "mal" : ""])]} />
-          <Derecha>
-            <Buscar valor={buscar} onCambio={setBuscar} texto="Buscar tienda" />
-            {!nueva && <Boton tipo="pri" Icono={Plus} onClick={() => { setNueva(true); setCodigo(null); }}>Nueva tienda</Boton>}
-          </Derecha>
-        </Barra>
-        {!visibles.length && <Vacio Icono={Store}>{tiendas.length ? "Ninguna tienda en este grupo." : "Todavía no hay tiendas. Da de alta la primera con «Nueva tienda» y te saldrá su código de activación."}</Vacio>}
-        <Filas columnas="minmax(190px,1.4fr) 140px minmax(150px,1.2fr) 120px auto">
-        {visibles.map((t) => {
-          const [estadoTxt, tono] = ESTADO_TIENDA[t.estado] || ESTADO_TIENDA.baja;
-          const equiposVivos = t.equipos.filter((e) => e.activo);
-          const ventasHoy = equiposVivos.reduce((s, e) => s + (e.datos?.ventas_hoy_cents || 0), 0);
-          if (editando === t.id) return <div key={t.id} className="fzs-detalle"><FormTienda inicial={t} onGuardar={(f) => guardar(t, f)} onCancelar={() => setEditando(null)} /></div>;
-          const pago = t.clase === "prueba" ? "De prueba, no cuenta" : t.impago ? "Cuota vencida" : t.tramo === "retraso" ? "Con retraso" : t.tramo === "plazo" ? "En plazo para pagar" : "";
-          return (
-            <React.Fragment key={t.id}>
-              <Fila className={abierta === t.id ? "fzs-on" : ""}>
-                <Quien sistema="pos" nombre={t.nombre} sub={[t.contacto_nombre, t.contacto_telefono].filter(Boolean).join(" · ") || "Sin contacto"} />
-                <span><Eti tono={tono}>{estadoTxt}</Eti></span>
-                <div className="fzs-tx">
-                  {pago && <span className={t.impago ? "fzs-t-mal" : t.tramo === "retraso" ? "fzs-t-ojo" : ""}>{pago} · </span>}
-                  {t.estado === "prueba" && t.prueba_hasta ? `prueba hasta el ${fechaCorta(t.prueba_hasta)} · ` : ""}
-                  {t.modo === "cuota" && t.pagado_hasta && t.estado !== "prueba" ? `pagado hasta el ${fechaCorta(t.pagado_hasta)} · ` : ""}
-                  {`${equiposVivos.length}/${t.max_equipos} ordenador(es)`}
-                  {equiposVivos.length > 0 && ` · hoy ${euros(ventasHoy)}`}
-                </div>
-                <div className="fzs-num fzs-der">{t.modo === "cuota" ? <>{(t.cuota || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" })}<small>al mes</small></> : "Pago único"}</div>
-                <div className="fzs-acc">
-                  <Boton Icono={Pencil} title="Editar la tienda" onClick={() => setEditando(t.id)} />
-                  <Boton aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>{abierta === t.id ? "Cerrar" : "Ver"}</Boton>
-                  <Boton tipo="fila" onClick={() => setPagando(t)}>Apuntar pago</Boton>
-                </div>
-              </Fila>
-              {abierta === t.id && (
-                <div className="fzs-detalle">
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-                    {t.codigo_guardado && <Boton Icono={Eye} onClick={() => verCodigo(t)}>Ver código{t.codigo_pista ? ` (…${t.codigo_pista})` : ""}</Boton>}
-                    <Boton Icono={Lock} onClick={() => nuevoCodigo(t)}>{t.codigo_guardado ? "Generar código nuevo" : `Código de activación${t.codigo_pista ? ` (…${t.codigo_pista})` : ""}`}</Boton>
-                    <Boton Icono={FileText} onClick={() => licenciaManual(t)}>Licencia sin internet</Boton>
-                    {t.estado === "suspendida" || t.estado === "baja"
-                      ? <Boton tipo="bien" onClick={() => cambiarEstado(t, "activa")}>Reactivar</Boton>
-                      : <Boton tipo="mal" onClick={() => cambiarEstado(t, "suspendida")}>Suspender</Boton>}
-                    <span style={{ marginLeft: "auto" }}><Boton tipo="mal" Icono={Trash2} onClick={() => borrar(t)}>Borrar tienda</Boton></span>
-                  </div>
-                  {t.notas && <div className="fzs-tx" style={{ marginBottom: 8 }}>{t.notas}</div>}
-                  {(detalle?.id === t.id ? detalle.equipos : t.equipos).map((e) => (
-                    <div key={e.id} style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 9, padding: "9px 11px", marginBottom: 6, opacity: e.activo ? 1 : 0.55 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                        <div style={{ fontSize: 12.5 }}>
-                          <strong>{e.nombre || "Ordenador"}</strong> <span style={{ color: COLORS.textDim }}>· ID {e.machine_id} · versión {e.version || "—"}</span>
-                          {!e.activo && <span style={{ color: COLORS.rust, fontWeight: 700 }}> · desactivado</span>}
-                          <div style={{ color: e.sin_noticias_horas > 24 ? COLORS.rust : COLORS.textDim, fontWeight: e.sin_noticias_horas > 24 ? 700 : 400 }}>
-                            Último parte: {haceCuanto(e.ultimo_parte)} · Copia: {haceCuanto(e.ultima_copia)}
-                            {e.datos?.tickets_hoy !== undefined && ` · hoy ${e.datos.tickets_hoy} tickets, ${euros(e.datos.ventas_hoy_cents)}`}
-                            {e.datos?.productos !== undefined && ` · ${e.datos.productos} productos`}
-                            {e.reloj_atrasado && " · reloj mal puesto"}
-                            {e.datos?.bloqueado && " · bloqueado (no puede vender)"}
-                          </div>
-                          {e.datos?.errores?.length > 0 && <div style={{ color: COLORS.rust, fontSize: 11.5, marginTop: 3 }}>Errores: {e.datos.errores.slice(-3).join(" · ")}</div>}
-                          {e.actualizacion && (
-                            <div style={{ fontSize: 11.5, marginTop: 3, fontWeight: 600, color: e.actualizacion.estado === "fallida" ? COLORS.rust : e.actualizacion.estado === "instalada" ? "#16A34A" : "#D97706" }}>
-                              {e.actualizacion.estado === "instalada" && `Actualizado a la ${e.actualizacion.version} ${haceCuanto(e.actualizacion.fecha)}`}
-                              {e.actualizacion.estado === "descargada" && `Versión ${e.actualizacion.version} descargada: esperando a que la tienda pulse «Actualizar»`}
-                              {e.actualizacion.estado === "fallida" && `La ${e.actualizacion.version} no arrancó y volvió a la anterior: ${e.actualizacion.detalle || ""}`}
-                            </div>
-                          )}
-                        </div>
-                        {e.activo && <button onClick={() => codigoRescate(t, e)} style={boton("transparent", COLORS.text, COLORS.line)}>Contraseña olvidada</button>}
-                        {e.activo && <button onClick={() => desactivar(e)} style={boton("transparent", COLORS.rust, "#FCA5A5")}>Desactivar</button>}
-                      </div>
-                      {e.copias?.length > 0 && (
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                          <span style={{ fontSize: 11.5, color: COLORS.textDim }}>Copias:</span>
-                          {e.copias.slice(0, 7).map((c) => (
-                            <button key={c} onClick={() => descargar(e, c)} style={boton("transparent", COLORS.text, COLORS.line)} title="Descargar el archivo pos.db de ese día">
-                              {`${c.slice(6, 8)}/${c.slice(4, 6)} ${c.slice(9, 11)}:${c.slice(11, 13)}`}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                  {t.equipos.length === 0 && <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Aún no hay ningún ordenador activado. En la tienda: pantalla de activación → «Tengo un código».</div>}
-                </div>
-              )}
-            </React.Fragment>
-          );
-        })}
-        </Filas>
-        <p className="fzs-nota">Cada tienda funciona en su ordenador aunque no tenga internet. Cuando hay conexión, cada 10 minutos te manda sus ventas del día (solo totales), su versión y su copia de seguridad cifrada, y recoge su licencia. Si no paga, pasado su margen (como pronto el día 11), en su siguiente conexión deja de poder vender (pero puede consultar sus datos).</p>
-      </Carta>
-      <ActualizacionesPos tiendas={tiendas || []} onCambio={cargar} />
-    </Pagina>
-  );
-}
-
-// -------------------- Actualizaciones a distancia del punto de venta --------------------
-// Subes el .zip de compilar.ps1 con sus novedades; Central lo firma. Lo mandas a una tienda de prueba
-// o a todas; cada ordenador lo descarga solo y la tienda ve el aviso con las novedades.
-function ActualizacionesPos({ tiendas, onCambio }) {
-  const [datos, setDatos] = useState(null);
-  const [archivo, setArchivo] = useState(null);
-  const [version, setVersion] = useState("");
-  const [notas, setNotas] = useState("");
-  const [subiendo, setSubiendo] = useState(false);
-  const [aviso, setAviso] = useState("");
-  const cargar = useCallback(() => apiGet("/central/pos/versiones").then(setDatos).catch(() => setDatos({ versiones: [] })), []);
-  useEffect(() => { cargar(); }, [cargar]);
-
-  function elegir(f) {
-    setArchivo(f || null);
-    const m = f && f.name.match(/(\d+\.\d+\.\d+)/);
-    if (m) setVersion(m[1]);
-  }
-  async function subir() {
-    if (!archivo) { setAviso("Elige el archivo .zip que hace compilar.ps1 (carpeta «salida»)."); return; }
-    setSubiendo(true); setAviso("");
-    try {
-      const fd = new FormData();
-      fd.append("paquete", archivo);
-      fd.append("version", version.trim());
-      fd.append("notas", notas);
-      const res = await fetch(`${API_BASE}/central/pos/versiones`, { method: "POST", headers: cabecerasAuth(), body: fd });
-      manejar401(res);
-      const r = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(r.error || `Error ${res.status}`);
-      setAviso(`✓ Versión ${r.version} subida y firmada. Elige a quién se la mandas y pulsa «Publicar».`);
-      setArchivo(null); setVersion(""); setNotas("");
-      cargar();
-    } catch (e) { setAviso(e.message); } finally { setSubiendo(false); }
-  }
-  async function cambiar(v, cambios, texto) {
-    if (texto && !window.confirm(texto)) return;
-    try { await apiPatch(`/central/pos/versiones/${v.id}`, cambios); setAviso(""); cargar(); onCambio?.(); } catch (e) { setAviso(e.message); }
-  }
-  async function liberar() {
-    if (!window.confirm("¿Borrar los .zip de las versiones viejas que ya no se ofrecen a ninguna tienda? Se guardan siempre las 3 más nuevas y las que alguna tienda puede recibir todavía. Las fichas de las versiones se quedan como historial.")) return;
-    try { const r = await apiPost("/central/pos/versiones/limpiar", {}); setAviso(`✓ Liberados ${Math.round(r.liberado / 1048576)} MB.`); cargar(); }
-    catch (e) { setAviso(e.message); }
-  }
-  async function borrar(v) {
-    if (!window.confirm(`¿Borrar la versión ${v.version}? Las tiendas que aún no la tengan dejarán de recibirla.`)) return;
-    try { await apiDelete(`/central/pos/versiones/${v.id}`); cargar(); } catch (e) { setAviso(e.message); }
-  }
-
-  const caja = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "12px 16px", marginTop: 12 };
-  const entrada = { width: "100%", boxSizing: "border-box", fontSize: 13, padding: "9px 11px", borderRadius: 8, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text };
-  const boton = (fondo, color, borde) => ({ background: fondo, color, border: `1px solid ${borde || fondo}`, borderRadius: 8, padding: "7px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" });
-  const ESTADO = { borrador: ["Sin publicar", "#64748B"], publicada: ["Publicada", "#16A34A"], retirada: ["Retirada", "#DC2626"] };
-
-  return (
-    <div>
-      <h2 style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-.01em", margin: "10px 0 2px", color: COLORS.text }}>Actualizaciones</h2>
-      <div style={{ fontSize: 12.5, color: COLORS.textDim }}>
-        Sube el paquete de <b>compilar.ps1</b> con sus novedades. Central lo firma; cada ordenador lo descarga solo, comprueba la firma
-        y la tienda ve un aviso con las novedades para actualizar (si algo falla, vuelve sola a la versión anterior).
-      </div>
-      {datos?.espacio?.total > 0 && (() => {
-        const e = datos.espacio, mb = (n) => (n >= 1073741824 ? `${(n / 1073741824).toLocaleString("es-ES", { maximumFractionDigits: 1 })} GB` : `${Math.round(n / 1048576)} MB`);
-        const uso = e.usado / e.total, color = uso > 0.9 ? COLORS.rust : uso > 0.75 ? "#D97706" : "#16A34A";
-        return (
-          <div style={{ ...caja, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-            <div style={{ flex: "1 1 320px", minWidth: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12.5, color: COLORS.text, fontWeight: 700 }}>
-                <span>Disco de Central</span><span style={{ color }}>{mb(e.libre)} libres de {mb(e.total)}</span>
-              </div>
-              <div style={{ height: 8, borderRadius: 99, background: COLORS.line, overflow: "hidden", margin: "6px 0 5px" }}>
-                <div style={{ width: `${Math.min(100, uso * 100)}%`, height: "100%", background: color, borderRadius: 99 }} />
-              </div>
-              <div style={{ fontSize: 11.5, color: COLORS.textDim }}>Actualizaciones {mb(e.versiones)} · copias de las tiendas {mb(e.copias)} · el resto, base de datos y archivos de Central.
-                {uso > 0.9 ? " Casi lleno: si se llena, Central deja de guardar." : ""}</div>
-            </div>
-            <button onClick={liberar} style={boton("transparent", COLORS.text, COLORS.line)}>Liberar espacio</button>
-          </div>
-        );
-      })()}
-      {datos && !datos.firma_lista && <div style={{ ...caja, color: COLORS.rust, fontSize: 12.5 }}>Falta la variable POS_CLAVE_PRIVADA en Railway: sin ella no se pueden firmar las actualizaciones.</div>}
-      <div style={caja}>
-        <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10, color: COLORS.text }}>Subir una versión nueva</div>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) minmax(0,1fr)", gap: 10 }}>
-          <label style={{ fontSize: 12, color: COLORS.textDim }}>Paquete (.zip de la carpeta «salida»)
-            <input type="file" accept=".zip" onChange={(e) => elegir(e.target.files?.[0])} style={{ ...entrada, marginTop: 4 }} />
-          </label>
-          <label style={{ fontSize: 12, color: COLORS.textDim }}>Versión
-            <input value={version} onChange={(e) => setVersion(e.target.value)} placeholder="2.1.0" style={{ ...entrada, marginTop: 4 }} />
-          </label>
-        </div>
-        <label style={{ display: "block", fontSize: 12, color: COLORS.textDim, marginTop: 10 }}>Novedades que verá la tienda (una por línea)
-          <textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={4} placeholder={"Tickets más rápidos al imprimir\nNuevo informe de ventas por mes\nCorrecciones y mejoras de seguridad"} style={{ ...entrada, marginTop: 4, resize: "vertical", fontFamily: "inherit" }} />
-        </label>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
-          <button onClick={subir} disabled={subiendo} style={boton(COLORS.amber, "#FFFFFF")}>{subiendo ? "Subiendo y firmando…" : "Subir y firmar"}</button>
-          {aviso && <span style={{ fontSize: 12.5, color: aviso.startsWith("✓") ? "#16A34A" : COLORS.rust }}>{aviso}</span>}
-        </div>
-      </div>
-
-      {(datos?.versiones || []).map((v) => {
-        const [textoEstado, colorEstado] = ESTADO[v.estado] || ESTADO.borrador;
-        return (
-          <div key={v.id} style={caja}>
-            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <strong style={{ fontSize: 15, color: COLORS.text }}>Versión {v.version}</strong>
-              <span style={{ fontSize: 11.5, fontWeight: 700, padding: "2px 9px", borderRadius: 999, background: `${colorEstado}22`, color: colorEstado }}>{textoEstado}</span>
-              <span style={{ fontSize: 12, color: COLORS.textDim }}>{(v.tamano / 1048576).toFixed(1).replace(".", ",")} MB · subida {haceCuanto(v.subida)}</span>
-              {v.archivo_guardado === false && <span style={{ fontSize: 11.5, fontWeight: 700, padding: "2px 9px", borderRadius: 999, background: "#64748B22", color: "#64748B" }} title="Ya no se ofrecía a ninguna tienda: se borró el .zip para ahorrar espacio. Queda como historial.">Zip borrado para ahorrar espacio</span>}
-              {v.estado === "publicada" && (
-                <span style={{ fontSize: 12, fontWeight: 600, color: COLORS.text }}>
-                  · {v.equipos_al_dia} de {v.equipos_destino} ordenador(es) ya la tienen{v.fallidas ? ` · ${v.fallidas} fallida(s)` : ""}
-                </span>
-              )}
-            </div>
-            <div style={{ fontSize: 12.5, color: COLORS.textDim, margin: "8px 0", whiteSpace: "pre-wrap" }}>{v.notas || "Sin novedades escritas (la tienda verá «Mejoras de funcionamiento y seguridad»)."}</div>
-            {v.estado === "publicada" && (v.ordenadores || []).length > 0 && (
-              <div style={{ border: `1px solid ${COLORS.line}`, borderRadius: 10, margin: "4px 0 10px", overflow: "hidden" }}>
-                {[...v.ordenadores].sort((a, b) => (a.estado === "al_dia") - (b.estado === "al_dia")).map((o) => {
-                  const color = { al_dia: COLORS.green, fallida: COLORS.rust, sin_noticias: COLORS.rust, manual: COLORS.amber, aceptar: COLORS.amber }[o.estado] || COLORS.textDim;
-                  const icono = { al_dia: "✓", fallida: "✕", sin_noticias: "⚠", manual: "⚠", aceptar: "⏳", descargando: "⬇", pendiente: "…" }[o.estado] || "…";
-                  return (
-                    <div key={o.id} style={{ display: "flex", gap: 10, alignItems: "baseline", padding: "8px 12px", borderTop: `1px solid ${COLORS.line}`, fontSize: 12.5, flexWrap: "wrap" }}>
-                      <span style={{ fontWeight: 800, color, width: 16 }}>{icono}</span>
-                      <strong style={{ color: COLORS.text, minWidth: 180 }}>{o.tienda} · {o.equipo}</strong>
-                      <span style={{ color: COLORS.textDim, minWidth: 90 }}>tiene la {o.version || "?"}</span>
-                      <span style={{ color, fontWeight: o.estado === "al_dia" ? 600 : 700, flex: 1 }}>{o.texto}</span>
-                      <span style={{ color: COLORS.textDim, fontSize: 11.5 }}>{o.ultimo_parte ? `conectado ${haceCuanto(o.ultimo_parte)}` : "nunca conectado"}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", fontSize: 12.5, color: COLORS.text }}>
-              <label><input type="radio" checked={v.destino === "prueba"} onChange={() => cambiar(v, { destino: "prueba" })} /> Solo tiendas de prueba:</label>
-              {v.destino === "prueba" && tiendas.map((t) => (
-                <label key={t.id} style={{ color: COLORS.textDim }}>
-                  <input type="checkbox" checked={v.tiendas.includes(t.id)} onChange={(e) => cambiar(v, { tiendas: e.target.checked ? [...v.tiendas, t.id] : v.tiendas.filter((x) => x !== t.id) })} /> {t.nombre}
-                </label>
-              ))}
-              <label><input type="radio" checked={v.destino === "todas"} onChange={() => cambiar(v, { destino: "todas" })} /> Todas las tiendas</label>
-            </div>
-            <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-              {v.estado !== "publicada" && v.archivo_guardado !== false && (
-                <button onClick={() => cambiar(v, { estado: "publicada" }, `¿Publicar la versión ${v.version} para ${v.destino === "todas" ? "TODAS las tiendas" : "las tiendas de prueba elegidas"}? Los ordenadores la descargarán en su próxima conexión (máximo 10 minutos) y la tienda verá el aviso.`)}
-                  style={boton("#16A34A", "#FFFFFF")}>Publicar</button>
-              )}
-              {v.estado === "publicada" && (
-                <button onClick={() => cambiar(v, { estado: "retirada" }, `¿Retirar la versión ${v.version}? Los ordenadores que aún no la hayan instalado dejarán de verla (los que ya la tienen se quedan con ella).`)}
-                  style={boton("transparent", COLORS.rust, "#FCA5A5")}>Retirar</button>
-              )}
-              <button onClick={() => borrar(v)} style={boton("transparent", COLORS.textDim, COLORS.line)}>Borrar</button>
-            </div>
-          </div>
-        );
-      })}
-      {datos && datos.versiones.length === 0 && <div style={{ ...caja, fontSize: 12.5, color: COLORS.textDim }}>Todavía no has subido ninguna versión.</div>}
-    </div>
-  );
-}
-
 // -------------------- Copias de seguridad vigiladas (dentro de «Estado de sistemas») --------------------
 const ESTADO_COPIA = {
   ok: ["Al día", "#16A34A"], atrasada: ["Atrasada", "#DC2626"], sin_copias: ["Sin copias automáticas", "#D97706"], desconocido: ["Sin datos todavía", "#64748B"],
@@ -12219,6 +11735,12 @@ function FirztnetPanel({ onCerrarSesion }) {
     } catch { /* dirección rara: se abre el inicio */ }
     return "central";
   });
+  // «punto-venta» (pestaña de Clientes, lanzador, ?ver=punto-venta) es un acceso directo: sus tiendas están en Paneles
+  const [panelInicial, setPanelInicial] = useState(null);
+  React.useLayoutEffect(() => {
+    if (vista === "punto-venta") { setPanelInicial("pos"); setVista("paneles"); }
+    else if (vista !== "paneles") setPanelInicial(null);
+  }, [vista]);
   // Pantallas que abren los botones de la barra (semáforo, sistemas, avisos): al volver, se regresa a donde estabas
   const [vistaPrevia, setVistaPrevia] = useState("central");
   const abrirPaginaBarra = (v) => {
@@ -12487,7 +12009,7 @@ function FirztnetPanel({ onCerrarSesion }) {
   }
 
   // Secciones de Central con el título y las pestañas en una línea (el inicio, Paneles y Sistemas llevan su propia cabecera)
-  const enSeccionCentral = grupoDeVista(vista)?.seccion === "Central" && !["central", "mesa", "estado-sistemas", "paneles"].includes(vista);
+  const enSeccionCentral = grupoDeVista(vista)?.seccion === "Central" && !["central", "mesa", "estado-sistemas", "paneles", "punto-venta"].includes(vista);
   return (
     <div className={`fz-raiz${vista === "central" ? " fzq-en-inicio" : ""}`} data-tema={temaInicio} style={{ colorScheme: PALETAS[temaInicio]?.plana || temaInicio === "dia" ? "light" : "dark",
       minHeight: "100vh", color: COLORS.text, fontFamily: "Inter, sans-serif",
@@ -13032,7 +12554,7 @@ function FirztnetPanel({ onCerrarSesion }) {
         <main className="fn-main" style={{ flex: 1, minWidth: 0, padding: "26px 32px", maxWidth: 1180 }}>
           <div>
           {/* En las secciones de Central, el título y sus pestañas van en la misma línea */}
-          {vista !== "reparaciones" && vista !== "central" && vista !== "mesa" && vista !== "paneles" && !PAGINAS_BARRA.includes(vista) && (
+          {vista !== "reparaciones" && vista !== "central" && vista !== "mesa" && !["paneles", "punto-venta"].includes(vista) && !PAGINAS_BARRA.includes(vista) && (
           <div className={`fn-header-row${enSeccionCentral ? " fzs-titulo" : ""}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
             <div>
               <h1 style={{ fontFamily: "Oswald", fontSize: 24, margin: 0, letterSpacing: 0.3 }}>
@@ -13062,7 +12584,6 @@ function FirztnetPanel({ onCerrarSesion }) {
                 {vista === "cobros" && "Cobros de cuotas"}
                 {vista === "suspensiones" && "Suspensiones"}
                 {vista === "mensajes" && "Mensajes a tus clientes"}
-                {vista === "punto-venta" && "Punto de venta: tus tiendas"}
                 {vista === "estado-sistemas" && "Estado de tus sistemas y webs"}
                 {vista === "ayuda" && "Ayuda a clientes de tus sistemas"}
                 {vista === "solicitudes" && "Solicitudes de servicio"}
@@ -13088,7 +12609,10 @@ function FirztnetPanel({ onCerrarSesion }) {
           {vista === "central" && <CentralInicio apiGet={apiGet} apiPost={apiPost} nombre={nombreUsuarioDelToken()} reparaciones={reparaciones} onIrVista={setVista} />}
           {vista === "suspensiones" && <SuspensionesView apiGet={apiGet} apiPost={apiPost} onIrVista={setVista} />}
           {vista === "mensajes" && <MensajesCentral apiGet={apiGet} apiPost={apiPost} />}
-          {vista === "paneles" && <PanelesView apiGet={apiGet} apiPost={apiPost} cargarSalud={cargarSaludLanzador} onIrVista={setVista} />}
+          {vista === "paneles" && (
+            <PanelesView inicial={panelInicial} apiGet={apiGet} apiPost={apiPost} cargarSalud={cargarSaludLanzador} onIrVista={setVista}
+              puntoVenta={(estado) => <PuntoVentaPanel {...estado} apiGet={apiGet} apiPost={apiPost} apiPatch={apiPatch} apiDelete={apiDelete} pedir={pedirConSesion} />} />
+          )}
           {vista === "clientes" && <ClientesView />}
           {vista === "mantenimientos" && <MantenimientosView onCambio={cargarTodo} />}
           {vista === "flota" && <FlotaView onCambio={cargarTodo} />}
@@ -13131,7 +12655,6 @@ function FirztnetPanel({ onCerrarSesion }) {
           {vista === "informes-mensuales" && <InformesMensualesView />}
           {vista === "riesgo" && <RiesgoView />}
           {vista === "cobros" && <CobrosView />}
-          {vista === "punto-venta" && <PuntoVentaView />}
           {vista === "mesa" && <MesaSistemas />}
           {vista === "estado-sistemas" && <EstadoSistemasView />}
           {vista === "ayuda" && <AyudaClientesView />}

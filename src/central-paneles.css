@@ -17,7 +17,7 @@
 .fzp-barra{container-type:inline-size;flex:none;display:flex;align-items:center;gap:10px;min-height:42px}
 .fzp-sistemas{flex:1;min-width:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}
 .fzp-sistemas::-webkit-scrollbar{display:none}
-.fzp-sistemas button{position:relative;flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 9px 0 7px;border:0;border-radius:11px;background:none;color:var(--p-tx2);cursor:pointer;transition:background .15s,color .15s}
+.fzp-sistemas button{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 8px 0 5px;border:0;border-radius:11px;background:none;color:var(--p-tx2);cursor:pointer;transition:background .15s,color .15s}
 .fzp-sistemas button:hover{background:var(--p-pasa);color:var(--p-tx)}
 .fzp-sistemas button[aria-current]{background:var(--p-sup);color:var(--p-tx);box-shadow:0 1px 2px rgba(16,24,40,.12),0 6px 14px -8px rgba(16,24,40,.35)}
 .fzp-sistemas b{font-size:13px;font-weight:500;white-space:nowrap}
@@ -29,7 +29,7 @@
 .fzp-acciones button,.fzp-acciones a{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:10px;background:none;color:var(--p-tx2);cursor:pointer}
 .fzp-acciones :is(button,a):hover,.fzp-acciones [aria-expanded="true"],.fzp-acciones [aria-pressed="true"]{background:var(--p-sup);color:var(--p-tx)}
 /* Si no caben en fila, el nombre pasa debajo del icono: siempre se leen todos */
-@container (max-width:1215px){
+@container (max-width:1300px){
   .fzp-sistemas{justify-content:space-between}
   .fzp-sistemas button{flex:1 0 auto;flex-direction:column;justify-content:center;gap:2px;height:48px;padding:0 6px}
   .fzp-sistemas b{font-size:11.5px;line-height:1.2}
@@ -40,6 +40,13 @@
 .fzp-cuerpo{position:relative;width:100%;height:100%;overflow:hidden}
 .fzp-cuerpo iframe{position:absolute;top:0;left:0;border:0;background:#fff;transform-origin:0 0}
 .fzp-cuerpo iframe.fzp-detras{visibility:hidden;pointer-events:none}
+.fzp-dentro{position:absolute;inset:0;box-sizing:border-box;padding:16px 18px 20px;overflow-y:auto;scrollbar-width:thin;background:var(--q-fondo);color:var(--q-tinta)}
+/* Un panel dibujado por Central no va en un marco: sigue el fondo y las tarjetas del resto de Central */
+.fzp-propio[data-fondo="sistema"]::before{background:var(--q-fondo)}
+.fzp-propio:not([data-fondo="noche"]) .fzp-marco{border-radius:0;background:none;box-shadow:none}
+.fzp-propio:not([data-fondo="noche"]) .fzp-dentro{padding:8px 2px 20px;background:none}
+.fzp-propio .fzp-sistemas button[aria-current]{box-shadow:0 0 0 1px var(--q-raya),var(--q-sombra)}
+.fzp-dentro.fzp-detras{visibility:hidden;pointer-events:none}
 .fzp-aviso{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:#4a5468;background:color-mix(in srgb,var(--c1) 7%,#fff);font-size:15px}
 .fzp-aviso>b{font-size:18px;color:#101828}
 .fzp-aviso .fzp-ico{width:56px;height:56px;border-radius:16px}
@@ -82,6 +89,7 @@
   .fzp-sistemas button{min-width:74px}
   .fzp-acciones{width:100%;justify-content:flex-end}
   .fzp-acciones :is(button,a){height:34px}
+  .fzp-dentro{padding:12px 10px 16px}
   .fzp-menu{grid-template-columns:1fr;left:8px;right:8px;top:102px;max-width:none;max-height:calc(100% - 112px)}
 }
 @media (prefers-reduced-motion:reduce){.fzp-late{animation:none}.fzp *{transition:none !important}}

@@ -19,6 +19,8 @@ const PANELES = [
   { k: "logistica", n: "Logística", sub: "Rutas y repartos", directa: "https://logistica.firztnet.es/" },
   { k: "reciclaje", n: "Reciclaje", sub: "Chatarrerías", directa: "https://admin.reciclar.firztnet.es/plataforma/" },
   { k: "finanzas", n: "Finanzas", sub: "Cuentas e impuestos", directa: "https://finanzas.firztnet.es/admin/" },
+  // El punto de venta vive en el ordenador de cada tienda: no hay web que abrir, su panel lo dibuja Central
+  { k: "pos", n: "Punto de venta", sub: "Tiendas con Firztnet POS", directa: "/?ver=punto-venta", dentro: true },
   // El Campus no tiene servidor propio (web + Supabase): no puede dar un pase, así que se abre su panel aquí mismo y se entra con su contraseña
   { k: "campus", n: "Campus", sub: "Estudiantes y tu agenda", directa: "https://campus.firztnet.es/admin.html", propia: true },
 ].map((p) => ({ ...SISTEMAS[p.k], ...p }));
@@ -45,14 +47,15 @@ function leerAjustes() {
   };
 }
 
-export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista }) {
+export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista, inicial, puntoVenta }) {
   const [conectados, setConectados] = useState({});      // sistema → true / false
   const [estados, setEstados] = useState({});            // hostname → ok | lento | caido
-  const [abierto, setAbierto] = useState(() => { let k = null; try { k = localStorage.getItem(RECORDAR); } catch { /* sin memoria */ } return TODOS.includes(k) ? k : "peluquerias"; });
+  const [abierto, setAbierto] = useState(() => { if (inicial) return inicial; let k = null; try { k = localStorage.getItem(RECORDAR); } catch { /* sin memoria */ } return TODOS.includes(k) ? k : "peluquerias"; });
   const [marcos, setMarcos] = useState([]);              // [{ k, url, direccion }] en el orden en que se abrieron: no se mueven, porque moverlos los recarga
   const [cargados, setCargados] = useState({});          // url → ya se ve
   const [pidiendo, setPidiendo] = useState({});          // sistema → true mientras Central pide el pase
   const [errores, setErrores] = useState({});            // sistema → texto
+  const [recargas, setRecargas] = useState({});          // paneles de dentro: veces que se ha pedido recargar
   const [grande, setGrande] = useState(false);
   const [menu, setMenu] = useState(false);
   const [aj, setAj] = useState(leerAjustes);
@@ -84,6 +87,7 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
       const sobran = resto.length >= MAX_ABIERTOS ? [...resto].sort((a, b) => usados.current.indexOf(b.k) - usados.current.indexOf(a.k)).slice(0, resto.length - MAX_ABIERTOS + 1).map((x) => x.k) : [];
       return [...resto.filter((x) => !sobran.includes(x.k)), { k, ...m }];
     });
+    if (p.dentro) { setRecargas((x) => ({ ...x, [k]: n })); return; }
     setErrores((e) => ({ ...e, [k]: "" }));
     setMarcos((l) => l.filter((x) => x.k !== k));
     if (p.propia) { poner({ url: `${p.directa}?central=${n}`, direccion: p.directa }); return; }
@@ -105,7 +109,7 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
     try { localStorage.setItem(RECORDAR, k); } catch { /* sin memoria */ }
     if (!marcos.some((m) => m.k === k) && !pidiendo[k]) cargar(k);
   }
-  useEffect(() => { usados.current = [abierto]; cargar(abierto); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { usados.current = [abierto]; if (inicial) { try { localStorage.setItem(RECORDAR, inicial); } catch { /* sin memoria */ } } cargar(abierto); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // La sección ocupa justo lo que queda de pantalla: solo se mueve el panel y no salen dos barras de desplazamiento
   useEffect(() => {
@@ -171,7 +175,7 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
   };
 
   return (
-    <div ref={raiz} className={`fzp${grande ? " fzp-grande" : ""}`} data-fondo={aj.fondo} style={{ "--c1": s.c1, "--c2": s.c2 }}>
+    <div ref={raiz} className={`fzp${grande ? " fzp-grande" : ""}${s.dentro ? " fzp-propio" : ""}`} data-fondo={aj.fondo} style={{ "--c1": s.c1, "--c2": s.c2 }}>
       <header className="fzp-barra">
         <nav className="fzp-sistemas" aria-label="Tus sistemas" onKeyDown={pasar}>
           {visibles.map((p) => {
@@ -189,7 +193,7 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
         <div className="fzp-acciones">
           <button type="button" className="fzp-abre" aria-expanded={menu} aria-label="Personalizar y atajos" title="Personalizar y atajos" onClick={() => setMenu((v) => !v)}><SlidersHorizontal size={17} /></button>
           <button type="button" aria-label={`Recargar ${s.n}`} title={`Recargar ${s.n}`} onClick={() => cargar(s.k)}><RotateCw size={17} /></button>
-          <a href={s.directa} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${s.n} en otra pestaña`} title={`Abrir en otra pestaña · ${anfitrion(s.directa)}`}><ArrowUpRight size={18} /></a>
+          <a href={s.directa} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${s.n} en otra pestaña`} title={`Abrir en otra pestaña${s.dentro ? "" : ` · ${anfitrion(s.directa)}`}`}><ArrowUpRight size={18} /></a>
           <button type="button" aria-pressed={grande} aria-label="Pantalla completa" title={grande ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => setGrande((v) => !v)}>{grande ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
         </div>
       </header>
@@ -233,7 +237,8 @@ export default function PanelesView({ apiGet, apiPost, cargarSalud, onIrVista })
             <iframe key={m.url} src={m.url} title={`Panel de ${PANELES.find((p) => p.k === m.k).n}`} referrerPolicy="no-referrer" style={medida}
               className={m.k === abierto ? "" : "fzp-detras"} onLoad={() => setCargados((c) => ({ ...c, [m.url]: true }))} />
           ))}
-          {!error && !(marco && cargados[marco.url]) && <div className="fzp-aviso" role="status"><span className="fzp-ico fzp-late"><s.Icono size={26} /></span>Abriendo {s.n}…</div>}
+          {recargas.pos && <div className={`fzp-dentro${abierto === "pos" ? "" : " fzp-detras"}`}>{puntoVenta({ visible: abierto === "pos", recarga: recargas.pos })}</div>}
+          {!error && !s.dentro && !(marco && cargados[marco.url]) && <div className="fzp-aviso" role="status"><span className="fzp-ico fzp-late"><s.Icono size={26} /></span>Abriendo {s.n}…</div>}
           {error && (
             <div className="fzp-aviso" role="alert">
               <span className="fzp-ico"><s.Icono size={26} /></span>
