@@ -7,17 +7,17 @@ import React, { useEffect, useMemo, useState } from "react";
 import { UserPlus, X, Copy, Check, MessageCircle, ArrowLeft, ExternalLink } from "lucide-react";
 import { SISTEMAS as MARCAS } from "./central-iconos.jsx";
 
-// Cada sistema con su color (no se repiten) y la dirección donde vivirá el cliente
+// Cada sistema con su icono y su color (los de central-iconos.jsx) y la dirección donde vivirá el cliente
 const SISTEMAS = [
-  { k: "peluquerias", n: "Peluquerías", d: "Salones y barberías: agenda, caja y equipo", c: "#db2777", ico: MARCAS.peluquerias.Icono, dom: "peluquerias.firztnet.es" },
-  { k: "hosteleria", n: "Hostelería", d: "Bares y restaurantes: carta, mesas y TPV", c: "#d97706", ico: MARCAS.hosteleria.Icono, dom: "hosteleria.firztnet.es" },
-  { k: "talleres", n: "Talleres", d: "Talleres mecánicos: órdenes, citas y facturas", c: "#2563eb", ico: MARCAS.talleres.Icono, dom: "talleres.firztnet.es" },
-  { k: "parking", n: "Parking", d: "Parking y lavado: plazas, tickets y abonos", c: "#ca8a04", ico: MARCAS.parking.Icono, dom: "parking.firztnet.es" },
-  { k: "viajes", n: "Viajes", d: "Agencias de viajes: web, presupuestos y reservas", c: "#e2563b", ico: MARCAS.viajes.Icono, dom: "viajes.firztnet.es" },
-  { k: "reformas", n: "Reformas", d: "Empresas de reformas: obras, presupuestos y fichaje", c: "#0d9488", ico: MARCAS.reformas.Icono, dom: "reformas.firztnet.es" },
-  { k: "logistica", n: "Logística", d: "Puntos de paquetería y reparto", c: "#7c3aed", ico: MARCAS.logistica.Icono, dom: "logistica.firztnet.es" },
-  { k: "reciclaje", n: "Reciclaje", d: "Chatarrerías: su web, fotos y opiniones", c: "#65a30d", ico: MARCAS.reciclaje.Icono, dom: "reciclar.firztnet.es" },
-  { k: "finanzas", n: "Finanzas", d: "Cuentas de autónomos, empresas y particulares", c: "#059669", ico: MARCAS.finanzas.Icono, dom: "" },
+  { k: "peluquerias", n: "Peluquerías", d: "Salones y barberías: agenda, caja y equipo", c: MARCAS.peluquerias.c2, ico: MARCAS.peluquerias.Icono, dom: "peluquerias.firztnet.es" },
+  { k: "hosteleria", n: "Hostelería", d: "Bares y restaurantes: carta, mesas y TPV", c: MARCAS.hosteleria.c2, ico: MARCAS.hosteleria.Icono, dom: "hosteleria.firztnet.es" },
+  { k: "talleres", n: "Talleres", d: "Talleres mecánicos: órdenes, citas y facturas", c: MARCAS.talleres.c2, ico: MARCAS.talleres.Icono, dom: "talleres.firztnet.es" },
+  { k: "parking", n: "Parking", d: "Parking y lavado: plazas, tickets y abonos", c: MARCAS.parking.c2, ico: MARCAS.parking.Icono, dom: "parking.firztnet.es" },
+  { k: "viajes", n: "Viajes", d: "Agencias de viajes: web, presupuestos y reservas", c: MARCAS.viajes.c2, ico: MARCAS.viajes.Icono, dom: "viajes.firztnet.es" },
+  { k: "reformas", n: "Reformas", d: "Empresas de reformas: obras, presupuestos y fichaje", c: MARCAS.reformas.c2, ico: MARCAS.reformas.Icono, dom: "reformas.firztnet.es" },
+  { k: "logistica", n: "Logística", d: "Puntos de paquetería y reparto", c: MARCAS.logistica.c2, ico: MARCAS.logistica.Icono, dom: "logistica.firztnet.es" },
+  { k: "reciclaje", n: "Reciclaje", d: "Chatarrerías: su web, fotos y opiniones", c: MARCAS.reciclaje.c2, ico: MARCAS.reciclaje.Icono, dom: "reciclar.firztnet.es" },
+  { k: "finanzas", n: "Finanzas", d: "Cuentas de autónomos, empresas y particulares", c: MARCAS.finanzas.c2, ico: MARCAS.finanzas.Icono, dom: "" },
 ];
 const POR_CLAVE = Object.fromEntries(SISTEMAS.map((s) => [s.k, s]));
 
@@ -96,6 +96,7 @@ export default function NuevoClienteCentral({ apiGet, apiPost, onCreado, sistema
           <div className="fz-alta" role="dialog" aria-modal="true" aria-label="Nuevo cliente" style={s ? { "--sc": s.c } : undefined}>
             <header className="fz-alta-cab">
               {s && !hecho ? <button type="button" className="fz-alta-x" onClick={() => setSistema("")} aria-label="Elegir otro sistema"><ArrowLeft size={18} /></button> : <span className="fz-alta-x vacio" />}
+              {s && !hecho && <span className="fzq-marca-sis" style={{ background: s.c, width: 32, height: 32, borderRadius: 9 }} aria-hidden="true"><s.ico size={18} strokeWidth={1.75} /></span>}
               <div>
                 <small>{hecho ? "Hecho" : s ? `Paso 2 de 2 · ${s.n}` : "Paso 1 de 2"}</small>
                 <h2>{hecho ? "Cliente dado de alta" : s ? "Datos del cliente" : "¿En qué sistema?"}</h2>

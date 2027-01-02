@@ -3,7 +3,8 @@ import {
   Wrench, LayoutGrid, Users, FileBarChart, Ticket, Search,
   ChevronRight, CircleDot, TriangleAlert, ShieldCheck, Banknote,
   Printer, Plus, X, ArrowUpRight, ArrowDownRight, Loader2, Settings, LogOut, Camera, Trash2, Package, MessageSquare, CheckCircle2, XCircle, Flame, Eye, MapPin, Bell, RotateCcw, MoreHorizontal, Truck, ChevronDown, Target, TrendingUp, Clock, Menu, User, Lock, EyeOff, UserPlus,
-  PhoneOff, UserX, FileText, MoreVertical, Pencil, Paperclip, Calendar, Tag, Check, Layers, CalendarCheck, LifeBuoy, Activity, Server, Globe, RefreshCw, Pause, Play, Car, Gauge, PanelsTopLeft, MessagesSquare, Store, PanelLeftClose, PanelLeftOpen, BellRing, Mail
+  PhoneOff, UserX, FileText, MoreVertical, Pencil, Paperclip, Calendar, Tag, Check, Layers, CalendarCheck, LifeBuoy, Activity, Server, Globe, RefreshCw, Pause, Play, Car, Gauge, PanelsTopLeft, MessagesSquare, Store, PanelLeftClose, PanelLeftOpen, BellRing, Mail,
+  ChartNoAxesColumn, ChefHat, CreditCard, Handshake, IdCard, NotebookPen, Phone, Puzzle, Receipt, Smartphone, Sparkles, SprayCan, Star, Wallet
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
@@ -6686,7 +6687,11 @@ const ESTADO_LOCAL = {
   prueba_vencida: { label: "Prueba terminada", color: "#B45309", fondo: "#FEF3C7" },
   baja: { label: "De baja", color: "#64748B", fondo: "#F1F5F9" },
 };
-const TIPO_APARATO = { mostrador: "🧾 TPV / recepción", comandero: "📱 Móvil", cocina: "👨‍🍳 Cocina" };
+const TIPO_APARATO = { mostrador: [Receipt, "TPV / recepción"], comandero: [Smartphone, "Móvil"], cocina: [ChefHat, "Cocina"] };
+function TipoAparato({ tipo }) {
+  const [Icono, texto] = TIPO_APARATO[tipo] || [Smartphone, tipo];
+  return <><Icono size={14} strokeWidth={1.75} aria-hidden="true" /> {texto}</>;
+}
 const euros = (c) => ((c || 0) / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 const fechaCorta = (iso) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "—");
 
@@ -6801,7 +6806,7 @@ function InformeVisitas({ local }) {
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button onClick={() => imprimirInforme(inf)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "6px 10px", fontSize: 11.5 }}><Printer size={13} /> Imprimir o guardar PDF</button>
           {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>Enviar resumen por WhatsApp</a>}
-          {correo && <a href={correo} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>✉️ Por correo</a>}
+          {correo && <a href={correo} style={{ ...btnStyle(COLORS.surface, COLORS.text, COLORS.textDim), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}><Mail size={13} /> Por correo</a>}
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, marginBottom: 10 }}>
@@ -6899,7 +6904,11 @@ function CuotaCliente({ f, onGuardada, compacto = false }) {
 
 // Módulos extra que activas o desactivas a este cliente (p. ej. Reseñas). Central solo guarda el sí/no:
 // sus datos (las opiniones de sus clientes) se quedan en su sistema y no se borran al desactivar.
-const ICONO_MODULO = { resenas: "⭐", tarjeta: "📇", web: "🌐", lavados: "🧽", web_parking: "🌐", ventas_movil: "📱" };
+const ICONO_MODULO = { resenas: Star, tarjeta: IdCard, web: Globe, lavados: SprayCan, web_parking: Globe, ventas_movil: Smartphone, verifactu: Receipt, pedidos: Truck };
+function IconoModulo({ clave }) {
+  const Icono = ICONO_MODULO[clave] || Puzzle;
+  return <i className="fzd-ico"><Icono size={16} strokeWidth={1.75} /></i>;
+}
 // Qué aparece o desaparece en su sistema al activar o desactivar cada módulo
 const EFECTO_MODULO = {
   resenas: { on: "le aparecen el botón «Pedir reseña» y el panel de opiniones", off: "desaparecen el botón «Pedir reseña» y el panel de opiniones. No se borra ninguna opinión" },
@@ -6968,7 +6977,7 @@ function PreciosModulos() {
         {lista.map((m) => (
           <div key={m.clave} style={{ background: COLORS.surfaceRaised, borderRadius: 10, padding: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 18 }}>{ICONO_MODULO[m.clave] || "🧩"}</span>
+              <IconoModulo clave={m.clave} />
               <strong style={{ fontSize: 13.5, color: COLORS.text, flex: 1 }}>{m.nombre}</strong>
             </div>
             <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
@@ -7066,7 +7075,7 @@ function ModulosExtra({ f, onCambiado }) {
         return (
           <div key={m.clave} className={`fzb-mod${m.activo ? " on" : ""}`}>
             <div className="fzb-mod-fila">
-              <span className="fzb-mod-ic">{ICONO_MODULO[m.clave] || "🧩"}</span>
+              <IconoModulo clave={m.clave} />
               <span className="fzb-mod-nom"><strong>{m.nombre}</strong><small>{m.detalle}</small></span>
               <span className="fzb-mod-est" style={{ color: m.activo ? COLORS.green : COLORS.textDim }}>{m.activo ? "Activado" : "Desactivado"}</span>
               <button type="button" role="switch" aria-checked={m.activo} aria-label={`${m.nombre}: ${m.activo ? "activadas" : "desactivadas"}`}
@@ -7267,7 +7276,7 @@ function FichaCliente({ id, onCerrar, onDatos }) {
       {borrar && (
         <div className="fzb-velo" role="dialog" aria-modal="true" aria-label={`Eliminar a ${f.nombre}`} onClick={(ev) => { if (ev.target === ev.currentTarget && !borrar.enviando) setBorrar(null); }}>
           <div className="fzb-borrar">
-            <h3>🗑 Eliminar a {f.nombre}</h3>
+            <h3>Eliminar a {f.nombre}</h3>
             {f.sistema === "pos" && f.estado !== "baja" ? (
               <p>Las tiendas del Punto de venta se eliminan desde la sección <b>Punto de venta</b>.</p>
             ) : !(f.estado === "baja" || ["hosteleria", "peluquerias", "talleres", "parking", "viajes", "reformas", "logistica", "reciclaje", "finanzas"].includes(f.sistema)) ? (
@@ -7305,7 +7314,7 @@ function FichaCliente({ id, onCerrar, onDatos }) {
     <div className="fzb" ref={raiz}>
       {/* ============ Lo que te paga ============ */}
       <div className="fzb-mitad fzb-din">
-        <h3 className="fzb-h">💶 Lo que te paga</h3>
+        <h3 className="fzb-h"><Wallet size={15} strokeWidth={1.75} aria-hidden="true" />Lo que te paga</h3>
         <ClaseYDiaDePago f={f} apiGet={apiGet} apiPost={apiPost} apiPatch={apiPatch} onCambiado={(d) => { setF(d); onDatos?.(d); }} />
         <div className="fzb-suma">
           <div className="fzb-k">
@@ -7318,19 +7327,19 @@ function FichaCliente({ id, onCerrar, onDatos }) {
           <div className="fzb-k fzb-tot"><small>Al mes</small><b>{euros(total)}</b><em>{f.clase === "prueba" ? "de prueba: no cuenta" : "lo que cuenta en tus ingresos"}</em></div>
         </div>
         <div className="fzb-caja">
-          <div className="fzb-tit">✨ Módulos extra <span>{activos.length} de {(f.modulos || []).length} activados</span></div>
+          <div className="fzb-tit"><Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />Módulos extra <span>{activos.length} de {(f.modulos || []).length} activados</span></div>
           <ModulosExtra f={f} onCambiado={(d) => setF(d)} />
         </div>
         {f.cobro && <AparatosCobro f={f} onCambiado={(d) => setF(d)} />}
         <div className="fzb-caja">
-          <div className="fzb-tit">📅 Su contrato <span>Sistema <b style={{ color: sistema.color }}>{sistema.label}</b> · <b style={{ color: e.color }}>{e.label}</b></span></div>
+          <div className="fzb-tit"><Calendar size={15} strokeWidth={1.75} aria-hidden="true" />Su contrato <span>Sistema <b style={{ color: sistema.color }}>{sistema.label}</b> · <b style={{ color: e.color }}>{e.label}</b></span></div>
           <div className="fzb-crono">
             {hitos.map(([k, v, hecho], i) => <div key={i} className={hecho ? "" : "fut"}><b>{v}</b>{k}</div>)}
           </div>
           <div className="fzb-pie">Negocios: <b>{(f.negocios || []).map((n) => n.nombre).join(", ") || "—"}</b></div>
         </div>
         <div className="fzb-caja">
-          <div className="fzb-tit">🧾 Para tu factura</div>
+          <div className="fzb-tit"><Receipt size={15} strokeWidth={1.75} aria-hidden="true" />Para tu factura</div>
           {f.uso?.empresa ? (
             <dl className="fzb-kv">
               <dt>Razón social</dt><dd>{f.uso.empresa.razon_social || "—"}</dd>
@@ -7343,7 +7352,7 @@ function FichaCliente({ id, onCerrar, onDatos }) {
 
       {/* ============ El cliente ============ */}
       <div className="fzb-mitad">
-        <h3 className="fzb-h">🤝 El cliente</h3>
+        <h3 className="fzb-h"><Handshake size={15} strokeWidth={1.75} aria-hidden="true" />El cliente</h3>
         <div className="fzb-caja fzb-contacto">
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ fontSize: 16 }}>{f.contacto_nombre || "—"}</b>
@@ -7351,35 +7360,35 @@ function FichaCliente({ id, onCerrar, onDatos }) {
             {f.direccion_web && <div className="fzb-sub">{f.direccion_web}</div>}
           </div>
           <div className="fzb-botones">
-            {f.contacto_telefono && <a href={`tel:${f.contacto_telefono}`} className="fzb-b az">📞 Llamar</a>}
+            {f.contacto_telefono && <a href={`tel:${f.contacto_telefono}`} className="fzb-b az"><Phone size={15} strokeWidth={1.75} aria-hidden="true" />Llamar</a>}
             {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="fzb-b ve">WhatsApp</a>}
-            {f.contacto_email && <a href={`mailto:${f.contacto_email}`} className="fzb-b">✉️ Correo</a>}
-            {f.direccion_web && <a href={`https://${f.direccion_web}`} target="_blank" rel="noopener noreferrer" className="fzb-b">🌐 Su web</a>}
+            {f.contacto_email && <a href={`mailto:${f.contacto_email}`} className="fzb-b"><Mail size={15} strokeWidth={1.75} aria-hidden="true" />Correo</a>}
+            {f.direccion_web && <a href={`https://${f.direccion_web}`} target="_blank" rel="noopener noreferrer" className="fzb-b"><Globe size={15} strokeWidth={1.75} aria-hidden="true" />Su web</a>}
           </div>
         </div>
         <div className="fzb-caja">
-          <div className="fzb-tit">📊 Cómo lo usa este mes</div>
+          <div className="fzb-tit"><ChartNoAxesColumn size={15} strokeWidth={1.75} aria-hidden="true" />Cómo lo usa este mes</div>
           {usos.length ? (
             <div className="fzb-usos">{usos.map(([k, v]) => <div key={k} className="fzb-k"><small>{k}</small><b>{v}</b></div>)}</div>
           ) : <div className="fzb-vacio">Sin datos de uso todavía.</div>}
           <div className="fzb-chips">
-            <span className={`fzb-chip ${f.aparatos.length === 0 || viejos ? "am" : "ve"}`}>📱 {f.aparatos.length === 0 ? "Ningún aparato autorizado" : `${f.aparatos.length} aparato${f.aparatos.length === 1 ? "" : "s"}${viejos ? ` · ${viejos} sin conectar 7 días` : ""}`}</span>
-            <span className={`fzb-chip ${abiertas ? "ro" : "ve"}`}>🆘 {f.ayudas.length === 0 ? "Nunca ha pedido ayuda" : abiertas ? `${abiertas} petición${abiertas === 1 ? "" : "es"} de ayuda abierta${abiertas === 1 ? "" : "s"}` : `${f.ayudas.length} peticiones, todas resueltas`}</span>
-            {f.uso?.tiene_web === false && <span className="fzb-chip">🌐 Sin la web activada</span>}
-            {f.uso?.titular_sin_estrenar && <span className="fzb-chip am">⚠ El titular no ha entrado nunca</span>}
-            <span className="fzb-chip">🔄 Actualizado {haceCorto(f.sincronizado)}</span>
+            <span className={`fzb-chip ${f.aparatos.length === 0 || viejos ? "am" : "ve"}`}><Smartphone size={15} strokeWidth={1.75} aria-hidden="true" />{f.aparatos.length === 0 ? "Ningún aparato autorizado" : `${f.aparatos.length} aparato${f.aparatos.length === 1 ? "" : "s"}${viejos ? ` · ${viejos} sin conectar 7 días` : ""}`}</span>
+            <span className={`fzb-chip ${abiertas ? "ro" : "ve"}`}><LifeBuoy size={15} strokeWidth={1.75} aria-hidden="true" />{f.ayudas.length === 0 ? "Nunca ha pedido ayuda" : abiertas ? `${abiertas} petición${abiertas === 1 ? "" : "es"} de ayuda abierta${abiertas === 1 ? "" : "s"}` : `${f.ayudas.length} peticiones, todas resueltas`}</span>
+            {f.uso?.tiene_web === false && <span className="fzb-chip"><Globe size={15} strokeWidth={1.75} aria-hidden="true" />Sin la web activada</span>}
+            {f.uso?.titular_sin_estrenar && <span className="fzb-chip am"><TriangleAlert size={15} strokeWidth={1.75} aria-hidden="true" />El titular no ha entrado nunca</span>}
+            <span className="fzb-chip"><RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" />Actualizado {haceCorto(f.sincronizado)}</span>
           </div>
         </div>
         <div className="fzb-dos">
           <div className="fzb-caja fzb-lista">
-            <div className="fzb-tit">📱 Aparatos ({f.aparatos.length})</div>
+            <div className="fzb-tit"><Smartphone size={15} strokeWidth={1.75} aria-hidden="true" />Aparatos ({f.aparatos.length})</div>
             <div className="fzb-scroll">
               {f.aparatos.length === 0 && <div className="fzb-vacio">Ningún aparato autorizado todavía.</div>}
               {f.aparatos.map((a, i) => {
                 const viejo = !a.ultima_conexion || Date.now() - new Date(a.ultima_conexion).getTime() > 7 * 86400000;
                 return (
                   <div key={i} className="fzb-fila">
-                    <span>{TIPO_APARATO[a.tipo] || a.tipo} · <strong>{a.nombre || "Sin nombre"}</strong>{a.cobra && f.cobro?.modo === "limitar" ? " · 💳 cobra" : ""}{f.negocios?.length > 1 ? <span style={{ color: COLORS.textDim }}> · {a.negocio}</span> : null}</span>
+                    <span><TipoAparato tipo={a.tipo} /> · <strong>{a.nombre || "Sin nombre"}</strong>{a.cobra && f.cobro?.modo === "limitar" ? <> · <CreditCard size={14} strokeWidth={1.75} aria-hidden="true" /> cobra</> : ""}{f.negocios?.length > 1 ? <span style={{ color: COLORS.textDim }}> · {a.negocio}</span> : null}</span>
                     <span style={{ whiteSpace: "nowrap", color: viejo ? COLORS.statusAmber : COLORS.textDim, fontWeight: viejo ? 700 : 400 }}>{a.ultima_conexion ? haceCorto(a.ultima_conexion) : "nunca"}</span>
                   </div>
                 );
@@ -7387,7 +7396,7 @@ function FichaCliente({ id, onCerrar, onDatos }) {
             </div>
           </div>
           <div className="fzb-caja fzb-lista">
-            <div className="fzb-tit">🆘 Peticiones de ayuda ({f.ayudas.length})</div>
+            <div className="fzb-tit"><LifeBuoy size={15} strokeWidth={1.75} aria-hidden="true" />Peticiones de ayuda ({f.ayudas.length})</div>
             <div className="fzb-scroll">
               {f.ayudas.length === 0 && <div className="fzb-vacio">Nunca ha pedido ayuda.</div>}
               {f.ayudas.slice(0, 15).map((p) => {
@@ -7404,16 +7413,16 @@ function FichaCliente({ id, onCerrar, onDatos }) {
         </div>
         <div className="fzb-dos fzb-crece">
           <div className="fzb-caja fzb-lista">
-            <div className="fzb-tit">🌐 Visitas de su web</div>
+            <div className="fzb-tit"><Globe size={15} strokeWidth={1.75} aria-hidden="true" />Visitas de su web</div>
             <div className="fzb-scroll"><InformeVisitas local={f} /></div>
           </div>
           <div className="fzb-caja fzb-lista">
-            <div className="fzb-tit">📝 Tus notas (solo las ves tú)</div>
+            <div className="fzb-tit"><NotebookPen size={15} strokeWidth={1.75} aria-hidden="true" />Tus notas (solo las ves tú)</div>
             <textarea value={notas} onChange={(ev) => setNotas(ev.target.value)} maxLength={4000} placeholder="Qué tiene instalado, cuánto paga, acuerdos, cosas a tener en cuenta..." className="fzb-notas" />
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
               <button onClick={guardarNotas} disabled={notas === (f.notas || "")} className={`fzb-b${notas === (f.notas || "") ? "" : " az"}`}>Guardar notas</button>
               <button onClick={onCerrar} className="fzb-b">Cerrar ficha</button>
-              <button onClick={() => setBorrar({ texto: "", error: "", enviando: false })} className="fzb-b fzb-b-rojo" title="Eliminar a este cliente">🗑 Eliminar cliente</button>
+              <button onClick={() => setBorrar({ texto: "", error: "", enviando: false })} className="fzb-b fzb-b-rojo" title="Eliminar a este cliente"><Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />Eliminar cliente</button>
               {guardado && <span style={{ fontSize: 12, color: guardado.startsWith("No") ? COLORS.rust : COLORS.green, fontWeight: 600 }}>{guardado}</span>}
             </div>
           </div>
