@@ -5,8 +5,7 @@
 // Colores: neutros; el acento del tema solo marca lo elegido; rojo = hay que actuar, ámbar = pronto.
 // Al pulsar un cliente se abre su ficha a la derecha.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Wrench, Layers } from "lucide-react";
-import { SISTEMAS as MARCAS } from "./central-iconos.jsx";
+import { MarcaSistema } from "./central-iconos.jsx";
 import { ClientesSinClasificar } from "./central-clases.jsx";
 import "./central.css";
 
@@ -15,8 +14,6 @@ export const NOMBRES_SISTEMA_CLIENTES = {
   reciclaje: "Reciclaje", finanzas: "Finanzas", pos: "Punto de venta", taller: "Reparaciones",
 };
 const ORDEN_SISTEMAS = ["hosteleria", "peluquerias", "talleres", "parking", "viajes", "reformas", "logistica", "reciclaje", "finanzas", "pos"];
-// Iconos de una sola tinta (sin colores de marca) para el selector de sistema
-const ICONO_SISTEMA = { ...Object.fromEntries(ORDEN_SISTEMAS.map((k) => [k, MARCAS[k].Icono])), taller: Wrench };
 const nombreSis = (k) => NOMBRES_SISTEMA_CLIENTES[k] || k || "Otro";
 
 // [clave, nombre de la pestaña, tono, nombre en cada fila]: tono "mal" (actuar ya), "aviso" (pronto) o "" (neutro)
@@ -144,25 +141,20 @@ export default function ClientesTablero({ apiGet, apiPost, onIrVista, renderFich
   return (
     <div className="fz-cl">
       <ClientesSinClasificar apiGet={apiGet} apiPost={apiPost} onCambio={cargar} />
-      {/* Arriba a la derecha: «Nuevo cliente» (da de alta en cualquier sistema sin salir de Central) */}
-      {accion && <div className="fz-cl-acciones">{accion({ recargar: cargar, sistema: pestana })}</div>}
-      {/* Sistema */}
-      <div className="fz-cl-sistemas" role="tablist" aria-label="Sistema">
-        {[...selector, ["taller", "Reparaciones", taller.length]].map(([k, n, num]) => {
-          const Icono = ICONO_SISTEMA[k] || Layers;
-          const at = k === "taller" ? atencionTaller : atencionSis(k);
-          return (
-            <button key={k} type="button" role="tab" aria-selected={pestana === k} className={`${pestana === k ? "on" : ""}${k === "taller" ? " taller" : ""}`} onClick={() => elegir(k)}>
-              <span className="ico"><Icono size={17} strokeWidth={1.9} /></span>
-              <span className="txt">
-                <b>{n}</b>
-                <small>{num} cliente{num === 1 ? "" : "s"}</small>
-              </span>
-              {at > 0 && <span className="alerta" title={`${at} por atender`}>{at}</span>}
-            </button>
-          );
-        })}
-      </div>
+      {/* Sistema, y a la derecha «Nuevo cliente» (da de alta en cualquier sistema sin salir de Central) */}
+      <section className="fzs-carta fz-cl-elegir">
+        <div className="fzs-sis" role="tablist" aria-label="Sistema">
+          {[...selector, ["taller", "Reparaciones", taller.length]].map(([k, n, num]) => {
+            const at = k === "taller" ? atencionTaller : atencionSis(k);
+            return (
+              <button key={k} type="button" role="tab" aria-selected={pestana === k} title={`${num} cliente${num === 1 ? "" : "s"}${at ? `, ${at} por atender` : ""}`} onClick={() => elegir(k)}>
+                <MarcaSistema sistema={k === "taller" ? "reparaciones" : k} lado={22} />{n}<small>{num}</small>{at > 0 && <em>{at}</em>}
+              </button>
+            );
+          })}
+        </div>
+        {accion && accion({ recargar: cargar, sistema: pestana })}
+      </section>
 
       {/* Estados y lista */}
       <section className="fz-cl-panel">
@@ -215,13 +207,13 @@ export default function ClientesTablero({ apiGet, apiPost, onIrVista, renderFich
             return (
               <button key={`${esTaller ? "t" : "s"}${c.id}`} type="button" role="row" className="fz-cl-fila" onClick={() => setAbierto({ tipo: esTaller ? "taller" : "sis", c })}>
                 <span className="cli">
-                  <span className="ini">{iniciales(c.nombre)}</span>
-                  <span><b>{c.nombre}</b>{!esTaller && (c.modulos || []).some((m) => m.clave === "resenas" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el módulo de reseñas">★ Reseñas</em>}
-                    {!esTaller && (c.modulos || []).some((m) => m.clave === "tarjeta" && m.activo) && <em className="fz-cl-extra" title="Tiene activada la tarjeta digital">📇 Tarjeta</em>}
-                    {!esTaller && (c.modulos || []).some((m) => (m.clave === "web" || m.clave === "web_parking") && m.activo) && <em className="fz-cl-extra" title="Tiene activada su web">🌐 Web</em>}
-                    {!esTaller && (c.modulos || []).some((m) => m.clave === "lavados" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el lavadero">🧽 Lavados</em>}
-                    {(c.modulos || []).some((m) => m.clave === "verifactu" && m.activo) && <em className="fz-cl-extra" title="Tiene contratado Veri*Factu (Hacienda)">🧾 Veri*Factu</em>}
-                    {(c.modulos || []).some((m) => m.clave === "ventas_movil" && m.activo) && <em className="fz-cl-extra" title="El titular ve las ventas en su móvil">📱 Ventas en el móvil</em>}
+                  <MarcaSistema sistema={esTaller ? "reparaciones" : c.sistema} lado={28} />
+                  <span><b>{c.nombre}</b>{!esTaller && (c.modulos || []).some((m) => m.clave === "resenas" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el módulo de reseñas">Reseñas</em>}
+                    {!esTaller && (c.modulos || []).some((m) => m.clave === "tarjeta" && m.activo) && <em className="fz-cl-extra" title="Tiene activada la tarjeta digital">Tarjeta</em>}
+                    {!esTaller && (c.modulos || []).some((m) => (m.clave === "web" || m.clave === "web_parking") && m.activo) && <em className="fz-cl-extra" title="Tiene activada su web">Web</em>}
+                    {!esTaller && (c.modulos || []).some((m) => m.clave === "lavados" && m.activo) && <em className="fz-cl-extra" title="Tiene activado el lavadero">Lavados</em>}
+                    {(c.modulos || []).some((m) => m.clave === "verifactu" && m.activo) && <em className="fz-cl-extra" title="Tiene contratado Veri*Factu (Hacienda)">Veri*Factu</em>}
+                    {(c.modulos || []).some((m) => m.clave === "ventas_movil" && m.activo) && <em className="fz-cl-extra" title="El titular ve las ventas en su móvil">Ventas en el móvil</em>}
                     <small>{esTaller ? [c.codigo, c.telefono].filter(Boolean).join(" · ") : [nombreSis(c.sistema), c.contacto_nombre, c.contacto_telefono].filter(Boolean).join(" · ")}</small>
                   </span>
                 </span>

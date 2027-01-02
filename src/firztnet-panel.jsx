@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from "react";
+import { MarcaSistema } from "./central-iconos.jsx";
+import { Aviso, Barra, Boton, Buscar, Cabecera, Carta, Cifras, Derecha, Etiqueta as Eti, Fila, Filas, Filtros, Grupo, Pagina, Quien, Vacio } from "./central-piezas.jsx";
 import {
   Wrench, LayoutGrid, Users, FileBarChart, Ticket, Search,
   ChevronRight, CircleDot, TriangleAlert, ShieldCheck, Banknote,
   Printer, Plus, X, ArrowUpRight, ArrowDownRight, Loader2, Settings, LogOut, Camera, Trash2, Package, MessageSquare, CheckCircle2, XCircle, Flame, Eye, MapPin, Bell, RotateCcw, MoreHorizontal, Truck, ChevronDown, Target, TrendingUp, Clock, Menu, User, Lock, EyeOff, UserPlus,
   PhoneOff, UserX, FileText, MoreVertical, Pencil, Paperclip, Calendar, Tag, Check, Layers, CalendarCheck, LifeBuoy, Activity, Server, Globe, RefreshCw, Pause, Play, Car, Gauge, PanelsTopLeft, MessagesSquare, Store, PanelLeftClose, PanelLeftOpen, BellRing, Mail,
-  ChartNoAxesColumn, ChefHat, CreditCard, Handshake, IdCard, NotebookPen, Phone, Puzzle, Receipt, Smartphone, Sparkles, SprayCan, Star, Wallet
-} from "lucide-react";
+  ChartNoAxesColumn, ChefHat, CreditCard, Handshake, IdCard, MessageCircle, NotebookPen, Phone, Puzzle, Receipt, Smartphone, Sparkles, SprayCan, Star, Wallet, ChevronLeft } from "lucide-react";
 import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
 import CentralInicio from "./central-inicio.jsx";
@@ -4893,9 +4894,9 @@ function VentasView() {
   if (errorCarga) return <div style={{ fontSize: 12.5, color: COLORS.rust }}>No se pudo cargar: {errorCarga}</div>;
 
   const NEGOCIOS = [
-    { key: "firztnet", label: "Firztnet", accent: COLORS.amber },
-    { key: "firztweb", label: "Firztweb", accent: COLORS.violet },
-    { key: "afiliados", label: "Afiliados", accent: COLORS.green },
+    { key: "firztnet", label: "Firztnet", accent: COLORS.amber, icon: Wrench },
+    { key: "firztweb", label: "Firztweb", accent: COLORS.violet, icon: LayoutGrid },
+    { key: "afiliados", label: "Afiliados", accent: COLORS.green, icon: Package },
   ];
   const TIPOS = [
     { key: "web", label: "Web" },
@@ -4905,157 +4906,82 @@ function VentasView() {
     { key: "otro", label: "Otro" },
   ];
 
-  const inputStyle = { width: "100%", fontSize: 12.5, padding: "8px 10px", borderRadius: 7, border: `1px solid ${COLORS.line}`, boxSizing: "border-box" };
-
+  const eur = (n) => `${(n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`;
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
-        <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Ventas de tus otros negocios — webs, apps, sistemas a medida, y productos de afiliados.</div>
-        <button onClick={() => setMostrarForm((v) => !v)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "8px 14px", fontSize: 12.5, display: "flex", alignItems: "center", gap: 6 }}>
-          <Plus size={14} /> Registrar venta
-        </button>
-      </div>
-
-      {avisoGuardado && (
-        <div style={{ background: `${COLORS.green}18`, color: COLORS.green, fontSize: 12.5, fontWeight: 600, borderRadius: 8, padding: "9px 14px", marginBottom: 14, display: "flex", alignItems: "center", gap: 7 }}>
-          <CheckCircle2 size={15} /> {avisoGuardado}
-        </div>
+    <Pagina>
+      {resumen && (
+        <Cifras>
+          {NEGOCIOS.map((n) => {
+            const r = resumen[n.key] || {};
+            return <StatCard key={n.key} label={n.label} value={eur(r.total)} icon={n.icon || Store} accent={COLORS.amber}
+              sub={`${r.num_ventas || 0} venta${r.num_ventas === 1 ? "" : "s"}${r.pendiente > 0 ? ` · ${eur(r.pendiente)} sin cobrar` : ""}`} />;
+          })}
+        </Cifras>
       )}
+      <Aviso>{avisoGuardado}</Aviso>
 
       {mostrarForm && (
-        <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 16, marginBottom: 20 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-            <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Negocio
-              <select value={negocio} onChange={(e) => setNegocio(e.target.value)} style={{ ...inputStyle, marginTop: 4 }}>
-                {NEGOCIOS.map((n) => <option key={n.key} value={n.key}>{n.label}</option>)}
-              </select>
-            </label>
-            <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Tipo
-              <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={{ ...inputStyle, marginTop: 4 }}>
-                {TIPOS.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-              </select>
-            </label>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+        <Carta titulo="Registrar venta" Icono={Plus} lado={<Boton onClick={() => setMostrarForm(false)}>Cerrar</Boton>}>
+          <div className="fzs-form">
+            <label>Negocio<select value={negocio} onChange={(e) => setNegocio(e.target.value)}>{NEGOCIOS.map((n) => <option key={n.key} value={n.key}>{n.label}</option>)}</select></label>
+            <label>Tipo<select value={tipo} onChange={(e) => setTipo(e.target.value)}>{TIPOS.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select></label>
             {esAfiliado ? (
               <>
-                <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Producto
-                  <input value={producto} onChange={(e) => setProducto(e.target.value)} placeholder="Ej. Portátil HP Pavilion" style={{ ...inputStyle, marginTop: 4 }} />
-                </label>
-                <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Importe total de la venta (€)
-                  <input value={importeTotalVenta} onChange={(e) => setImporteTotalVenta(e.target.value)} type="number" placeholder="0.00" style={{ ...inputStyle, marginTop: 4 }} />
-                </label>
+                <label>Producto<input value={producto} onChange={(e) => setProducto(e.target.value)} placeholder="Ej. Portátil HP Pavilion" /></label>
+                <label>Importe total de la venta (€)<input value={importeTotalVenta} onChange={(e) => setImporteTotalVenta(e.target.value)} type="number" placeholder="0.00" /></label>
+                <label>% de comisión<input value={porcentajeComision} onChange={(e) => setPorcentajeComision(e.target.value)} type="number" step="0.1" placeholder="Ej. 2.5" /></label>
+                <div className="fzs-campo">Comisión calculada<b className={`fzs-num${comisionCalculada !== null ? " fzs-t-bien" : ""}`} style={{ fontSize: 15, lineHeight: "38px" }}>{comisionCalculada !== null ? eur(comisionCalculada) : "Completa importe y %"}</b></div>
               </>
             ) : (
               <>
-                <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Cliente
-                  <input value={clienteNombre} onChange={(e) => setClienteNombre(e.target.value)} placeholder="Nombre del cliente" style={{ ...inputStyle, marginTop: 4 }} />
-                </label>
-                <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Importe (€)
-                  <input value={importe} onChange={(e) => setImporte(e.target.value)} type="number" placeholder="0.00" style={{ ...inputStyle, marginTop: 4 }} />
-                </label>
+                <label>Cliente<input value={clienteNombre} onChange={(e) => setClienteNombre(e.target.value)} placeholder="Nombre del cliente" /></label>
+                <label>Importe (€)<input value={importe} onChange={(e) => setImporte(e.target.value)} type="number" placeholder="0.00" /></label>
               </>
             )}
+            <label>Fecha<input value={fecha} onChange={(e) => setFecha(e.target.value)} type="date" /></label>
+            <label className="fzs-check"><input type="checkbox" checked={cobrado} onChange={(e) => setCobrado(e.target.checked)} />Ya está cobrado</label>
+            <label className="fzs-ancho">Descripción (opcional)<input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="Qué le vendiste" /></label>
+            <label className="fzs-ancho">Enlace o nota (opcional)<input value={enlaceNota} onChange={(e) => setEnlaceNota(e.target.value)} placeholder="https://... o cualquier nota" /></label>
+            {errorForm && <div className="fzs-ancho"><Aviso tono="mal">{errorForm}</Aviso></div>}
+            <div className="fzs-ancho fzs-acc"><Boton tipo="pri" disabled={guardando} onClick={registrarVenta}>{guardando ? "Guardando..." : "Guardar venta"}</Boton></div>
           </div>
-          {esAfiliado && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-              <label style={{ fontSize: 11.5, color: COLORS.textDim }}>% de comisión
-                <input value={porcentajeComision} onChange={(e) => setPorcentajeComision(e.target.value)} type="number" step="0.1" placeholder="Ej. 2.5" style={{ ...inputStyle, marginTop: 4 }} />
-              </label>
-              <div style={{ fontSize: 11.5, color: COLORS.textDim }}>Comisión calculada
-                <div style={{ marginTop: 4, padding: "8px 10px", borderRadius: 7, background: COLORS.surfaceRaised, fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, fontWeight: 700, color: comisionCalculada !== null ? COLORS.green : COLORS.textDim }}>
-                  {comisionCalculada !== null ? `${comisionCalculada.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €` : "— completa importe y %"}
-                </div>
-              </div>
-            </div>
-          )}
-          <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block", marginBottom: 10 }}>Descripción <span style={{ fontWeight: 400 }}>(opcional)</span>
-            <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="Qué le vendiste" style={{ ...inputStyle, marginTop: 4 }} />
-          </label>
-          <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block", marginBottom: 10 }}>Enlace o nota <span style={{ fontWeight: 400 }}>(opcional — ej. el enlace de afiliado)</span>
-            <input value={enlaceNota} onChange={(e) => setEnlaceNota(e.target.value)} placeholder="https://... o cualquier nota" style={{ ...inputStyle, marginTop: 4 }} />
-          </label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-            <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Fecha
-              <input value={fecha} onChange={(e) => setFecha(e.target.value)} type="date" style={{ ...inputStyle, marginTop: 4 }} />
-            </label>
-            <label style={{ fontSize: 12.5, color: COLORS.text, display: "flex", alignItems: "center", gap: 7, marginTop: 18 }}>
-              <input type="checkbox" checked={cobrado} onChange={(e) => setCobrado(e.target.checked)} style={{ width: 15, height: 15 }} />
-              Ya está cobrado
-            </label>
-          </div>
-          {errorForm && <div style={{ fontSize: 12, color: COLORS.rust, marginBottom: 10 }}>{errorForm}</div>}
-          <button disabled={guardando} onClick={registrarVenta} style={{ ...btnStyle(COLORS.green, "#FFFFFF"), padding: "9px 16px", fontSize: 12.5 }}>
-            {guardando ? "Guardando..." : "Guardar venta"}
-          </button>
-        </div>
+        </Carta>
       )}
 
-      {resumen && (
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
-          {NEGOCIOS.map((n) => (
-            <div key={n.key} style={{ flex: "1 1 200px", background: COLORS.surface, borderTop: `1px solid ${COLORS.line}`, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${n.accent}`, borderRadius: 10, padding: 14 }}>
-              <div style={{ fontSize: 11, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 6 }}>{n.label}</div>
-              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 21, fontWeight: 700, color: COLORS.text }}>{resumen[n.key]?.total.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €</div>
-              <div style={{ fontSize: 11, color: COLORS.textDim, marginTop: 4 }}>
-                {resumen[n.key]?.num_ventas} venta{resumen[n.key]?.num_ventas === 1 ? "" : "s"} · <span style={{ color: COLORS.green }}>{resumen[n.key]?.cobrado.toLocaleString("es-ES", { minimumFractionDigits: 2 })}€ cobrado</span>
-                {resumen[n.key]?.pendiente > 0 && <> · <span style={{ color: COLORS.statusAmber }}>{resumen[n.key]?.pendiente.toLocaleString("es-ES", { minimumFractionDigits: 2 })}€ pendiente</span></>}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-        <button onClick={() => setFiltroNegocio("")} style={{ fontSize: 11.5, padding: "5px 12px", borderRadius: 999, border: `1px solid ${filtroNegocio === "" ? COLORS.amber : COLORS.line}`, background: filtroNegocio === "" ? COLORS.amber : "#FFFFFF", color: filtroNegocio === "" ? "#FFFFFF" : COLORS.textDim, cursor: "pointer" }}>Todas</button>
-        {NEGOCIOS.map((n) => (
-          <button key={n.key} onClick={() => setFiltroNegocio(n.key)} style={{ fontSize: 11.5, padding: "5px 12px", borderRadius: 999, border: `1px solid ${filtroNegocio === n.key ? n.accent : COLORS.line}`, background: filtroNegocio === n.key ? n.accent : "#FFFFFF", color: filtroNegocio === n.key ? "#FFFFFF" : COLORS.textDim, cursor: "pointer" }}>{n.label}</button>
-        ))}
-        <button onClick={() => setVerAnuladas((v) => !v)} aria-pressed={verAnuladas} style={{ fontSize: 11.5, padding: "5px 12px", borderRadius: 999, marginLeft: "auto", border: `1px solid ${COLORS.line}`, background: "#FFFFFF", color: verAnuladas ? COLORS.rust : COLORS.textDim, cursor: "pointer" }}>{verAnuladas ? "Volver a las ventas" : "Ver anuladas"}</button>
-      </div>
-
-      {ventas.length === 0 ? (
-        <div style={{ fontSize: 12.5, color: COLORS.textDim, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 16 }}>{verAnuladas ? "No hay ventas anuladas." : "Sin ventas registradas todavía."}</div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {ventas.map((v) => {
-            const negocioInfo = NEGOCIOS.find((n) => n.key === v.negocio) || NEGOCIOS[1];
-            const tipoInfo = TIPOS.find((t) => t.key === v.tipo);
-            return (
-              <div key={v.id} style={{ background: COLORS.surface, borderTop: `1px solid ${COLORS.line}`, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${negocioInfo.accent}`, borderRadius: 10, padding: 14, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 600, color: COLORS.text }}>{v.tipo === "afiliado" ? v.producto : v.cliente_nombre}</span>
-                    <span style={{ fontSize: 9.5, fontWeight: 700, color: negocioInfo.accent, border: `1px solid ${negocioInfo.accent}`, borderRadius: 999, padding: "2px 7px" }}>{negocioInfo.label}</span>
-                    <span style={{ fontSize: 9.5, color: COLORS.textDim, background: COLORS.surfaceRaised, borderRadius: 999, padding: "2px 7px" }}>{tipoInfo?.label || v.tipo}</span>
-                  </div>
-                  {v.tipo === "afiliado" && v.importe_total_venta != null && (
-                    <div style={{ fontSize: 11.5, color: COLORS.textDim, marginTop: 3 }}>
-                      Venta de {v.importe_total_venta.toLocaleString("es-ES", { minimumFractionDigits: 2 })} € × {v.porcentaje_comision}% comisión
-                    </div>
-                  )}
-                  {v.descripcion && <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 4 }}>{v.descripcion}</div>}
-                  {v.enlace_nota && <div style={{ fontSize: 11, color: COLORS.statusBlue, marginTop: 2, wordBreak: "break-all" }}>{v.enlace_nota}</div>}
-                  <div style={{ fontSize: 11, color: COLORS.textDim, marginTop: 4 }}>{fechaLarga(v.fecha)}</div>
-                  {v.anulada && <div style={{ fontSize: 11.5, color: COLORS.rust, marginTop: 4 }}>Anulada el {fechaLarga(v.anulada)} · {v.motivo_anulacion}</div>}
-                </div>
-                <div style={{ textAlign: "right", flexShrink: 0 }}>
-                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, fontWeight: 700, color: COLORS.text, marginBottom: 6 }}>{v.importe.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €</div>
-                  {!v.anulada && <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                    <button onClick={() => alternarCobrado(v)} style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 10px", borderRadius: 999, border: "none", cursor: "pointer", background: v.cobrado ? `${COLORS.green}18` : `${COLORS.statusAmber}18`, color: v.cobrado ? COLORS.green : COLORS.statusAmber }}>
-                      {v.cobrado ? "✓ Cobrado" : "Pendiente"}
-                    </button>
-                    <button onClick={() => borrar(v)} style={{ background: "none", border: "none", color: COLORS.textDim, cursor: "pointer", padding: 4, display: "flex" }} title="Anular" aria-label="Anular la venta">
-                      <Trash2 size={13} />
-                    </button>
-                  </div>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
+      <Carta>
+        <Barra>
+          <Filtros etiqueta="Negocio" valor={filtroNegocio} onElegir={setFiltroNegocio} opciones={[["", "Todas"], ...NEGOCIOS.map((n) => [n.key, n.label])]} />
+          <Derecha>
+            <Boton aria-pressed={verAnuladas} onClick={() => setVerAnuladas((v) => !v)}>{verAnuladas ? "Volver a las ventas" : "Ver anuladas"}</Boton>
+            <Boton tipo="pri" Icono={Plus} onClick={() => setMostrarForm((v) => !v)}>Registrar venta</Boton>
+          </Derecha>
+        </Barra>
+        {ventas.length === 0 ? <Vacio Icono={Banknote}>{verAnuladas ? "No hay ventas anuladas." : "Sin ventas registradas todavía."}</Vacio> : (
+          <Filas columnas="minmax(200px,1.5fr) minmax(160px,1.4fr) 130px 110px auto">
+            <Cabecera textos={["Venta", "Detalle", "Fecha", ">Importe", ">Cobro"]} />
+            {ventas.map((v) => {
+              const negocioInfo = NEGOCIOS.find((n) => n.key === v.negocio) || NEGOCIOS[1];
+              const tipoInfo = TIPOS.find((t) => t.key === v.tipo);
+              const comision = v.tipo === "afiliado" && v.importe_total_venta != null ? `Venta de ${eur(v.importe_total_venta)} × ${v.porcentaje_comision}% comisión` : "";
+              return (
+                <Fila key={v.id}>
+                  <Quien Icono={negocioInfo.icon || Store} nombre={v.tipo === "afiliado" ? v.producto : v.cliente_nombre} sub={`${negocioInfo.label} · ${tipoInfo?.label || v.tipo}`} />
+                  <div className="fzs-tx">{[comision, v.descripcion].filter(Boolean).join(" · ")}{v.enlace_nota && <span className="fzs-sub" title={v.enlace_nota}>{v.enlace_nota}</span>}
+                    {v.anulada && <span className="fzs-t-mal">Anulada el {fechaLarga(v.anulada)} · {v.motivo_anulacion}</span>}</div>
+                  <div className="fzs-tx">{fechaLarga(v.fecha)}</div>
+                  <div className="fzs-num fzs-der">{eur(v.importe)}</div>
+                  <div className="fzs-acc">{!v.anulada && <>
+                    <Boton tipo={v.cobrado ? "bien" : "suave"} Icono={v.cobrado ? Check : Clock} title={v.cobrado ? "Marcar como pendiente" : "Marcar como cobrado"} onClick={() => alternarCobrado(v)}>{v.cobrado ? "Cobrado" : "Pendiente"}</Boton>
+                    <Boton Icono={Trash2} title="Anular la venta" onClick={() => borrar(v)} />
+                  </>}</div>
+                </Fila>
+              );
+            })}
+          </Filas>
+        )}
+        <p className="fzs-nota">Ventas de tus otros negocios: webs, apps, sistemas a medida y productos de afiliados.</p>
+      </Carta>
+    </Pagina>
   );
 }
 
@@ -5133,76 +5059,42 @@ function ActividadReciente({ desde }) {
 
   const umbralNuevo = fechaUtc(desde);
   const esNuevo = (x) => !!umbralNuevo && fechaUtc(x.fecha) > umbralNuevo;
-  const pastilla = (activo, color) => ({ fontSize: 11.5, fontWeight: 600, padding: "5px 12px", borderRadius: 999, cursor: "pointer", border: `1px solid ${activo ? color : COLORS.line}`, background: activo ? color : COLORS.surface, color: activo ? "#FFFFFF" : COLORS.textDim });
 
   return (
-    <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, marginBottom: 32, overflow: "hidden" }}>
-      <div style={{ padding: "14px 16px", borderBottom: `1px solid ${COLORS.line}` }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.text }}>Actividad reciente</div>
-          <button type="button" onClick={() => setVersion((v) => v + 1)} style={{ background: "none", border: "none", color: COLORS.amber, fontSize: 11.5, cursor: "pointer", padding: 0 }}>
-            Actualizar (se refresca sola cada 30 s)
-          </button>
-        </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-          {[{ key: "", label: "Todas las webs", accent: COLORS.slate }, ...SITIOS_WEB].map((s) => (
-            <button key={s.key || "todas"} type="button" aria-pressed={filtroSitio === s.key} onClick={() => setFiltroSitio(s.key)} style={pastilla(filtroSitio === s.key, s.accent)}>{s.label}</button>
-          ))}
-        </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {[{ key: "", label: "Todo", color: COLORS.slate }, { key: "visita", label: "Visitas", color: TIPOS_ACTIVIDAD.visita.color }, { key: "clic", label: "Clics", color: TIPOS_ACTIVIDAD.clic.color }, { key: "seccion_vista", label: "Secciones vistas", color: TIPOS_ACTIVIDAD.seccion_vista.color }].map((t) => (
-            <button key={t.key || "todo"} type="button" aria-pressed={filtroTipo === t.key} onClick={() => setFiltroTipo(t.key)} style={pastilla(filtroTipo === t.key, t.color)}>{t.label}</button>
-          ))}
-        </div>
-      </div>
-
-      <div style={{ maxHeight: 520, overflowY: "auto" }}>
-        {error && <div role="alert" title={error} style={{ padding: "10px 16px", fontSize: 12.5, color: COLORS.rust }}>No se pudo cargar la actividad. Pulsa «Actualizar» para reintentar.</div>}
-        {cargando && <div style={{ padding: 16, fontSize: 12.5, color: COLORS.textDim }}>Cargando actividad...</div>}
-        {!cargando && !error && items.length === 0 && (
-          <div style={{ padding: 16, fontSize: 12.5, color: COLORS.textDim }}>
-            {filtroSitio || filtroTipo ? "No hay actividad con estos filtros." : "Todavía no hay actividad registrada."}
-          </div>
-        )}
-        {items.map((x) => {
-          const sitio = SITIOS_WEB.find((s) => s.key === x.sitio);
-          const tipo = TIPOS_ACTIVIDAD[x.clase] || TIPOS_ACTIVIDAD.visita;
-          const nuevo = esNuevo(x);
-          return (
-            <div key={`${x.clase}-${x.id}`} data-nuevo={nuevo ? "si" : "no"} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "10px 16px 10px 13px", borderBottom: `1px solid ${COLORS.line}`, borderLeft: `3px solid ${nuevo ? sitio?.accent || COLORS.amber : "transparent"}`, background: nuevo ? `${sitio?.accent || COLORS.amber}0F` : "none" }}>
-              <div style={{ width: 86, flexShrink: 0 }}>
-                <div style={{ fontSize: 11.5, color: COLORS.text }}>{tiempoRelativo(x.fecha, ahora)}</div>
-                <div style={{ fontSize: 10, color: COLORS.textDim }}>{fechaHoraLocal(x.fecha)}</div>
+    <Carta titulo="Actividad reciente" Icono={Activity} className="fzs-pega" lado={<Boton Icono={RefreshCw} title="Actualizar (se refresca sola cada 30 segundos)" onClick={() => setVersion((v) => v + 1)} />}>
+      <Barra>
+        <Filtros etiqueta="Tipo" valor={filtroTipo} onElegir={setFiltroTipo} opciones={[["", "Todo"], ["visita", "Visitas"], ["clic", "Clics"], ["seccion_vista", "Secciones"]]} />
+        <Derecha>
+          <select aria-label="Web" value={filtroSitio} onChange={(e) => setFiltroSitio(e.target.value)}>
+            <option value="">Todas las webs</option>
+            {SITIOS_WEB.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+        </Derecha>
+      </Barra>
+      {error && <Aviso tono="mal"><span title={error}>No se pudo cargar la actividad. Pulsa actualizar para reintentar.</span></Aviso>}
+      {cargando && <Vacio>Cargando actividad...</Vacio>}
+      {!cargando && !error && items.length === 0 && <Vacio>{filtroSitio || filtroTipo ? "No hay actividad con estos filtros." : "Todavía no hay actividad registrada."}</Vacio>}
+      {items.length > 0 && (
+        <div className="fzs-cuerpo fzs-actividad">
+          {items.map((x) => {
+            const sitio = SITIOS_WEB.find((s) => s.key === x.sitio);
+            const tipo = TIPOS_ACTIVIDAD[x.clase] || TIPOS_ACTIVIDAD.visita;
+            const nuevo = esNuevo(x);
+            return (
+              <div key={`${x.clase}-${x.id}`} data-nuevo={nuevo ? "si" : "no"} className="fzs-linea fzs-alta">
+                <i className={`fzs-punto fzs-p-${nuevo ? "azul" : "nada"}`} title={nuevo ? "Nuevo desde tu última visita" : undefined} />
+                <span>
+                  {x.clase === "visita" ? <b>{x.ruta}</b> : x.clase === "clic" ? <>Pulsó <b>{limpiarEtiqueta(x.etiqueta)}</b></> : <>Vio <b>{limpiarEtiqueta(x.etiqueta)}</b></>}
+                  <small className="fzs-sub">{[sitio?.label, tipo.texto, x.clase === "visita" && `desde ${dominioDe(x.referido)}`, x.clase === "visita" && (x.dispositivo === "movil" ? "móvil" : x.dispositivo)].filter(Boolean).join(" · ")}</small>
+                </span>
+                <span className="fzs-tx" title={fechaHoraLocal(x.fecha)}>{tiempoRelativo(x.fecha, ahora)}</span>
               </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                  {sitio && <span style={{ fontSize: 9.5, fontWeight: 700, color: sitio.accent, border: `1px solid ${sitio.accent}`, borderRadius: 999, padding: "2px 7px" }}>{sitio.label}</span>}
-                  <span style={{ fontSize: 9.5, fontWeight: 700, color: tipo.color, background: `${tipo.color}18`, borderRadius: 999, padding: "2px 7px", textTransform: "uppercase", letterSpacing: 0.3 }}>{tipo.texto}</span>
-                  {nuevo && <span style={{ fontSize: 9, fontWeight: 800, color: "#FFFFFF", background: COLORS.rust, borderRadius: 999, padding: "2px 6px", letterSpacing: 0.4 }}>NUEVO</span>}
-                </div>
-                <div style={{ fontSize: 12.5, color: COLORS.text, marginTop: 4, overflowWrap: "anywhere" }}>
-                  {x.clase === "visita" && (
-                    <>
-                      <strong>{x.ruta}</strong>
-                      <span style={{ color: COLORS.textDim }}> · desde {dominioDe(x.referido)} · {x.dispositivo === "movil" ? "📱 móvil" : x.dispositivo === "escritorio" ? "💻 escritorio" : x.dispositivo}</span>
-                    </>
-                  )}
-                  {x.clase === "clic" && <>Pulsó: <strong>{limpiarEtiqueta(x.etiqueta)}</strong></>}
-                  {x.clase === "seccion_vista" && <>Vio la sección: <strong>{limpiarEtiqueta(x.etiqueta)}</strong></>}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-        {hayMas && !cargando && (
-          <div style={{ padding: 12, textAlign: "center" }}>
-            <button type="button" onClick={cargarMas} disabled={cargandoMas} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "7px 16px", fontSize: 12 }}>
-              {cargandoMas ? "Cargando..." : "Cargar más"}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+            );
+          })}
+          {hayMas && !cargando && <div style={{ paddingTop: 10, textAlign: "center" }}><Boton onClick={cargarMas} disabled={cargandoMas}>{cargandoMas ? "Cargando..." : "Cargar más"}</Boton></div>}
+        </div>
+      )}
+    </Carta>
   );
 }
 
@@ -5210,6 +5102,7 @@ function VisitasWebView() {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
+  const [elegido, setElegido] = useState(null); // web de la que se ve el detalle
   const [novedades, setNovedades] = useState(null); // lo que había de nuevo al entrar (para resaltarlo)
 
   useEffect(() => {
@@ -5237,165 +5130,80 @@ function VisitasWebView() {
   if (cargando) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
   if (errorCarga) return <div style={{ fontSize: 12.5, color: COLORS.rust }}>No se pudo cargar: {errorCarga}</div>;
 
-  const sitios = SITIOS_WEB;
-
   const DIAS_ORDEN = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-
-  const tarjetaEstilo = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 14, flex: "1 1 260px", minWidth: 220 };
-  const tituloTarjeta = { fontSize: 11.5, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 };
+  const sitios = SITIOS_WEB.filter((s) => datos?.[s.key]);
+  const sitio = sitios.find((s) => s.key === elegido) || sitios[0];
+  const d = sitio && datos[sitio.key];
+  const num = (v) => (v || 0).toLocaleString("es-ES", { useGrouping: "always" });
+  const suma = (k) => num(sitios.reduce((n, s) => n + (datos[s.key][k] || 0), 0));
+  const totalDispositivos = d ? d.dispositivos.reduce((n, x) => n + x.visitas, 0) : 0;
+  // Rellena las 24 horas y los 7 días (empezando en lunes) aunque falten, para que las barras no salgan descuadradas
+  const horas = d ? Array.from({ length: 24 }, (_, h) => { const k = String(h).padStart(2, "0"); return [`${k}h`, d.por_hora[k] || 0]; }) : [];
+  const dias = d ? DIAS_ORDEN.map((dia) => [dia, d.por_dia_semana.find((x) => x.dia === dia)?.visitas || 0]) : [];
+  const columnas = (valores) => {
+    const max = Math.max(1, ...valores.map(([, v]) => v));
+    return <div className="fzs-columnas">{valores.map(([k, v]) => <i key={k} className={v ? undefined : "fzs-cero"} title={`${k}: ${v} visitas`} style={{ height: `${Math.max(3, (v / max) * 100)}%` }} />)}</div>;
+  };
+  const ranking = (filas, vacio) => (filas.length ? filas.map(([k, v], i) => <div key={i} className="fzs-linea"><span title={k}>{k}</span><b>{v}</b></div>) : <div className="fzs-tx">{vacio}</div>);
+  const hayNovedades = novedades && (novedades.total_visitas > 0 || novedades.total_clics > 0 || novedades.total_secciones > 0);
+  const nuevas = (k) => (novedades?.sitios?.[k]?.visitas || 0) + (novedades?.sitios?.[k]?.clics || 0);
 
   return (
-    <div>
-      <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 18 }}>
-        Contador propio, sin cookies ni datos personales — solo cuenta visitas, no identifica a nadie.
-      </div>
-
-      {novedades && (novedades.total_visitas > 0 || novedades.total_clics > 0 || novedades.total_secciones > 0) && (
-        <div role="status" style={{ background: `${COLORS.statusBlue}12`, border: `1px solid ${COLORS.statusBlue}55`, borderRadius: 10, padding: "12px 14px", marginBottom: 18 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.text }}>Desde tu última revisión ({tiempoRelativo(novedades.desde)})</div>
-          <div style={{ fontSize: 12.5, color: COLORS.text, marginTop: 3 }}>
-            {novedades.total_visitas} visita{novedades.total_visitas === 1 ? "" : "s"} · {novedades.total_clics} clic{novedades.total_clics === 1 ? "" : "s"} · {novedades.total_secciones} secci{novedades.total_secciones === 1 ? "ón vista" : "ones vistas"}
-          </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-            {SITIOS_WEB.filter((s) => (novedades.sitios?.[s.key]?.visitas || 0) + (novedades.sitios?.[s.key]?.clics || 0) > 0).map((s) => (
-              <span key={s.key} style={{ fontSize: 11, fontWeight: 600, color: s.accent, border: `1px solid ${s.accent}`, borderRadius: 999, padding: "2px 9px" }}>
-                {s.label}: {novedades.sitios[s.key].visitas} visita{novedades.sitios[s.key].visitas === 1 ? "" : "s"}, {novedades.sitios[s.key].clics} clic{novedades.sitios[s.key].clics === 1 ? "" : "s"}
-              </span>
-            ))}
-          </div>
+    <Pagina>
+      <Cifras>
+        <StatCard label="Visitas hoy" value={suma("hoy")} icon={Eye} accent={COLORS.amber} />
+        <StatCard label="Esta semana" value={suma("semana")} icon={Calendar} accent={COLORS.amber} />
+        <StatCard label="Este mes" value={suma("mes")} icon={TrendingUp} accent={COLORS.amber} />
+        <StatCard label="Desde el principio" value={suma("total")} icon={Globe} accent={COLORS.amber} />
+      </Cifras>
+      {hayNovedades && (
+        <div className="fzs-aviso fzs-a-azul" role="status">
+          Desde tu última revisión ({tiempoRelativo(novedades.desde)}): {novedades.total_visitas} visita{novedades.total_visitas === 1 ? "" : "s"}, {novedades.total_clics} clic{novedades.total_clics === 1 ? "" : "s"} y {novedades.total_secciones} secci{novedades.total_secciones === 1 ? "ón vista" : "ones vistas"}.
         </div>
       )}
-
-      <ActividadReciente desde={novedades?.desde} />
-      {sitios.map((sitio) => {
-        const d = datos?.[sitio.key];
-        if (!d) return null;
-
-        const totalDispositivos = d.dispositivos.reduce((s, x) => s + x.visitas, 0);
-
-        // Rellena las 24 horas (aunque no haya datos en algunas) para que la barra no salga descuadrada
-        const horasCompletas = Array.from({ length: 24 }, (_, h) => {
-          const clave = String(h).padStart(2, "0");
-          return { hora: clave, visitas: d.por_hora[clave] || 0 };
-        });
-        const maxHora = Math.max(1, ...horasCompletas.map((h) => h.visitas));
-
-        // Reordena los días de la semana empezando en lunes, rellenando los que falten con 0
-        const diasCompletos = DIAS_ORDEN.map((dia) => {
-          const encontrado = d.por_dia_semana.find((x) => x.dia === dia);
-          return { dia, visitas: encontrado ? encontrado.visitas : 0 };
-        });
-        const maxDia = Math.max(1, ...diasCompletos.map((x) => x.visitas));
-
-        return (
-          <div key={sitio.key} style={{ marginBottom: 32 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <sitio.icon size={16} color={sitio.accent} />
-              <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.text }}>{sitio.label}</span>
-              <span style={{ marginLeft: "auto", fontSize: 11.5, color: COLORS.textDim }}>{d.ultima_visita ? `Última visita ${tiempoRelativo(d.ultima_visita)}` : "Sin visitas todavía"}</span>
-            </div>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-              <StatCard label="Hoy" value={d.hoy} icon={Eye} accent={sitio.accent} />
-              <StatCard label="Esta semana" value={d.semana} icon={Eye} accent={sitio.accent} />
-              <StatCard label="Este mes" value={d.mes} icon={Eye} accent={sitio.accent} />
-              <StatCard label="Total histórico" value={d.total} icon={Eye} accent={sitio.accent} destacada />
-            </div>
-
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
-              {d.top_paginas?.length > 0 && (
-                <div style={tarjetaEstilo}>
-                  <div style={tituloTarjeta}>Páginas más vistas (30 días)</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {d.top_paginas.map((p, i) => (
-                      <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12.5 }}>
-                        <span style={{ color: COLORS.text, overflowWrap: "anywhere" }}>{p.ruta}</span>
-                        <span style={{ color: COLORS.textDim, fontFamily: "'IBM Plex Mono', monospace" }}>{p.visitas}</span>
-                      </div>
-                    ))}
-                  </div>
+      <div className="fzs-dos">
+        <div className="fzs-pagina">
+          <Carta titulo="Tus webs" Icono={Globe} lado="Pulsa una para ver su detalle">
+            <Filas columnas="minmax(180px,1.6fr) 1fr 1fr 1fr 1fr">
+              <Cabecera textos={["Web", ">Hoy", ">Semana", ">Mes", ">Total"]} />
+              {sitios.map((s) => {
+                const x = datos[s.key];
+                return (
+                  <button key={s.key} type="button" className={`fzs-fila fzs-web${s === sitio ? " fzs-on" : ""}`} aria-pressed={s === sitio} onClick={() => setElegido(s.key)}>
+                    <Quien Icono={s.icon} nombre={s.label} sub={x.ultima_visita ? `Última visita ${tiempoRelativo(x.ultima_visita)}` : "Sin visitas todavía"} extra={nuevas(s.key) > 0 ? <Eti tono="azul">{nuevas(s.key)} nuevas</Eti> : null} />
+                    {[["Hoy", x.hoy], ["Semana", x.semana], ["Mes", x.mes], ["Total", x.total]].map(([k, v]) => <span key={k} className="fzs-num fzs-der" data-nombre={k}>{num(v)}</span>)}
+                  </button>
+                );
+              })}
+            </Filas>
+          </Carta>
+          {d && (
+            <Carta titulo={sitio.label} Icono={sitio.icon} lado="últimos 30 días">
+              <div className="fzs-cuerpo fzs-tres fzs-apartados">
+                <div style={{ gridColumn: "span 2" }}><h3>Por hora del día</h3>{columnas(horas)}<div className="fzs-ejes"><span>00h</span><span>12h</span><span>23h</span></div></div>
+                <div><h3>Por día de la semana</h3>{columnas(dias)}<div className="fzs-ejes fzs-dias">{["L", "M", "X", "J", "V", "S", "D"].map((x) => <span key={x}>{x}</span>)}</div></div>
+                <div><h3>Páginas más vistas</h3>{ranking((d.top_paginas || []).map((p) => [p.ruta, p.visitas]), "Sin visitas todavía.")}</div>
+                <div><h3>De dónde vienen (7 días)</h3>{ranking(d.top_referidos.map((r) => [r.referido, r.visitas]), "Sin visitas esta semana.")}</div>
+                <div>
+                  <h3>Qué tocan más</h3>{ranking(d.top_eventos.map((ev) => [ev.etiqueta.replace(/^seccion_/, "Ver ").replace(/^boton_/, "").replace(/_/g, " "), ev.veces]), "Nada todavía.")}
                 </div>
-              )}
-
-              {d.top_referidos.length > 0 && (
-                <div style={tarjetaEstilo}>
-                  <div style={tituloTarjeta}>De dónde viene la gente (7 días)</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {d.top_referidos.map((r, i) => (
-                      <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                        <span style={{ color: COLORS.text }}>{r.referido}</span>
-                        <span style={{ color: COLORS.textDim, fontFamily: "'IBM Plex Mono', monospace" }}>{r.visitas}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {totalDispositivos > 0 && (
-                <div style={tarjetaEstilo}>
-                  <div style={tituloTarjeta}>Dispositivo (30 días)</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {totalDispositivos > 0 && (
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <h3>Dispositivo</h3>
                     {d.dispositivos.map((dv, i) => {
                       const pct = Math.round((dv.visitas / totalDispositivos) * 100);
-                      return (
-                        <div key={i}>
-                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 4 }}>
-                            <span style={{ color: COLORS.text, textTransform: "capitalize" }}>{dv.dispositivo === "movil" ? "📱 Móvil" : dv.dispositivo === "escritorio" ? "💻 Escritorio" : dv.dispositivo}</span>
-                            <span style={{ color: COLORS.textDim }}>{pct}%</span>
-                          </div>
-                          <div style={{ background: COLORS.surfaceRaised, borderRadius: 999, height: 6, overflow: "hidden" }}>
-                            <div style={{ width: `${pct}%`, height: "100%", background: sitio.accent, borderRadius: 999 }} />
-                          </div>
-                        </div>
-                      );
+                      return <div key={i} className="fzs-linea"><span style={{ flex: "0 0 90px" }}>{dv.dispositivo === "movil" ? "Móvil" : dv.dispositivo === "escritorio" ? "Escritorio" : dv.dispositivo}</span><div className="fzs-medidor" style={{ flex: 1 }}><i style={{ width: `${pct}%` }} /></div><b>{pct} %</b></div>;
                     })}
                   </div>
-                </div>
-              )}
-
-              {d.top_eventos.length > 0 && (
-                <div style={tarjetaEstilo}>
-                  <div style={tituloTarjeta}>Qué tocan más (30 días)</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {d.top_eventos.map((ev, i) => (
-                      <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
-                        <span style={{ color: COLORS.text }}>{ev.etiqueta.replace(/^seccion_/, "👁 ").replace(/^boton_/, "").replace(/_/g, " ")}</span>
-                        <span style={{ color: COLORS.textDim, fontFamily: "'IBM Plex Mono', monospace" }}>{ev.veces}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <div style={{ ...tarjetaEstilo, flex: "2 1 380px" }}>
-                <div style={tituloTarjeta}>Por hora del día (30 días)</div>
-                <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 60 }}>
-                  {horasCompletas.map((h) => (
-                    <div key={h.hora} title={`${h.hora}h: ${h.visitas} visitas`} style={{ flex: 1, height: `${Math.max(3, (h.visitas / maxHora) * 100)}%`, background: h.visitas > 0 ? sitio.accent : COLORS.line, borderRadius: 2 }} />
-                  ))}
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9.5, color: COLORS.textDim, marginTop: 4 }}>
-                  <span>00h</span><span>12h</span><span>23h</span>
-                </div>
+                )}
               </div>
-
-              <div style={{ ...tarjetaEstilo, flex: "1 1 260px" }}>
-                <div style={tituloTarjeta}>Por día de la semana (30 días)</div>
-                <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 60 }}>
-                  {diasCompletos.map((x) => (
-                    <div key={x.dia} title={`${x.dia}: ${x.visitas} visitas`} style={{ flex: 1, height: `${Math.max(3, (x.visitas / maxDia) * 100)}%`, background: x.visitas > 0 ? sitio.accent : COLORS.line, borderRadius: 2 }} />
-                  ))}
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: COLORS.textDim, marginTop: 4 }}>
-                  <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
+              <p className="fzs-nota">Contador propio, sin cookies ni datos personales: solo cuenta visitas, no identifica a nadie.</p>
+            </Carta>
+          )}
+        </div>
+        <ActividadReciente desde={novedades?.desde} />
+      </div>
+    </Pagina>
   );
 }
 
@@ -6232,13 +6040,13 @@ const SISTEMAS_AYUDA = {
   finanzas: { label: "Finanzas", color: "#047857" },
 };
 const TIPOS_AYUDA = {
-  impresora: "🖨️ No imprime", datafono: "💳 Datáfono", aparato: "📱 Aparato o pantalla",
-  acceso: "🔑 No puede entrar", internet: "📶 Internet", otro: "💬 Otra cosa",
+  impresora: "No imprime", datafono: "Datáfono", aparato: "Aparato o pantalla",
+  acceso: "No puede entrar", internet: "Internet", otro: "Otra cosa",
 };
 const ESTADOS_AYUDA = [
-  { key: "nueva", label: "Nueva", color: COLORS.statusBlue },
-  { key: "en_curso", label: "En marcha", color: COLORS.statusAmber },
-  { key: "resuelta", label: "Resuelta", color: COLORS.green },
+  { key: "nueva", label: "Nueva", color: COLORS.statusBlue, tono: "azul" },
+  { key: "en_curso", label: "En marcha", color: COLORS.statusAmber, tono: "ojo" },
+  { key: "resuelta", label: "Resuelta", color: COLORS.green, tono: "bien" },
 ];
 
 function hace(iso) {
@@ -6258,7 +6066,7 @@ function enlaceWhatsapp(telefono, texto) {
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
-function TarjetaAyuda({ p, onGuardar, plantillas = [] }) {
+function TarjetaAyuda({ p, onGuardar, plantillas = [], abierta, onAbrir }) {
   const [respuesta, setRespuesta] = useState(p.respuesta || "");
   const [notas, setNotas] = useState(p.notas || "");
   const [guardando, setGuardando] = useState(false);
@@ -6283,74 +6091,46 @@ function TarjetaAyuda({ p, onGuardar, plantillas = [] }) {
   }
 
   return (
-    <div style={{ background: COLORS.surface, borderTop: `1px solid ${COLORS.line}`, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${p.urgente && p.estado !== "resuelta" ? COLORS.rust : estado.color}`, borderRadius: 12, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: COLORS.text }}>{p.negocio}</span>
-            <span style={{ fontSize: 10, fontWeight: 700, color: sistema.color, border: `1px solid ${sistema.color}`, borderRadius: 999, padding: "2px 8px" }}>{sistema.label}</span>
-            {p.urgente && p.estado !== "resuelta" && (
-              <span style={{ fontSize: 10, fontWeight: 800, color: "#FFFFFF", background: COLORS.rust, borderRadius: 999, padding: "2px 8px", textTransform: "uppercase", letterSpacing: 0.4 }}>Urgente</span>
-            )}
-            <span style={{ fontSize: 11, color: COLORS.textDim }}>{p.referencia} · {hace(p.fecha)}</span>
-          </div>
-          <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 3 }}>
-            {p.persona || "—"}{p.puesto ? ` · ${p.puesto}` : ""}{p.empresa ? ` · ${p.empresa}` : ""}
-          </div>
-          {p.direccion_web && <div style={{ fontSize: 11.5, color: COLORS.textDim }}>{p.direccion_web}</div>}
+    <>
+      {/* Una línea por petición; al pulsarla se abre para responder. Plegada sigue montada: no se pierde lo escrito. */}
+      <button type="button" className={`fzs-fila${abierta ? " fzs-on" : ""}`} aria-expanded={abierta} onClick={onAbrir}>
+        <Quien sistema={p.sistema} nombre={p.negocio} sub={[sistema.label, p.persona, p.referencia].filter(Boolean).join(" · ")}
+          extra={p.urgente && p.estado !== "resuelta" ? <Eti tono="mal">Urgente</Eti> : null} />
+        <span className="fzs-tx"><b>{TIPOS_AYUDA[p.tipo] || p.tipo}</b><span className="fzs-sub">{p.mensaje}</span></span>
+        <span><Eti tono={estado.tono}>{estado.label}</Eti></span>
+        <span className="fzs-tx fzs-der">{hace(p.fecha)}</span>
+      </button>
+      <div className={abierta ? "fzs-detalle fzs-suspender" : "fzs-plegado"}>
+        <div className="fzs-acc" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+          <Filtros etiqueta="Estado de la petición" valor={p.estado} onElegir={(e) => !guardando && guardar({ estado: e })} opciones={ESTADOS_AYUDA.map((e) => [e.key, e.label])} />
+          {p.telefono && <Boton Icono={Phone} href={`tel:${p.telefono}`}>Llamar · {p.telefono}</Boton>}
+          {whatsapp && <Boton tipo="wa" Icono={MessageCircle} href={whatsapp}>WhatsApp</Boton>}
         </div>
-        <div style={{ display: "flex", gap: 4, background: COLORS.surfaceRaised, borderRadius: 999, padding: 3 }}>
-          {ESTADOS_AYUDA.map((e) => (
-            <button
-              key={e.key}
-              onClick={() => guardar({ estado: e.key })}
-              disabled={guardando}
-              style={{ border: "none", borderRadius: 999, padding: "6px 12px", fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "Inter", background: p.estado === e.key ? e.color : "transparent", color: p.estado === e.key ? "#FFFFFF" : COLORS.textDim }}
-            >
-              {e.label}
-            </button>
-          ))}
+        <div>
+          <div className="fzs-tx">{[p.persona, p.puesto, p.empresa, p.direccion_web, p.pagina && `pantalla «${p.pagina}»`].filter(Boolean).join(" · ")}</div>
+          <div style={{ marginTop: 3, fontSize: 14, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{p.mensaje}</div>
         </div>
-      </div>
-
-      <div style={{ fontSize: 13.5, color: COLORS.text, background: COLORS.surfaceRaised, borderRadius: 10, padding: "10px 12px" }}>
-        <div style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.textDim, marginBottom: 4 }}>{TIPOS_AYUDA[p.tipo] || p.tipo}{p.pagina ? ` · pantalla «${p.pagina}»` : ""}</div>
-        {p.mensaje}
-      </div>
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {p.telefono && (
-          <a href={`tel:${p.telefono}`} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", textDecoration: "none", padding: "7px 12px", fontSize: 12 }}>📞 Llamar · {p.telefono}</a>
-        )}
-        {whatsapp && (
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), flex: "none", textDecoration: "none", padding: "7px 12px", fontSize: 12 }}>WhatsApp</a>
-        )}
-      </div>
-
-      <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11.5, fontWeight: 700, color: COLORS.textDim }}>
-        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>Respuesta para el cliente (la ve en su panel)
-          {plantillas.length > 0 && (
-            <select value="" onChange={(e) => { const t = plantillas.find((x) => String(x.id) === e.target.value); if (t) setRespuesta((r) => (r ? r + "\n" + t.texto : t.texto)); }}
-              style={{ border: "1px solid " + COLORS.line, borderRadius: 6, padding: "3px 6px", fontSize: 12, fontFamily: "Inter", fontWeight: 600, color: COLORS.text }}>
-              <option value="">⚡ Respuesta rápida…</option>
+        {plantillas.length > 0 && (
+          <label className="fzs-campo">Respuesta rápida
+            <select value="" onChange={(e) => { const t = plantillas.find((x) => String(x.id) === e.target.value); if (t) setRespuesta((r) => (r ? r + "\n" + t.texto : t.texto)); }}>
+              <option value="">Elige una para empezar…</option>
               {plantillas.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}
             </select>
-          )}
-        </span>
-        <textarea value={respuesta} onChange={(e) => setRespuesta(e.target.value)} rows={2} maxLength={2000} placeholder="Por ejemplo: pasamos esta tarde a las 17:00 a revisar la impresora" style={{ border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "8px 10px", fontSize: 13, fontFamily: "Inter", resize: "vertical", color: COLORS.text }} />
-      </label>
-      <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11.5, fontWeight: 700, color: COLORS.textDim }}>
-        Notas internas (solo las ves tú)
-        <textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={1} maxLength={2000} placeholder="Qué era, qué cambiaste, piezas..." style={{ border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "8px 10px", fontSize: 13, fontFamily: "Inter", resize: "vertical", color: COLORS.text }} />
-      </label>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <button onClick={() => guardar()} disabled={guardando || !cambios} style={{ ...btnStyle(cambios ? COLORS.amber : COLORS.surfaceRaised, cambios ? "#FFFFFF" : COLORS.textDim), flex: "none", padding: "8px 14px", opacity: guardando ? 0.7 : 1 }}>
-          {guardando ? "Guardando..." : "Guardar respuesta y notas"}
-        </button>
-        {p.respuesta_fecha && <span style={{ fontSize: 11.5, color: COLORS.textDim }}>Respondida {hace(p.respuesta_fecha)}</span>}
-        {aviso && <span style={{ fontSize: 12, fontWeight: 600, color: aviso.startsWith("No") ? COLORS.rust : COLORS.green }}>{aviso}</span>}
+          </label>
+        )}
+        <label className="fzs-campo">Respuesta para el cliente (la ve en su panel)
+          <textarea value={respuesta} onChange={(e) => setRespuesta(e.target.value)} rows={2} maxLength={2000} placeholder="Por ejemplo: pasamos esta tarde a las 17:00 a revisar la impresora" />
+        </label>
+        <label className="fzs-campo">Notas internas (solo las ves tú)
+          <textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={1} maxLength={2000} placeholder="Qué era, qué cambiaste, piezas..." />
+        </label>
+        <div className="fzs-acc" style={{ justifyContent: "flex-start" }}>
+          <Boton tipo="pri" onClick={() => guardar()} disabled={guardando || !cambios}>{guardando ? "Guardando..." : "Guardar respuesta y notas"}</Boton>
+          {p.respuesta_fecha && <span className="fzs-tx">Respondida {hace(p.respuesta_fecha)}</span>}
+          {aviso && <span className={aviso.startsWith("No") ? "fzs-t-mal" : "fzs-t-bien"}>{aviso}</span>}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -6364,6 +6144,7 @@ function AyudaClientesView() {
   const [cargando, setCargando] = useState(true);
   const [verTodas, setVerTodas] = useState(false);
   const [filtro, setFiltro] = useState("todos");
+  const [abierta, setAbierta] = useState(null); // petición desplegada
   const [error, setError] = useState("");
 
   const cargar = useCallback(async () => {
@@ -6395,39 +6176,35 @@ function AyudaClientesView() {
   const urgentes = peticiones.filter((p) => p.urgente && p.estado !== "resuelta").length;
 
   return (
-    <div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 16 }}>
+    <Pagina>
+      <Cifras>
         <StatCard label="Nuevas" value={nuevas} icon={LifeBuoy} accent={COLORS.statusBlue} />
         <StatCard label="Urgentes sin resolver" value={urgentes} icon={Flame} accent={COLORS.rust} />
         <StatCard label={verTodas ? "En la lista" : "Abiertas"} value={peticiones.length} icon={MessageSquare} accent={COLORS.amber} />
-        <StatCard label="Respondes de media en" value={estad?.respuesta_media_min == null ? "—" : estad.respuesta_media_min < 60 ? `${estad.respuesta_media_min} min` : `${Math.round(estad.respuesta_media_min / 60)} h`} sub="últimos 90 días" icon={Clock} accent={COLORS.teal} />
+        <StatCard label="Respondes de media en" value={estad?.respuesta_media_min == null ? "—" : estad.respuesta_media_min < 60 ? `${estad.respuesta_media_min} min` : `${Math.round(estad.respuesta_media_min / 60)} h`} sub="en 90 días" icon={Clock} accent={COLORS.teal} />
         <StatCard label="Resuelves de media en" value={estad?.resolucion_media_h == null ? "—" : `${String(estad.resolucion_media_h).replace(".", ",")} h`} sub={estad ? `${estad.resueltas} resueltas` : ""} icon={CheckCircle2} accent={COLORS.green} />
-      </div>
-      {gestionando ? <GestionPlantillas plantillas={plantillas} onCambio={cargarPlantillas} onCerrar={() => setGestionando(false)} />
-        : <div style={{ marginBottom: 12 }}><button onClick={() => setGestionando(true)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "6px 12px", fontSize: 12 }}>⚡ Gestionar respuestas rápidas ({plantillas.length})</button></div>}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {["todos", ...sistemas].map((s) => (
-            <button key={s} onClick={() => setFiltro(s)} style={{ ...btnStyle(filtro === s ? COLORS.amber : "transparent", filtro === s ? "#FFFFFF" : COLORS.textDim, filtro === s ? null : COLORS.line), flex: "none", padding: "6px 12px", fontSize: 12 }}>
-              {s === "todos" ? "Todos los sistemas" : SISTEMAS_AYUDA[s]?.label || s}
-            </button>
-          ))}
-        </div>
-        <button onClick={() => setVerTodas((v) => !v)} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "8px 14px", fontSize: 12.5 }}>
-          {verTodas ? "Ver solo abiertas" : "Ver todas (incluye resueltas)"}
-        </button>
-      </div>
-      {error && <div role="alert" style={{ marginBottom: 12, fontSize: 12.5, color: COLORS.rust }}>{error}</div>}
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {cargando && peticiones.length === 0 && <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>}
-        {!cargando && lista.length === 0 && (
-          <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>
-            Sin peticiones {verTodas ? "" : "abiertas"}. Aquí llegan las que hacen los locales con el botón «Pedir ayuda» de hostelería y peluquerías, y te avisa también por Telegram.
-          </div>
+      </Cifras>
+      {gestionando && <GestionPlantillas plantillas={plantillas} onCambio={cargarPlantillas} onCerrar={() => setGestionando(false)} />}
+      <Aviso tono="mal">{error}</Aviso>
+      <Carta>
+        <Barra>
+          <Filtros etiqueta="Sistema" valor={filtro} onElegir={setFiltro}
+            opciones={[["todos", "Todos los sistemas", peticiones.length], ...sistemas.map((s) => [s, SISTEMAS_AYUDA[s]?.label || s, peticiones.filter((p) => p.sistema === s).length])]} />
+          <Derecha>
+            <Boton aria-pressed={verTodas} onClick={() => setVerTodas((v) => !v)}>{verTodas ? "Ver solo abiertas" : "Ver también las resueltas"}</Boton>
+            {!gestionando && <Boton Icono={MessageSquare} onClick={() => setGestionando(true)}>Respuestas rápidas ({plantillas.length})</Boton>}
+          </Derecha>
+        </Barra>
+        {cargando && peticiones.length === 0 && <Vacio>Cargando...</Vacio>}
+        {!cargando && !error && lista.length === 0 && <Vacio Icono={CheckCircle2}>Sin peticiones{verTodas ? "" : " abiertas"}.</Vacio>}
+        {lista.length > 0 && (
+          <Filas columnas="minmax(210px,1.3fr) minmax(200px,1.7fr) 110px 110px">
+            {lista.map((p) => <TarjetaAyuda key={`${p.id}-${p.respuesta_fecha || ""}-${p.estado}`} p={p} onGuardar={guardar} plantillas={plantillas} abierta={abierta === p.id} onAbrir={() => setAbierta(abierta === p.id ? null : p.id)} />)}
+          </Filas>
         )}
-        {lista.map((p) => <TarjetaAyuda key={`${p.id}-${p.respuesta_fecha || ""}-${p.estado}`} p={p} onGuardar={guardar} plantillas={plantillas} />)}
-      </div>
-    </div>
+        <p className="fzs-nota">Aquí llegan las peticiones que hacen los locales con el botón «Pedir ayuda» de su sistema. También te avisan por Telegram.</p>
+      </Carta>
+    </Pagina>
   );
 }
 
@@ -6970,31 +6747,24 @@ function PreciosModulos() {
   }
   if (!lista || lista.length === 0) return null;
   return (
-    <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${COLORS.amber}`, borderRadius: 12, padding: 14, marginBottom: 16 }}>
-      <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text }}>Precios de los módulos extra</div>
-      <div style={{ fontSize: 12, color: COLORS.textDim, margin: "3px 0 10px" }}>Lo que cobras al mes por cada módulo. Se suma solo a lo que te paga cada cliente que lo tenga activado. A un cliente concreto le puedes poner otro precio desde su ficha.</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
+    <Carta titulo="Precios de los módulos extra" Icono={Puzzle}>
+      <Filas columnas="minmax(200px,1.4fr) minmax(170px,1.3fr) auto">
         {lista.map((m) => (
-          <div key={m.clave} style={{ background: COLORS.surfaceRaised, borderRadius: 10, padding: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <IconoModulo clave={m.clave} />
-              <strong style={{ fontSize: 13.5, color: COLORS.text, flex: 1 }}>{m.nombre}</strong>
-            </div>
-            <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
+          <Fila key={m.clave}>
+            <div className="fzs-quien"><IconoModulo clave={m.clave} /><div><div className="fzs-nombre"><b>{m.nombre}</b></div></div></div>
+            <div className="fzs-tx">{m.activos ? `${m.activos} cliente${m.activos === 1 ? "" : "s"} · ${euros(m.ingreso_mes_cents)} al mes` : "Ningún cliente lo tiene todavía"}</div>
+            <div className="fzs-acc fzs-precio">
+              {aviso[m.clave] && <span className={aviso[m.clave] === "Guardado" ? "fzs-t-bien" : "fzs-t-mal"}>{aviso[m.clave]}</span>}
               <input value={valores[m.clave] ?? ""} onChange={(e) => setValores({ ...valores, [m.clave]: e.target.value })} inputMode="decimal" placeholder="0" aria-label={`Precio de ${m.nombre}`}
-                onKeyDown={(e) => { if (e.key === "Enter") guardar(m.clave); }}
-                style={{ width: 80, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "5px 8px", fontSize: 13, fontFamily: "Inter", background: COLORS.surface, color: COLORS.text }} />
-              <span style={{ fontSize: 13 }}>€ al mes</span>
-              <button type="button" onClick={() => guardar(m.clave)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "5px 10px", fontSize: 11.5 }}>Guardar</button>
-              {aviso[m.clave] && <span style={{ fontSize: 11.5, color: aviso[m.clave] === "Guardado" ? COLORS.green : COLORS.rust }}>{aviso[m.clave]}</span>}
+                onKeyDown={(e) => { if (e.key === "Enter") guardar(m.clave); }} />
+              <span className="fzs-tx">€ al mes</span>
+              <Boton onClick={() => guardar(m.clave)}>Guardar</Boton>
             </div>
-            <div style={{ fontSize: 11.5, color: COLORS.textDim, marginTop: 6 }}>
-              {m.activos ? `${m.activos} cliente${m.activos === 1 ? "" : "s"} lo tiene${m.activos === 1 ? "" : "n"} · ${euros(m.ingreso_mes_cents)} al mes` : "Ningún cliente lo tiene todavía"}
-            </div>
-          </div>
+          </Fila>
         ))}
-      </div>
-    </div>
+      </Filas>
+      <p className="fzs-nota">Lo que cobras al mes por cada módulo. Se suma solo a lo que te paga cada cliente que lo tenga activado. A un cliente concreto le puedes poner otro precio desde su ficha.</p>
+    </Carta>
   );
 }
 // «Ventas en el móvil» (punto de venta): el enlace privado del titular, para mandárselo por WhatsApp
@@ -7460,16 +7230,15 @@ function CampusTotales() {
 
   if (!d) return null;
   const u = d.ultima;
-  const caja = { background: COLORS.surface, borderTop: `1px solid ${COLORS.line}`, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${COLOR_CAMPUS}`, borderRadius: 12, padding: 14, marginBottom: 16 };
-  const chip = { fontSize: 10, fontWeight: 700, color: COLOR_CAMPUS, border: `1px solid ${COLOR_CAMPUS}`, borderRadius: 999, padding: "2px 8px" };
+  const caja = { background: COLORS.surface, borderTop: `1px solid ${COLORS.line}`, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, borderLeft: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "12px 16px", marginTop: 12 };
   const boton = { ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "5px 10px", fontSize: 11.5 };
 
   const cabecera = (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", cursor: u ? "pointer" : "default" }} onClick={() => u && setAbierto(!abierto)}>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: COLORS.text }}>Campus Derecho</span>
-          <span style={chip}>Campus</span>
+          <MarcaSistema sistema="campus" lado={28} />
+          <span style={{ fontSize: 14.5, fontWeight: 600, color: COLORS.text }}>Campus Derecho</span>
           {u && <span style={{ fontSize: 10.5, fontWeight: 800, color: u.registro_abierto ? "#15803D" : "#B45309", background: u.registro_abierto ? "#DCFCE7" : "#FEF3C7", borderRadius: 999, padding: "2px 8px" }}>{u.registro_abierto ? "Registro abierto" : "Registro cerrado"}</span>}
         </div>
         <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 3 }}>
@@ -7478,7 +7247,7 @@ function CampusTotales() {
       </div>
       <div style={{ display: "flex", gap: 14, alignItems: "center", fontSize: 12, color: COLORS.textDim }}>
         {u && <span title="Cuentas de alumnos"><Users size={13} style={{ verticalAlign: -2 }} /> <strong style={{ color: COLORS.text }}>{u.cuentas}</strong> cuentas</span>}
-        {u && <span title="Entraron en los últimos 7 días">🟢 <strong style={{ color: COLORS.text }}>{u.entraron_7d}</strong> esta semana</span>}
+        {u && <span title="Entraron en los últimos 7 días"><Activity size={13} style={{ verticalAlign: -2 }} /> <strong style={{ color: COLORS.text }}>{u.entraron_7d}</strong> esta semana</span>}
         {d.configurado && <button onClick={actualizar} disabled={pidiendo} style={boton}><RefreshCw size={12} /> {pidiendo ? "Pidiendo…" : "Actualizar ahora"}</button>}
         {u && <ChevronDown size={16} style={{ transform: abierto ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />}
       </div>
@@ -7744,10 +7513,10 @@ function CuadroMandoView({ onIrVista }) {
 // El día 1 se preparan solos los informes de visitas del mes anterior. Aquí los revisas
 // (cómo le llega el correo a cada cliente) y SOLO se envían los que aceptas.
 const ESTADO_INFORME = {
-  preparado: ["Pendiente de tu revisión", COLORS.statusBlue],
-  enviado: ["Enviado", COLORS.green],
-  descartado: ["No se envía", COLORS.textDim],
-  error: ["No se pudo enviar", COLORS.rust],
+  preparado: ["Pendiente de tu revisión", "azul"],
+  enviado: ["Enviado", "bien"],
+  descartado: ["No se envía", ""],
+  error: ["No se pudo enviar", "mal"],
 };
 
 function InformesMensualesView() {
@@ -7804,62 +7573,44 @@ function InformesMensualesView() {
   const meses = Array.from(new Set([mesActual, d.mes, ...d.meses])).sort().reverse();
 
   return (
-    <div>
-      <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 16, marginBottom: 14, fontSize: 13, color: COLORS.textDim, lineHeight: 1.6 }}>
-        📈 <strong style={{ color: COLORS.text }}>Cómo funciona:</strong> el <strong>día 1 de cada mes</strong> se preparan solos los informes de visitas del mes anterior para tus clientes en prueba o activos que tienen correo y visitas, y te llega un aviso. <strong>No sale ningún correo hasta que tú lo aceptes aquí.</strong>
-        {!d.correo_listo && <div style={{ marginTop: 8, color: COLORS.rust, fontWeight: 700 }}>⚠ Falta configurar el envío de correos (RESEND_API_KEY en Railway). Puedes preparar y revisar los informes, pero todavía no enviarlos.</div>}
-        {d.correo_listo && d.remitente === "onboarding@resend.dev" && <div style={{ marginTop: 8, color: COLORS.statusAmber, fontWeight: 700 }}>⚠ Los correos salen todavía desde la dirección de pruebas de Resend: solo llegan a tu propia cuenta. Para que lleguen a tus clientes hay que verificar firztnet.es en Resend.</div>}
-      </div>
-
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-        <select value={mes} onChange={(e) => setMes(e.target.value)} style={{ border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "7px 10px", fontSize: 13, fontFamily: "Inter" }}>
-          {meses.map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
-        </select>
-        <button onClick={preparar} disabled={ocupado} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "7px 12px" }}>
-          <RefreshCw size={13} /> {d.informes.length ? "Volver a preparar" : "Preparar ahora"}
-        </button>
-        <div style={{ flex: 1 }} />
-        {pendientes.length > 0 && (
-          <button onClick={() => enviar([...marcados])} disabled={ocupado || !marcados.size || !d.correo_listo} style={{ ...btnStyle(COLORS.green, "#FFFFFF"), flex: "none", padding: "9px 14px", opacity: !marcados.size || !d.correo_listo ? 0.5 : 1 }}>
-            <CheckCircle2 size={14} /> Aceptar y enviar los marcados ({marcados.size})
-          </button>
-        )}
-      </div>
-      {aviso && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: aviso.startsWith("✓") || aviso.startsWith("Preparados") ? COLORS.green : COLORS.rust }}>{aviso}</div>}
-
-      {d.informes.length === 0 && (
-        <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>
-          No hay informes de {nombreMes(mes)}. Se preparan solos el día 1; si quieres verlos ya, pulsa «Preparar ahora».
-        </div>
-      )}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {d.informes.map((i) => {
-          const [texto, color] = ESTADO_INFORME[i.estado] || ESTADO_INFORME.preparado;
-          const info = SISTEMAS_AYUDA[i.sistema] || { label: i.sistema, color: COLORS.slate };
-          const editable = i.estado === "preparado" || i.estado === "error";
-          return (
-            <div key={i.id} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${info.color}`, borderRadius: 12, padding: "10px 14px", opacity: i.estado === "descartado" ? 0.6 : 1 }}>
-              {editable && <input type="checkbox" checked={marcados.has(i.id)} aria-label={`Enviar el informe de ${i.cliente}`}
-                onChange={(e) => setMarcados((prev) => { const n = new Set(prev); if (e.target.checked) n.add(i.id); else n.delete(i.id); return n; })} />}
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontSize: 14, fontWeight: 700 }}>{i.cliente} <span style={{ fontSize: 11, color: info.color, fontWeight: 700 }}>· {info.label}</span></div>
-                <div style={{ fontSize: 12, color: COLORS.textDim }}>
-                  {editable ? (
-                    <input defaultValue={i.email} onBlur={(e) => e.target.value.trim() !== i.email && cambiar(i, { email: e.target.value.trim() })} aria-label="Correo del cliente"
-                      style={{ border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "2px 6px", fontSize: 12, fontFamily: "Inter", width: 230 }} />
-                  ) : i.email}
-                  {" · "}{i.visitas} visitas{i.cambio_pct !== null ? ` (${i.cambio_pct > 0 ? "+" : ""}${i.cambio_pct} %)` : ""}
+    <Pagina>
+      {!d.correo_listo && <Aviso tono="mal">Falta configurar el envío de correos (RESEND_API_KEY en Railway). Puedes preparar y revisar los informes, pero todavía no enviarlos.</Aviso>}
+      {d.correo_listo && d.remitente === "onboarding@resend.dev" && <Aviso tono="ojo">Los correos salen todavía desde la dirección de pruebas de Resend: solo llegan a tu propia cuenta. Para que lleguen a tus clientes hay que verificar firztnet.es en Resend.</Aviso>}
+      <Aviso tono={aviso.startsWith("✓") || aviso.startsWith("Preparados") ? "bien" : "mal"}>{aviso}</Aviso>
+      <Carta>
+        <Barra>
+          <select value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Mes" style={{ textTransform: "capitalize" }}>{meses.map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}</select>
+          <Derecha>
+            <Boton Icono={RefreshCw} onClick={preparar} disabled={ocupado}>{d.informes.length ? "Volver a preparar" : "Preparar ahora"}</Boton>
+            {pendientes.length > 0 && <Boton tipo="pri" Icono={CheckCircle2} onClick={() => enviar([...marcados])} disabled={ocupado || !marcados.size || !d.correo_listo}>Aceptar y enviar los marcados ({marcados.size})</Boton>}
+          </Derecha>
+        </Barra>
+        {d.informes.length === 0 && <Vacio Icono={FileBarChart}>No hay informes de {nombreMes(mes)}. Se preparan solos el día 1; si quieres verlos ya, pulsa «Preparar ahora».</Vacio>}
+        <Filas columnas="18px minmax(190px,1.3fr) minmax(190px,1.2fr) 120px minmax(150px,auto) auto">
+          {d.informes.map((i) => {
+            const [texto, tono] = ESTADO_INFORME[i.estado] || ESTADO_INFORME.preparado;
+            const info = SISTEMAS_AYUDA[i.sistema] || { label: i.sistema };
+            const editable = i.estado === "preparado" || i.estado === "error";
+            return (
+              <Fila key={i.id}>
+                <span>{editable && <input type="checkbox" checked={marcados.has(i.id)} aria-label={`Enviar el informe de ${i.cliente}`}
+                  onChange={(e) => setMarcados((prev) => { const n = new Set(prev); if (e.target.checked) n.add(i.id); else n.delete(i.id); return n; })} />}</span>
+                <Quien sistema={i.sistema} nombre={i.cliente} sub={info.label} />
+                <div className="fzs-tx fzs-campo">{editable ? <input defaultValue={i.email} onBlur={(e) => e.target.value.trim() !== i.email && cambiar(i, { email: e.target.value.trim() })} aria-label="Correo del cliente" /> : i.email}
+                  {i.error && <span className="fzs-t-mal">{i.error}</span>}</div>
+                <div className="fzs-num fzs-der">{i.visitas} visitas{i.cambio_pct !== null && <small>{i.cambio_pct > 0 ? "+" : ""}{i.cambio_pct} %</small>}</div>
+                <span><Eti tono={tono}>{texto}{i.enviado ? ` · ${haceCorto(i.enviado)}` : ""}</Eti></span>
+                <div className="fzs-acc">
+                  <Boton Icono={Eye} onClick={() => verInforme(i)}>Ver correo</Boton>
+                  {i.estado === "preparado" && <Boton onClick={() => cambiar(i, { estado: "descartado" })}>No enviar</Boton>}
+                  {i.estado === "descartado" && <Boton onClick={() => cambiar(i, { estado: "preparado" })}>Recuperar</Boton>}
                 </div>
-                {i.error && <div style={{ fontSize: 11.5, color: COLORS.rust }}>{i.error}</div>}
-              </div>
-              <span style={{ fontSize: 11.5, fontWeight: 800, color }}>{texto}{i.enviado ? ` · ${haceCorto(i.enviado)}` : ""}</span>
-              <button onClick={() => verInforme(i)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "6px 10px", fontSize: 12 }}><Eye size={13} /> Ver correo</button>
-              {i.estado === "preparado" && <button onClick={() => cambiar(i, { estado: "descartado" })} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "6px 10px", fontSize: 12 }}>No enviar</button>}
-              {i.estado === "descartado" && <button onClick={() => cambiar(i, { estado: "preparado" })} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "6px 10px", fontSize: 12 }}>Recuperar</button>}
-            </div>
-          );
-        })}
-      </div>
+              </Fila>
+            );
+          })}
+        </Filas>
+        <p className="fzs-nota">El día 1 de cada mes se preparan solos los informes de visitas del mes anterior para tus clientes en prueba o activos que tienen correo y visitas, y te llega un aviso. No sale ningún correo hasta que tú lo aceptes aquí.</p>
+      </Carta>
 
       {vista && (
         <div role="dialog" aria-modal="true" onClick={() => setVista(null)} style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.55)", zIndex: 90, display: "grid", placeItems: "center", padding: 16 }}>
@@ -7880,7 +7631,7 @@ function InformesMensualesView() {
           </div>
         </div>
       )}
-    </div>
+    </Pagina>
   );
 }
 
@@ -7899,41 +7650,37 @@ function RiesgoView() {
   const altos = lista.filter((c) => c.nivel === "alto").length;
   const enJuego = lista.reduce((s, c) => s + c.ingreso_mes_cents, 0);
   return (
-    <div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 14 }}>
+    <Pagina>
+      <Cifras>
         <StatCard label="Clientes en riesgo" value={lista.length} icon={TriangleAlert} accent={COLORS.statusAmber} />
         <StatCard label="Riesgo alto" value={altos} icon={Flame} accent={COLORS.rust} />
         <StatCard label="Ingresos al mes en juego" value={euros(enJuego)} icon={Banknote} accent={COLORS.violet} />
-      </div>
-      <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>
-        Sale aquí quien lleva días sin usar el sistema, no ha cobrado nada este mes, tiene la renovación vencida, pierde visitas o pide ayuda a menudo. Llámale, y pulsa «Ya le he llamado»: dejará de salir unos días.
-      </div>
-      {lista.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>Ningún cliente en riesgo ahora mismo. 🎉</div>}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {lista.map((c) => {
-          const info = SISTEMAS_AYUDA[c.sistema] || { label: c.sistema, color: COLORS.slate };
-          const wa = enlaceWhatsapp(c.contacto_telefono, `Hola ${(c.contacto_nombre || "").split(/[ ,]/)[0]}, te escribimos de Firztnet para ver qué tal te va con el sistema. ¿Necesitas algo?`);
-          return (
-            <div key={c.id} style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderLeft: `4px solid ${c.nivel === "alto" ? COLORS.rust : COLORS.statusAmber}`, borderRadius: 12, padding: 14 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-                <div>
-                  <span style={{ fontSize: 15, fontWeight: 700 }}>{c.nombre}</span>{" "}
-                  <span style={{ fontSize: 11, fontWeight: 700, color: info.color }}>· {info.label}</span>{" "}
-                  <span style={{ fontSize: 10.5, fontWeight: 800, color: "#FFFFFF", background: c.nivel === "alto" ? COLORS.rust : COLORS.statusAmber, borderRadius: 999, padding: "2px 8px", textTransform: "uppercase" }}>Riesgo {c.nivel}</span>
-                  <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 2 }}>{c.contacto_nombre || "—"}{c.contacto_telefono ? ` · ${c.contacto_telefono}` : ""}{c.ingreso_mes_cents ? ` · te paga ${euros(c.ingreso_mes_cents)} al mes` : ""}</div>
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-start" }}>
-                  {c.contacto_telefono && <a href={`tel:${c.contacto_telefono}`} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>📞 Llamar</a>}
-                  {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), flex: "none", textDecoration: "none", padding: "6px 10px", fontSize: 11.5 }}>WhatsApp</a>}
-                  <button onClick={() => contactado(c, 14)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "6px 10px", fontSize: 11.5 }}><Check size={13} /> Ya le he llamado</button>
-                </div>
-              </div>
-              <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 13 }}>{c.motivos.map((m) => <li key={m}>{m}</li>)}</ul>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+      </Cifras>
+      <Carta>
+        {lista.length === 0 ? <Vacio Icono={CheckCircle2}>Ningún cliente en riesgo ahora mismo.</Vacio> : (
+          <Filas columnas="minmax(210px,1.4fr) 110px minmax(180px,1.5fr) auto">
+            <Cabecera textos={["Cliente", "Riesgo", "Por qué", ""]} />
+            {lista.map((c) => {
+              const info = SISTEMAS_AYUDA[c.sistema] || { label: c.sistema };
+              const wa = enlaceWhatsapp(c.contacto_telefono, `Hola ${(c.contacto_nombre || "").split(/[ ,]/)[0]}, te escribimos de Firztnet para ver qué tal te va con el sistema. ¿Necesitas algo?`);
+              return (
+                <Fila key={c.id}>
+                  <Quien sistema={c.sistema} nombre={c.nombre} sub={[info.label, c.contacto_nombre, c.contacto_telefono, c.ingreso_mes_cents ? `${euros(c.ingreso_mes_cents)}/mes` : ""].filter(Boolean).join(" · ")} />
+                  <span><Eti tono={c.nivel === "alto" ? "mal" : "ojo"}>Riesgo {c.nivel}</Eti></span>
+                  <div className="fzs-tx">{c.motivos.join(" · ")}</div>
+                  <div className="fzs-acc">
+                    {c.contacto_telefono && <Boton Icono={Phone} title={`Llamar al ${c.contacto_telefono}`} href={`tel:${c.contacto_telefono}`} />}
+                    {wa && <Boton tipo="wa" Icono={MessageCircle} href={wa}>WhatsApp</Boton>}
+                    <Boton tipo="fila" Icono={Check} onClick={() => contactado(c, 14)}>Ya le he llamado</Boton>
+                  </div>
+                </Fila>
+              );
+            })}
+          </Filas>
+        )}
+        <p className="fzs-nota">Sale aquí quien lleva días sin usar el sistema, no ha cobrado nada este mes, tiene la renovación vencida, pierde visitas o pide ayuda a menudo. Al pulsar «Ya le he llamado» deja de salir unos días.</p>
+      </Carta>
+    </Pagina>
   );
 }
 
@@ -7941,13 +7688,13 @@ function RiesgoView() {
 // Todos los clientes que pagan o van a pagar, por apartados: los que te deben, los próximos 30 días,
 // los que no tienen fecha de renovación, los que están en prueba y los que están al día. Pulsando el nombre se abre su ficha.
 const GRUPOS_COBRO = [
-  { clave: "deben", titulo: "Te deben", ayuda: "Más de 10 días sin pagar, o sistema suspendido.", color: "#DC2626" },
-  { clave: "retraso", titulo: "Con retraso", ayuda: "Del día 6 al 10: en su margen.", color: "#C2410C" },
-  { clave: "plazo", titulo: "En plazo", ayuda: "Del día 1 al 5: les toca pagar ahora.", color: "#2563EB" },
-  { clave: "proximos", titulo: "Próximos 30 días", ayuda: "Con el recordatorio preparado.", color: "#D97706" },
-  { clave: "sin_fecha", titulo: "Sin fecha de renovación", ayuda: "Pónsela en su panel: si no, Central no puede avisarte de su cobro.", color: "#CA8A04" },
-  { clave: "prueba", titulo: "Mes de prueba", ayuda: "Su primer cobro llega cuando termina la prueba.", color: "#2563EB" },
-  { clave: "al_dia", titulo: "Al día", ayuda: "Renuevan dentro de más de 30 días.", color: "#16A34A" },
+  { clave: "deben", titulo: "Te deben", ayuda: "Más de 10 días sin pagar, o sistema suspendido.", tono: "mal" },
+  { clave: "retraso", titulo: "Con retraso", ayuda: "Del día 6 al 10: en su margen.", tono: "ojo" },
+  { clave: "plazo", titulo: "En plazo", ayuda: "Del día 1 al 5: les toca pagar ahora.", tono: "azul" },
+  { clave: "proximos", titulo: "Próximos 30 días", ayuda: "Con el recordatorio preparado.", tono: "ojo" },
+  { clave: "sin_fecha", titulo: "Sin fecha de renovación", ayuda: "Pónsela en su panel: si no, Central no puede avisarte de su cobro.", tono: "ojo" },
+  { clave: "prueba", titulo: "Mes de prueba", ayuda: "Su primer cobro llega cuando termina la prueba.", tono: "azul" },
+  { clave: "al_dia", titulo: "Al día", ayuda: "Renuevan dentro de más de 30 días.", tono: "bien" },
 ];
 
 function plazoCobro(c) {
@@ -7975,6 +7722,8 @@ function CobrosView() {
   const [cerrados, setCerrados] = useState({});
   const [cobrando, setCobrando] = useState(null);
   const [buscar, setBuscar] = useState("");
+  const [grupo, setGrupo] = useState(""); // situación elegida arriba; vacío = todas
+  const [mensaje, setMensaje] = useState(null); // cliente del que se ve el recordatorio preparado
   const cargar = useCallback(async () => {
     try { setDatos(await apiGet("/central/cobros/todos")); } catch (e) { setDatos({ clientes: [], resumen: {} }); setAviso(e.message); }
   }, []);
@@ -7997,83 +7746,82 @@ function CobrosView() {
     cargar();
   }
 
-  if (!datos) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
+  if (!datos) return <Vacio>Cargando...</Vacio>;
   const { clientes = [], resumen = {} } = datos;
   const q = buscar.trim().toLowerCase();
-  const visibles = q ? clientes.filter((c) => `${c.nombre} ${c.contacto_nombre || ""}`.toLowerCase().includes(q)) : clientes;
-  const boton = { flex: "none", padding: "6px 10px", fontSize: 11.5 };
+  const coinciden = q ? clientes.filter((c) => `${c.nombre} ${c.contacto_nombre || ""}`.toLowerCase().includes(q)) : clientes;
+  const conGente = GRUPOS_COBRO.map((g) => ({ ...g, filas: coinciden.filter((c) => c.grupo === g.clave) })).filter((g) => g.filas.length);
+  const filtro = conGente.some((g) => g.clave === grupo) ? grupo : "";
+  const grupos = filtro ? conGente.filter((g) => g.clave === filtro) : conGente;
+  const sumar = (filas, clave) => filas.reduce((s, c) => s + (c.importe_cents || 0) * (["deben", "retraso", "plazo"].includes(clave) ? c.cuotas_debidas : 1), 0);
   return (
     <div className="fz-cl">
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 14 }}>
-        <StatCard label="Contratado al mes" value={euros(resumen.total_mes_cents || 0)} icon={TrendingUp} accent={COLORS.green} />
-        <StatCard label="Pendiente ahora" value={euros(resumen.pendiente_cents || 0)} icon={Banknote} accent={COLORS.amber} />
-        <StatCard label="Vencido" value={euros((resumen.vencido_cents || 0) + (resumen.suspendido_cents || 0))} icon={Flame} accent={COLORS.rust} />
-        <StatCard label="Clientes" value={clientes.length} icon={Users} accent={COLORS.slate} />
-      </div>
-      <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>Aquí están todos tus clientes que pagan o van a pagar. Pulsa el nombre para abrir su ficha. Cada mañana a las 9:00 te llega un Telegram con las cuotas que se renuevan en 3 días o ya vencidas; el recordatorio por WhatsApp o por correo solo sale cuando pulsas.</div>
-      <PagosEnRevision apiGet={apiGet} apiPost={apiPost} recargar={datos} onCambio={(t) => { setAviso(t); cargar(); }} />
-      {cobrando && <VentanaCobro cliente={cobrando} enviar={(d) => apiPost(`/central/cobros/${cobrando.id}/registrar`, d)} onHecho={(r) => cobroHecho(cobrando, r)} onCerrar={() => { setCobrando(null); cargar(); }} />}
-      <ImpagoAutomatico apiGet={apiGet} apiPost={apiPost} recargar={datos} />
-      <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente…" aria-label="Buscar cliente"
-        style={{ width: "100%", maxWidth: 320, fontSize: 13, padding: "8px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text, marginBottom: 12, boxSizing: "border-box", fontFamily: "inherit" }} />
-      {aviso && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: aviso.startsWith("✓") ? COLORS.green : COLORS.rust }}>{aviso}</div>}
-      {clientes.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>Todavía no tienes clientes que paguen o estén en prueba.</div>}
-      {GRUPOS_COBRO.map((g) => {
-        const filas = visibles.filter((c) => c.grupo === g.clave);
-        if (!filas.length) return null;
-        const suma = filas.reduce((s, c) => s + (c.importe_cents || 0) * (["deben", "retraso", "plazo"].includes(g.clave) ? c.cuotas_debidas : 1), 0);
-        const cerrado = cerrados[g.clave];
-        return (
-          <section key={g.clave} style={{ marginBottom: 18 }}>
-            <button type="button" onClick={() => setCerrados({ ...cerrados, [g.clave]: !cerrado })} aria-expanded={!cerrado}
-              style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", background: "none", border: "none", padding: "4px 0 8px", cursor: "pointer", color: COLORS.text, textAlign: "left", fontFamily: "inherit" }}>
-              <ChevronDown size={16} style={{ transform: cerrado ? "rotate(-90deg)" : "none", transition: "transform .15s" }} />
-              <i style={{ width: 8, height: 8, borderRadius: "50%", background: g.color, flex: "none" }} />
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{g.titulo}</span>
-              <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.textDim }}>{filas.length}</span>
-              {suma > 0 && <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>· {euros(suma)}</span>}
-              <span style={{ fontSize: 12, color: COLORS.textDim, marginLeft: "auto" }}>{g.ayuda}</span>
-            </button>
-            {!cerrado && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {filas.map((c) => {
-                  const info = SISTEMAS_AYUDA[c.sistema] || { label: c.sistema, color: COLORS.slate };
-                  const urgente = c.grupo === "deben" || (c.grupo === "proximos" && c.dias <= 3);
-                  return (
-                    <div key={c.id} style={{ background: c.pago_sin_aplicar ? "#FEF2F2" : COLORS.surface, border: `1px solid ${c.pago_sin_aplicar ? "#FCA5A5" : COLORS.line}`, borderRadius: 14, padding: "12px 14px" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                        <div>
-                          <button type="button" onClick={() => setAbierto(c)} title="Abrir su ficha"
-                            style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: COLORS.text, fontSize: 14.5, fontWeight: 700, textDecoration: "underline", textDecorationColor: COLORS.line, textUnderlineOffset: 3, fontFamily: "inherit" }}>{c.nombre}</button>{" "}
-                          <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 500 }}>· {info.label}</span>
-                          <div style={{ fontSize: 12.5, color: urgente ? COLORS.rust : COLORS.textDim, fontWeight: urgente ? 700 : 400 }}>
-                            {plazoCobro(c)}
-                            {c.importe_cents ? ` · ${euros(c.importe_cents)}${c.meses_cuota > 1 ? ` cada ${c.meses_cuota} meses` : ""}${c.cuotas_debidas > 1 ? ` cada una, ${euros(c.importe_cents * c.cuotas_debidas)} en total` : ""}${c.grupo === "prueba" ? (c.meses_cuota > 1 ? " cuando pague" : " al mes cuando pague") : ""}` : " · sin cuota apuntada"}
-                          </div>
-                          {(c.contacto_nombre || c.contacto_telefono) && <div style={{ fontSize: 11.5, color: COLORS.textDim }}>{c.contacto_nombre || ""}{c.contacto_telefono ? `${c.contacto_nombre ? " · " : ""}${c.contacto_telefono}` : ""}</div>}
-                        </div>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          <button onClick={() => setAbierto(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}><FileText size={13} /> Ficha</button>
-                          {c.whatsapp && <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), ...boton, textDecoration: "none" }}>Recordar por WhatsApp</a>}
-                          {c.texto && c.contacto_email && <button onClick={() => porCorreo(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}><Mail size={13} /> Por correo</button>}
-                          <button onClick={() => setCobrando(c)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), ...boton }}><CheckCircle2 size={13} /> Apuntar cobro</button>
-                        </div>
-                      </div>
-                      {c.pago_sin_aplicar && (
-                        <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, background: "#FEE2E2", border: "1px solid #FCA5A5", fontSize: 12.5, color: "#991B1B" }}>
-                          <b>⚠️ {(c.pagos || []).length > 1 ? `Tiene ${c.pagos.length} pagos` : "Tiene un pago"} sin confirmar.</b> Resuélvelo arriba, en «Pagos en revisión».
-                        </div>
-                      )}
-                      {c.texto && <div style={{ fontSize: 12, color: COLORS.textDim, background: COLORS.surfaceRaised, borderRadius: 8, padding: "6px 9px", marginTop: 8 }}>{c.texto}</div>}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        );
-      })}
-      {q && visibles.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim }}>Ningún cliente coincide con «{buscar}».</div>}
+      <Pagina>
+        <Cifras>
+          <StatCard label="Contratado al mes" value={euros(resumen.total_mes_cents || 0)} icon={TrendingUp} accent={COLORS.green} />
+          <StatCard label="Pendiente ahora" value={euros(resumen.pendiente_cents || 0)} icon={Banknote} accent={COLORS.amber} />
+          <StatCard label="Vencido" value={euros((resumen.vencido_cents || 0) + (resumen.suspendido_cents || 0))} icon={Flame} accent={COLORS.rust} />
+          <StatCard label="Clientes" value={clientes.length} icon={Users} accent={COLORS.slate} />
+        </Cifras>
+        <PagosEnRevision apiGet={apiGet} apiPost={apiPost} recargar={datos} onCambio={(t) => { setAviso(t); cargar(); }} />
+        {cobrando && <VentanaCobro cliente={cobrando} enviar={(d) => apiPost(`/central/cobros/${cobrando.id}/registrar`, d)} onHecho={(r) => cobroHecho(cobrando, r)} onCerrar={() => { setCobrando(null); cargar(); }} />}
+        <ImpagoAutomatico apiGet={apiGet} apiPost={apiPost} recargar={datos} />
+        <Aviso tono={aviso.startsWith("✓") ? "bien" : "mal"}>{aviso}</Aviso>
+        <Carta>
+          <Barra>
+            <Filtros etiqueta="Situación" valor={filtro} onElegir={setGrupo}
+              opciones={[["", "Todos", coinciden.length], ...conGente.map((g) => [g.clave, g.titulo, g.filas.length, g.tono === "mal" || g.tono === "ojo" ? g.tono : ""])]} />
+            <Derecha><Buscar valor={buscar} onCambio={setBuscar} /></Derecha>
+          </Barra>
+          {grupos.map((g) => {
+            const suma = sumar(g.filas, g.clave);
+            const cerrado = !filtro && cerrados[g.clave];
+            return (
+              <section key={g.clave} aria-label={g.titulo}>
+                <Grupo titulo={g.titulo} tono={g.tono} n={g.filas.length} dato={suma > 0 && euros(suma)} ayuda={g.ayuda} cerrado={cerrado}
+                  onAlternar={filtro ? undefined : () => setCerrados({ ...cerrados, [g.clave]: !cerrado })} />
+                {!cerrado && (
+                  <Filas columnas="minmax(200px,1.5fr) minmax(170px,1.5fr) 118px auto">
+                    {g.filas.map((c) => {
+                      const info = SISTEMAS_AYUDA[c.sistema] || { label: c.sistema };
+                      const urgente = c.grupo === "deben" || (c.grupo === "proximos" && c.dias <= 3);
+                      const viendo = mensaje === c.id;
+                      return (
+                        <React.Fragment key={c.id}>
+                          <Fila className={viendo ? "fzs-on" : ""}>
+                            <Quien sistema={c.sistema} nombre={c.nombre} titulo="Abrir su ficha" onAbrir={() => setAbierto(c)}
+                              sub={[info.label, c.contacto_nombre, c.contacto_telefono].filter(Boolean).join(" · ")} />
+                            <div className={`fzs-tx${urgente ? " fzs-mal" : ""}`}>{plazoCobro(c)}</div>
+                            <div className="fzs-num fzs-der">
+                              {c.importe_cents ? euros(c.importe_cents * (c.cuotas_debidas > 1 ? c.cuotas_debidas : 1)) : <span className="fzs-tx">Sin cuota</span>}
+                              {c.importe_cents > 0 && (c.cuotas_debidas > 1 || c.meses_cuota > 1 || c.grupo === "prueba") && (
+                                <small>{c.cuotas_debidas > 1 ? `${c.cuotas_debidas} de ${euros(c.importe_cents)}` : c.meses_cuota > 1 ? `cada ${c.meses_cuota} meses` : "cuando pague"}</small>
+                              )}
+                            </div>
+                            <div className="fzs-acc">
+                              {c.texto && <Boton Icono={MessageSquare} title={viendo ? "Ocultar el mensaje preparado" : "Ver el mensaje preparado"} aria-expanded={viendo} onClick={() => setMensaje(viendo ? null : c.id)} />}
+                              {c.texto && c.contacto_email && <Boton Icono={Mail} title={`Recordar por correo a ${c.contacto_email}`} onClick={() => porCorreo(c)} />}
+                              {c.whatsapp && <Boton tipo="wa" Icono={MessageCircle} title="Recordar por WhatsApp" href={c.whatsapp}>WhatsApp</Boton>}
+                              <Boton tipo="fila" onClick={() => setCobrando(c)}>Apuntar cobro</Boton>
+                            </div>
+                          </Fila>
+                          {c.pago_sin_aplicar && (
+                            <div className="fzs-detalle"><Aviso tono="mal"><b>{(c.pagos || []).length > 1 ? `Tiene ${c.pagos.length} pagos` : "Tiene un pago"} sin confirmar.</b> Resuélvelo arriba, en «Pagos en revisión».</Aviso></div>
+                          )}
+                          {viendo && <div className="fzs-detalle">{c.texto}</div>}
+                        </React.Fragment>
+                      );
+                    })}
+                  </Filas>
+                )}
+              </section>
+            );
+          })}
+          {clientes.length === 0 ? <Vacio Icono={Users}>Todavía no tienes clientes que paguen o estén en prueba.</Vacio>
+            : !coinciden.length && <Vacio Icono={Search}>Ningún cliente coincide con «{buscar}».</Vacio>}
+          <p className="fzs-nota">Cada mañana a las 9:00 te llega un Telegram con las cuotas que se renuevan en 3 días o ya vencidas. El recordatorio por WhatsApp o por correo solo sale cuando lo pulsas.</p>
+        </Carta>
+      </Pagina>
       {abierto && (
         <>
           <div className="fz-cl-velo" onClick={() => setAbierto(null)} />
@@ -8102,8 +7850,8 @@ function CobrosView() {
 const COLOR_SECCION_INGRESOS = { reparaciones: "#F59E0B", otras: "#64748B" };
 const colorSeccion = (k) => (SISTEMAS_AYUDA[k] || {}).color || COLOR_SECCION_INGRESOS[k] || COLORS.slate;
 const ESTADO_INGRESOS = {
-  al_dia: ["Al día", "#16A34A"], retraso: ["Con retraso", "#C2410C"], de_prueba: ["De prueba", "#64748B"], debe: ["Debe", "#DC2626"], suspendido: ["Suspendido", "#DC2626"],
-  prueba: ["En prueba", "#2563EB"], sin_fecha: ["Sin fecha", "#CA8A04"], baja: ["De baja", "#64748B"],
+  al_dia: ["Al día", "bien"], retraso: ["Con retraso", "ojo"], de_prueba: ["De prueba", ""], debe: ["Debe", "mal"], suspendido: ["Suspendido", "mal"],
+  prueba: ["En prueba", "azul"], sin_fecha: ["Sin fecha", "ojo"], baja: ["De baja", ""],
 };
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -8124,6 +7872,7 @@ function IngresosView() {
   const [seccion, setSeccion] = useState("todas");
   const [buscar, setBuscar] = useState("");
   const [abiertos, setAbiertos] = useState({});
+  const [plegadas, setPlegadas] = useState({});
   const [ficha, setFicha] = useState(null);
 
   const cargar = useCallback(async () => {
@@ -8158,10 +7907,8 @@ function IngresosView() {
     secciones.forEach((s) => { fila[s.clave] = (g[s.clave] || 0) / 100; });
     return fila;
   });
-  const chip = (activo) => ({ fontSize: 12.5, fontWeight: 700, padding: "7px 12px", borderRadius: 999, cursor: "pointer", fontFamily: "inherit",
-    border: `1px solid ${activo ? COLORS.amber : COLORS.line}`, background: activo ? COLORS.amber : COLORS.surface, color: activo ? "#FFFFFF" : COLORS.text });
-  const celda = { padding: "9px 10px", fontSize: 13, borderBottom: `1px solid ${COLORS.line}`, textAlign: "left", verticalAlign: "top" };
-  const cabecera = { ...celda, fontSize: 11, fontWeight: 800, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.4 };
+  const conFilas = visibles.map((s) => ({ s, filas: s.clientes.filter((c) => !q || c.nombre.toLowerCase().includes(q)) })).filter((x) => x.filas.length);
+  const columnas = "minmax(200px,1.8fr) 130px 110px 70px 130px 110px";
 
   function exportar() {
     const filas = [["Sección", "Cliente", "Fecha", "Importe (€)", "Concepto", "Método"]];
@@ -8176,149 +7923,105 @@ function IngresosView() {
 
   return (
     <div className="fz-cl">
-      {/* Nivel 1: general */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 14 }}>
-        <StatCard label="Cobrado este mes" value={euros(resumen.este_mes_cents)} icon={Banknote} accent={COLORS.green}
-          sub={variacion === null ? "Sin cobros el mes pasado" : `${variacion >= 0 ? "▲" : "▼"} ${Math.abs(variacion)} % frente al mes pasado (${euros(resumen.mes_anterior_cents)})`} />
-        <StatCard label="Cobrado este año" value={euros(resumen.este_ano_cents)} icon={TrendingUp} accent={COLORS.amber} />
-        <StatCard label="Contratado al mes" value={euros(resumen.cuotas_mes_cents)} icon={Calendar} accent="#6366F1" sub="Lo que te dejan cada mes los clientes que pagan" />
-        <StatCard label="Cobrado en total" value={euros(resumen.total_cents)} icon={Layers} accent={COLORS.slate} />
-      </div>
+      <Pagina>
+        {/* Nivel 1: general */}
+        <Cifras>
+          <StatCard label="Cobrado este mes" value={euros(resumen.este_mes_cents)} icon={Banknote} accent={COLORS.green}
+            sub={variacion === null ? "" : `${variacion >= 0 ? "▲" : "▼"} ${Math.abs(variacion)} % sobre ${euros(resumen.mes_anterior_cents)}`} />
+          <StatCard label="Cobrado este año" value={euros(resumen.este_ano_cents)} icon={TrendingUp} accent={COLORS.amber} />
+          <StatCard label="Contratado al mes" value={euros(resumen.cuotas_mes_cents)} icon={Calendar} accent={COLORS.amber} />
+          <StatCard label="Cobrado en total" value={euros(resumen.total_cents)} icon={Layers} accent={COLORS.slate} />
+        </Cifras>
 
-      <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "14px 14px 6px", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 2 }}>Lo cobrado en los últimos 12 meses</div>
-        <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>Cada color es una sección.</div>
-        <div style={{ width: "100%", height: 230 }}>
-          <ResponsiveContainer>
-            <BarChart data={datosGrafico} margin={{ top: 4, right: 6, left: -8, bottom: 0 }}>
-              <XAxis dataKey="mes" tick={{ fontSize: 11, fill: COLORS.textDim }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: COLORS.textDim }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v} €`} width={60} />
-              <Tooltip formatter={(v, k) => [`${Number(v).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`, (secciones.find((s) => s.clave === k) || {}).nombre || k]}
-                contentStyle={{ borderRadius: 10, fontSize: 12 }} cursor={{ fill: "rgba(100,116,139,.08)" }} />
-              {secciones.map((s, n) => <Bar key={s.clave} dataKey={s.clave} stackId="a" fill={colorSeccion(s.clave)} radius={n === secciones.length - 1 ? [4, 4, 0, 0] : 0} />)}
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", padding: "6px 4px 8px" }}>
-          {secciones.map((s) => <span key={s.clave} style={{ fontSize: 11.5, color: COLORS.textDim, display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: colorSeccion(s.clave) }} />{s.nombre}</span>)}
-        </div>
-      </div>
-
-      {/* Periodo, búsqueda y exportar */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 12 }}>
-        {[["mes", "Este mes"], ["anterior", "Mes pasado"], ["ano", "Este año"], ["todo", "Todo"], ["otro", "Elegir fechas"]].map(([k, t]) => (
-          <button key={k} type="button" onClick={() => elegirPeriodo(k)} style={chip(periodo === k)}>{t}</button>
-        ))}
-        {periodo === "otro" && (
-          <span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12.5, color: COLORS.textDim }}>
-            del <input type="date" value={rango.desde} onChange={(e) => setRango({ ...rango, desde: e.target.value })} style={{ fontSize: 12.5, padding: "5px 7px", borderRadius: 7, border: `1px solid ${COLORS.line}` }} />
-            al <input type="date" value={rango.hasta} onChange={(e) => setRango({ ...rango, hasta: e.target.value })} style={{ fontSize: 12.5, padding: "5px 7px", borderRadius: 7, border: `1px solid ${COLORS.line}` }} />
-          </span>
-        )}
-        <span style={{ flex: 1 }} />
-        <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar cliente…" aria-label="Buscar cliente"
-          style={{ fontSize: 13, padding: "8px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text, minWidth: 200, fontFamily: "inherit" }} />
-        <button type="button" onClick={exportar} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "8px 12px", fontSize: 12.5 }}><FileText size={14} /> Exportar a Excel</button>
-      </div>
-
-      {/* Nivel 2: por sección */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 10, marginBottom: 16 }}>
-        <button type="button" onClick={() => setSeccion("todas")}
-          style={{ textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: COLORS.text, background: COLORS.surface, borderRadius: 12, padding: "11px 13px",
-            border: `2px solid ${seccion === "todas" ? COLORS.amber : COLORS.line}` }}>
-          <div style={{ fontSize: 11.5, fontWeight: 800, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 0.4 }}>Todas las secciones</div>
-          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{euros(datos.periodo_total_cents)}</div>
-          <div style={{ fontSize: 11.5, color: COLORS.textDim }}>cobrado {textoPeriodo}</div>
-        </button>
-        {secciones.map((s) => (
-          <button key={s.clave} type="button" onClick={() => setSeccion(s.clave)}
-            style={{ textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: COLORS.text, background: COLORS.surface, borderRadius: 12, padding: "11px 13px",
-              borderStyle: "solid", borderWidth: "2px 2px 2px 6px", borderColor: `${seccion === s.clave ? colorSeccion(s.clave) : COLORS.line} ${seccion === s.clave ? colorSeccion(s.clave) : COLORS.line} ${seccion === s.clave ? colorSeccion(s.clave) : COLORS.line} ${colorSeccion(s.clave)}` }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: colorSeccion(s.clave), textTransform: "uppercase", letterSpacing: 0.4 }}>{s.nombre}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{euros(s.total_cents)}</div>
-            <div style={{ fontSize: 11.5, color: COLORS.textDim }}>
-              {s.n_clientes} cliente{s.n_clientes === 1 ? "" : "s"} · {s.n_pagos} pago{s.n_pagos === 1 ? "" : "s"}{s.cuotas_mes_cents ? ` · ${euros(s.cuotas_mes_cents)}/mes` : ""}
+        {/* Nivel 2: por sección. La lista es también la leyenda del gráfico y el filtro de abajo */}
+        <div className="fzs-dos fzs-igual">
+          <Carta titulo="Cobrado en los últimos 12 meses" Icono={TrendingUp}>
+            <div style={{ width: "100%", height: 330, padding: "6px 12px 8px 0", boxSizing: "border-box" }}>
+              <ResponsiveContainer>
+                <BarChart data={datosGrafico} margin={{ top: 4, right: 6, left: -4, bottom: 0 }}>
+                  <XAxis dataKey="mes" tick={{ fontSize: 12, fill: COLORS.textDim }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: COLORS.textDim }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v} €`} width={60} />
+                  <Tooltip formatter={(v, k) => [`${Number(v).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`, (secciones.find((s) => s.clave === k) || {}).nombre || k]}
+                    contentStyle={{ borderRadius: 10, fontSize: 12.5 }} cursor={{ fill: "rgba(100,116,139,.08)" }} />
+                  {secciones.map((s, n) => <Bar key={s.clave} dataKey={s.clave} stackId="a" maxBarSize={34} fill={colorSeccion(s.clave)} radius={n === secciones.length - 1 ? [4, 4, 0, 0] : 0} />)}
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-          </button>
-        ))}
-      </div>
-
-      {/* Nivel 3: por cliente */}
-      {visibles.map((s) => {
-        const filas = s.clientes.filter((c) => !q || c.nombre.toLowerCase().includes(q));
-        if (!filas.length) return null;
-        const esSistema = !["reparaciones", "otras"].includes(s.clave);
-        return (
-          <section key={s.clave} style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderTop: `4px solid ${colorSeccion(s.clave)}`, borderRadius: 14, padding: "12px 14px", marginBottom: 14, overflowX: "auto" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-              <div style={{ fontSize: 15.5, fontWeight: 800 }}>{s.nombre}</div>
-              <div style={{ fontSize: 13, color: COLORS.textDim }}><b style={{ color: COLORS.text }}>{euros(s.total_cents)}</b> cobrado {textoPeriodo}</div>
+          </Carta>
+          <Carta titulo="Por sección" Icono={Layers} lado={`cobrado ${textoPeriodo}`}>
+            <div className="fzs-secciones" role="group" aria-label="Sección">
+              {[{ clave: "todas", nombre: "Todas", total_cents: datos.periodo_total_cents }, ...secciones].map((s) => (
+                <button key={s.clave} type="button" aria-pressed={seccion === s.clave} onClick={() => setSeccion(s.clave)}>
+                  <i style={{ background: s.clave === "todas" ? "var(--q-tinta)" : colorSeccion(s.clave) }} />
+                  <span>{s.nombre}</span>
+                  {s.n_clientes !== undefined && <small>{s.n_clientes} cliente{s.n_clientes === 1 ? "" : "s"}{s.cuotas_mes_cents ? ` · ${euros(s.cuotas_mes_cents)}/mes` : ""}</small>}
+                  <b>{euros(s.total_cents)}</b>
+                </button>
+              ))}
             </div>
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 620 }}>
-              <thead>
-                <tr>
-                  <th style={cabecera}>Cliente</th>
-                  {esSistema && <th style={cabecera}>Estado</th>}
-                  {esSistema && <th style={{ ...cabecera, textAlign: "right" }}>Cuota/mes</th>}
-                  <th style={{ ...cabecera, textAlign: "right" }}>Pagos</th>
-                  <th style={cabecera}>Último pago</th>
-                  <th style={{ ...cabecera, textAlign: "right" }}>Total cobrado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map((c) => {
-                  const k = `${s.clave}:${c.clave}`;
-                  const abierto = abiertos[k];
-                  const est = ESTADO_INGRESOS[c.estado];
-                  return (
-                    <React.Fragment key={k}>
-                      <tr onClick={() => setAbiertos({ ...abiertos, [k]: !abierto })} style={{ cursor: "pointer", background: abierto ? COLORS.surfaceRaised : "transparent" }}>
-                        <td style={{ ...celda, fontWeight: 700 }}>
-                          <ChevronDown size={14} style={{ verticalAlign: -2, marginRight: 4, transform: abierto ? "none" : "rotate(-90deg)", transition: "transform .15s" }} />
-                          {c.nombre}
-                        </td>
-                        {esSistema && <td style={celda}>{est ? <span style={{ fontSize: 11, fontWeight: 800, color: "#FFFFFF", background: est[1], borderRadius: 999, padding: "2px 8px" }}>{est[0]}</span> : "—"}</td>}
-                        {esSistema && <td style={{ ...celda, textAlign: "right" }}>{c.cuota_mes_cents ? euros(c.cuota_mes_cents) : "—"}</td>}
-                        <td style={{ ...celda, textAlign: "right" }}>{c.n_pagos}</td>
-                        <td style={celda}>{c.ultimo ? fechaCorta(c.ultimo) : <span style={{ color: COLORS.textDim }}>Sin pagos {textoPeriodo}</span>}</td>
-                        <td style={{ ...celda, textAlign: "right", fontWeight: 800 }}>{euros(c.total_cents)}</td>
-                      </tr>
-                      {abierto && (
-                        <tr>
-                          <td colSpan={esSistema ? 6 : 4} style={{ ...celda, background: COLORS.surfaceRaised, padding: "8px 12px 12px 30px" }}>
-                            {c.pagos.length === 0
-                              ? <div style={{ fontSize: 12.5, color: COLORS.textDim }}>No hay pagos apuntados {textoPeriodo}.{esSistema ? " Cuando te pague, pulsa «Apuntar cobro» en Cobros." : ""}</div>
-                              : (
-                                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                                  <thead><tr><th style={cabecera}>Fecha</th><th style={cabecera}>Concepto</th><th style={cabecera}>Método</th><th style={{ ...cabecera, textAlign: "right" }}>Importe</th></tr></thead>
-                                  <tbody>
-                                    {c.pagos.map((p, n) => (
-                                      <tr key={n}>
-                                        <td style={{ ...celda, whiteSpace: "nowrap" }}>{fechaCorta(p.fecha)}</td>
-                                        <td style={{ ...celda, color: COLORS.textDim }}>{p.concepto}</td>
-                                        <td style={celda}>{p.metodo || "—"}</td>
-                                        <td style={{ ...celda, textAlign: "right", fontWeight: 700, color: p.importe_cents < 0 ? COLORS.rust : COLORS.text }}>{euros(p.importe_cents)}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              )}
-                            {c.id && (
-                              <button type="button" onClick={(e) => { e.stopPropagation(); setFicha({ ...c, sistema: s.clave }); }}
-                                style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), flex: "none", padding: "6px 10px", fontSize: 11.5, marginTop: 8 }}><FileText size={13} /> Abrir su ficha</button>
-                            )}
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </section>
-        );
-      })}
-      {secciones.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>Todavía no hay cobros apuntados.</div>}
+          </Carta>
+        </div>
+
+        {/* Nivel 3: por cliente */}
+        <Carta className="fzs-justas">
+          <Barra>
+            <Filtros etiqueta="Periodo" valor={periodo} onElegir={elegirPeriodo} opciones={[["mes", "Este mes"], ["anterior", "Mes pasado"], ["ano", "Este año"], ["todo", "Todo"], ["otro", "Elegir fechas"]]} />
+            {periodo === "otro" && (
+              <span className="fzs-tx" style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                del <input type="date" aria-label="Desde" value={rango.desde} onChange={(e) => setRango({ ...rango, desde: e.target.value })} />
+                al <input type="date" aria-label="Hasta" value={rango.hasta} onChange={(e) => setRango({ ...rango, hasta: e.target.value })} />
+              </span>
+            )}
+            <Derecha>
+              <Buscar valor={buscar} onCambio={setBuscar} />
+              <Boton Icono={FileText} onClick={exportar}>Exportar a Excel</Boton>
+            </Derecha>
+          </Barra>
+          <Filas columnas={columnas}><Cabecera textos={["Cliente", "Estado", ">Cuota al mes", ">Pagos", "Último pago", ">Cobrado"]} /></Filas>
+          {conFilas.map(({ s, filas }) => {
+            const esSistema = !["reparaciones", "otras"].includes(s.clave);
+            const plegada = !q && seccion === "todas" && plegadas[s.clave];
+            return (
+              <section key={s.clave} aria-label={s.nombre}>
+                <Grupo titulo={s.nombre} n={filas.length} dato={`${euros(s.total_cents)} ${textoPeriodo}`} cerrado={plegada} onAlternar={() => setPlegadas({ ...plegadas, [s.clave]: !plegada })} />
+                {!plegada && (
+                  <Filas columnas={columnas}>
+                    {filas.map((c) => {
+                      const k = `${s.clave}:${c.clave}`;
+                      const abierto = abiertos[k];
+                      const est = ESTADO_INGRESOS[c.estado];
+                      return (
+                        <React.Fragment key={k}>
+                          <button type="button" className={`fzs-fila${abierto ? " fzs-on" : ""}`} aria-expanded={!!abierto} onClick={() => setAbiertos({ ...abiertos, [k]: !abierto })}>
+                            <Quien sistema={s.clave} nombre={c.nombre} />
+                            <span>{esSistema && est ? <Eti tono={est[1]}>{est[0]}</Eti> : null}</span>
+                            <span className="fzs-tx fzs-der">{esSistema && c.cuota_mes_cents ? euros(c.cuota_mes_cents) : "—"}</span>
+                            <span className="fzs-tx fzs-der">{c.n_pagos}</span>
+                            <span className="fzs-tx">{c.ultimo ? fechaCorta(c.ultimo) : "Sin pagos"}</span>
+                            <span className="fzs-num fzs-der">{euros(c.total_cents)}</span>
+                          </button>
+                          {abierto && (
+                            <div className="fzs-detalle">
+                              {c.pagos.length === 0
+                                ? <div className="fzs-tx">No hay pagos apuntados {textoPeriodo}.{esSistema ? " Cuando te pague, pulsa «Apuntar cobro» en Cobros." : ""}</div>
+                                : c.pagos.map((p, n) => (
+                                  <div key={n} className="fzs-linea"><span><b>{fechaCorta(p.fecha)}</b> · {p.concepto}</span><span className="fzs-tx">{p.metodo || "—"}</span><b className={p.importe_cents < 0 ? "fzs-t-mal" : ""}>{euros(p.importe_cents)}</b></div>
+                                ))}
+                              {c.id && <div style={{ marginTop: 10 }}><Boton Icono={FileText} onClick={() => setFicha({ ...c, sistema: s.clave })}>Abrir su ficha</Boton></div>}
+                            </div>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </Filas>
+                )}
+              </section>
+            );
+          })}
+          {secciones.length === 0 ? <Vacio Icono={Banknote}>Todavía no hay cobros apuntados.</Vacio>
+            : !conFilas.length && <Vacio Icono={Search}>{q ? `Ningún cliente coincide con «${buscar}».` : "No hay clientes en esta sección."}</Vacio>}
+        </Carta>
+      </Pagina>
 
       {ficha && (
         <>
@@ -8343,7 +8046,7 @@ function IngresosView() {
 // -------------------- vista: Punto de venta (Firztnet POS en las tiendas) --------------------
 // Alta de tiendas con su código de activación, cuota o pago único, cobros, ordenadores y copias.
 const ESTADO_TIENDA = {
-  prueba: ["En prueba", "#2563EB"], activa: ["Activa", "#16A34A"], suspendida: ["Suspendida", "#DC2626"], baja: ["De baja", "#64748B"],
+  prueba: ["En prueba", "azul"], activa: ["Activa", "bien"], suspendida: ["Suspendida", "mal"], baja: ["De baja", ""],
 };
 const TIENDA_VACIA = { nombre: "", nif: "", contacto_nombre: "", contacto_telefono: "", contacto_email: "", modo: "cuota", cuota: "", max_equipos: 1, dias_gracia: 9, dias_sin_conexion: 15, notas: "" };
 
@@ -8408,6 +8111,8 @@ function FormTienda({ inicial, onGuardar, onCancelar }) {
 }
 
 function PuntoVentaView() {
+  const [filtro, setFiltro] = useState("");
+  const [buscar, setBuscar] = useState("");
   const [tiendas, setTiendas] = useState(null);
   const [config, setConfig] = useState(null);
   const [nueva, setNueva] = useState(false);
@@ -8502,6 +8207,8 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
   }
 
   if (!tiendas) return <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Cargando...</div>;
+  const q = buscar.trim().toLowerCase();
+  const visibles = tiendas.filter((t) => (!filtro || t.estado === filtro) && (!q || `${t.nombre} ${t.contacto_nombre || ""} ${t.contacto_telefono || ""}`.toLowerCase().includes(q)));
   const reales = tiendas.filter((t) => t.clase !== "prueba"); // las de prueba se ven en la lista, pero no cuentan
   const activas = reales.filter((t) => t.estado === "activa");
   const mensual = activas.filter((t) => t.modo === "cuota").reduce((s, t) => s + (t.cuota || 0), 0);
@@ -8511,32 +8218,29 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
   const boton = (bg, color, borde) => ({ ...btnStyle(bg, color, borde), flex: "none", padding: "6px 10px", fontSize: 11.5 });
 
   return (
-    <div>
+    <Pagina>
       {pagando && <VentanaCobro unidad="mes" sinCuotas={pagando.modo !== "cuota"} cliente={{ nombre: pagando.nombre, importe_cents: Math.round((pagando.cuota || 0) * 100), primer_pago: pagando.primer_pago }}
         enviar={({ cuotas, ...d }) => apiPost(`/central/pos/tiendas/${pagando.id}/pago`, { ...d, meses: cuotas })} onHecho={(r) => pagoHecho(pagando, r)} onCerrar={() => setPagando(null)} />}
       {config && !config.licencias && (
         <div style={{ ...caja, borderColor: "#FCA5A5", background: "#FEF2F2", color: "#991B1B", fontSize: 13 }}>
-          ⚠️ Falta poner en Railway la variable <strong>POS_CLAVE_PRIVADA</strong> (está en el archivo «PRIVADO-claves-punto-de-venta.txt»). Sin ella las tiendas no se pueden activar.
+          Falta poner en Railway la variable <strong>POS_CLAVE_PRIVADA</strong> (está en el archivo «PRIVADO-claves-punto-de-venta.txt»). Sin ella las tiendas no se pueden activar.
         </div>
       )}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 14 }}>
+      <Cifras>
         <StatCard label="Tiendas activas" value={activas.length} icon={Store} accent={COLORS.green} />
         <StatCard label="Mes de prueba" value={reales.filter((t) => t.estado === "prueba").length} icon={Calendar} accent={COLORS.amber} />
         <StatCard label="Cuotas al mes" value={mensual.toLocaleString("es-ES", { style: "currency", currency: "EUR" })} icon={Banknote} accent={COLORS.green} />
         <StatCard label="Impagos" value={impagos.length} icon={Flame} accent={COLORS.rust} />
         <StatCard label="Sin noticias +24 h" value={sinNoticias.length} icon={Activity} accent={COLORS.rust} />
-      </div>
-      <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 12 }}>
-        Cada tienda funciona en su ordenador aunque no tenga internet. Cuando hay conexión, cada 10 minutos te manda sus ventas del día (solo totales), su versión y su copia de seguridad cifrada, y recoge su licencia. Si no paga, pasado su margen (como pronto el día 11), en su siguiente conexión deja de poder vender (pero puede consultar sus datos).
-      </div>
-      {aviso && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: aviso.startsWith("✓") ? COLORS.green : COLORS.rust }}>{aviso}</div>}
+      </Cifras>
+      <Aviso tono={aviso.startsWith("✓") ? "bien" : "mal"}>{aviso}</Aviso>
 
       {codigo && (
         <div ref={codigoRef} style={{ ...caja, borderColor: COLORS.green, textAlign: "center", scrollMarginTop: 80 }}>
           <div style={{ fontSize: 13, color: COLORS.textDim }}>{codigo.nuevo ? "Código de activación nuevo" : "Código de activación vigente"} de <strong>{codigo.nombre}</strong></div>
           <div style={{ fontSize: "clamp(24px, 8vw, 36px)", fontWeight: 800, letterSpacing: "clamp(2px, 0.8vw, 5px)", fontFamily: "monospace", margin: "10px 0", color: COLORS.text, whiteSpace: "nowrap", overflowX: "auto", userSelect: "all" }}>{codigo.codigo}</div>
           <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 10 }}>
-            En la tienda: pantalla de activación → «Tengo un código» (con o sin el guion). Puedes volver a verlo cuando quieras con «👁 Ver código» en la ficha de la tienda.
+            En la tienda: pantalla de activación → «Tengo un código» (con o sin el guion). Puedes volver a verlo cuando quieras con «Ver código» en la ficha de la tienda.
             {codigo.nuevo ? " El código anterior ya no sirve; los ordenadores ya activados siguen funcionando." : ""}
           </div>
           <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
@@ -8554,7 +8258,7 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
           <div style={{ fontSize: 13, color: COLORS.textDim }}>Código para restablecer la contraseña de <strong>{rescate.usuario}</strong> en <strong>{rescate.equipo}</strong> ({rescate.tienda})</div>
           <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: 4, fontFamily: "monospace", margin: "8px 0", color: COLORS.text }}>{rescate.codigo}</div>
           <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>Díctaselo por teléfono. Vale unos {rescate.minutos} minutos y una sola vez. En la tienda: pantalla de entrada → «¿Has olvidado la contraseña?» → usuario, código y contraseña nueva. Funciona aunque no tenga internet.</div>
-          {rescate.aviso && <div style={{ fontSize: 12.5, fontWeight: 700, color: COLORS.rust, marginBottom: 8 }}>⚠️ {rescate.aviso}</div>}
+          {rescate.aviso && <div style={{ fontSize: 12.5, fontWeight: 700, color: COLORS.rust, marginBottom: 8 }}>{rescate.aviso}</div>}
           <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
             <button onClick={() => { navigator.clipboard?.writeText(rescate.codigo); setAviso("✓ Código copiado"); }} style={boton(COLORS.amber, "#FFFFFF")}>Copiar</button>
             <button onClick={() => setRescate(null)} style={boton("transparent", COLORS.text, COLORS.line)}>Cerrar</button>
@@ -8572,73 +8276,73 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
         </div>
       )}
 
-      {nueva ? <FormTienda onGuardar={crear} onCancelar={() => setNueva(false)} />
-        : <button onClick={() => { setNueva(true); setCodigo(null); }} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", marginBottom: 12 }}><Plus size={14} /> Nueva tienda</button>}
-
-      {tiendas.length === 0 && <div style={{ fontSize: 13, color: COLORS.textDim, background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 18 }}>Todavía no hay tiendas. Da de alta la primera con «Nueva tienda» y te saldrá su código de activación. Las que empiecen la prueba gratis desde el programa aparecerán aquí solas.</div>}
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {tiendas.map((t) => {
-          const [estadoTxt, estadoColor] = ESTADO_TIENDA[t.estado] || ESTADO_TIENDA.baja;
+      {nueva && <FormTienda onGuardar={crear} onCancelar={() => setNueva(false)} />}
+      <Carta>
+        <Barra>
+          <Filtros etiqueta="Estado" valor={filtro} onElegir={setFiltro} opciones={[["", "Todas", tiendas.length], ...Object.entries(ESTADO_TIENDA).map(([k, [texto, tono]]) => [k, texto, tiendas.filter((t) => t.estado === k).length, tono === "mal" ? "mal" : ""])]} />
+          <Derecha>
+            <Buscar valor={buscar} onCambio={setBuscar} texto="Buscar tienda" />
+            {!nueva && <Boton tipo="pri" Icono={Plus} onClick={() => { setNueva(true); setCodigo(null); }}>Nueva tienda</Boton>}
+          </Derecha>
+        </Barra>
+        {!visibles.length && <Vacio Icono={Store}>{tiendas.length ? "Ninguna tienda en este grupo." : "Todavía no hay tiendas. Da de alta la primera con «Nueva tienda» y te saldrá su código de activación."}</Vacio>}
+        <Filas columnas="minmax(190px,1.4fr) 140px minmax(150px,1.2fr) 120px auto">
+        {visibles.map((t) => {
+          const [estadoTxt, tono] = ESTADO_TIENDA[t.estado] || ESTADO_TIENDA.baja;
           const equiposVivos = t.equipos.filter((e) => e.activo);
           const ventasHoy = equiposVivos.reduce((s, e) => s + (e.datos?.ventas_hoy_cents || 0), 0);
-          if (editando === t.id) return <FormTienda key={t.id} inicial={t} onGuardar={(f) => guardar(t, f)} onCancelar={() => setEditando(null)} />;
+          if (editando === t.id) return <div key={t.id} className="fzs-detalle"><FormTienda inicial={t} onGuardar={(f) => guardar(t, f)} onCancelar={() => setEditando(null)} /></div>;
+          const pago = t.clase === "prueba" ? "De prueba, no cuenta" : t.impago ? "Cuota vencida" : t.tramo === "retraso" ? "Con retraso" : t.tramo === "plazo" ? "En plazo para pagar" : "";
           return (
-            <div key={t.id} style={{ background: COLORS.surface, border: `1px solid ${t.impago ? "#FCA5A5" : COLORS.line}`, borderLeft: `4px solid ${estadoColor}`, borderRadius: 12, padding: "12px 14px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <div style={{ minWidth: 0 }}>
-                  <strong style={{ fontSize: 14.5 }}>{t.nombre}</strong>{" "}
-                  <span style={{ fontSize: 11, fontWeight: 700, color: estadoColor }}>· {estadoTxt}</span>
-                  {t.clase === "prueba" ? <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.textDim }}> · De prueba, no cuenta</span>
-                    : t.impago ? <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.rust }}> · Cuota vencida</span>
-                    : t.tramo === "retraso" ? <span style={{ fontSize: 11, fontWeight: 700, color: "#C2410C" }}> · Con retraso</span>
-                    : t.tramo === "plazo" ? <span style={{ fontSize: 11, fontWeight: 700, color: "#2563EB" }}> · En plazo para pagar</span> : null}
-                  <div style={{ fontSize: 12.5, color: COLORS.textDim, marginTop: 2 }}>
-                    {t.modo === "cuota" ? `Cuota ${(t.cuota || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" })}/mes` : "Pago único"}
-                    {t.estado === "prueba" && t.prueba_hasta && ` · prueba hasta el ${fechaCorta(t.prueba_hasta)}`}
-                    {t.modo === "cuota" && t.pagado_hasta && t.estado !== "prueba" && ` · pagado hasta el ${fechaCorta(t.pagado_hasta)}`}
-                    {` · ${equiposVivos.length}/${t.max_equipos} ordenador(es)`}
-                    {equiposVivos.length > 0 && ` · hoy ${euros(ventasHoy)}`}
-                    {t.contacto_telefono && ` · ☎ ${t.contacto_telefono}`}
-                  </div>
+            <React.Fragment key={t.id}>
+              <Fila className={abierta === t.id ? "fzs-on" : ""}>
+                <Quien sistema="pos" nombre={t.nombre} sub={[t.contacto_nombre, t.contacto_telefono].filter(Boolean).join(" · ") || "Sin contacto"} />
+                <span><Eti tono={tono}>{estadoTxt}</Eti></span>
+                <div className="fzs-tx">
+                  {pago && <span className={t.impago ? "fzs-t-mal" : t.tramo === "retraso" ? "fzs-t-ojo" : ""}>{pago} · </span>}
+                  {t.estado === "prueba" && t.prueba_hasta ? `prueba hasta el ${fechaCorta(t.prueba_hasta)} · ` : ""}
+                  {t.modo === "cuota" && t.pagado_hasta && t.estado !== "prueba" ? `pagado hasta el ${fechaCorta(t.pagado_hasta)} · ` : ""}
+                  {`${equiposVivos.length}/${t.max_equipos} ordenador(es)`}
+                  {equiposVivos.length > 0 && ` · hoy ${euros(ventasHoy)}`}
                 </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button onClick={() => setPagando(t)} style={boton(COLORS.amber, "#FFFFFF")}><CheckCircle2 size={13} /> Apuntar pago</button>
-                  <button onClick={() => setAbierta(abierta === t.id ? null : t.id)} style={boton("transparent", COLORS.text, COLORS.line)}>{abierta === t.id ? "Cerrar" : "Ver"}</button>
-                  <button onClick={() => setEditando(t.id)} style={boton("transparent", COLORS.text, COLORS.line)}><Pencil size={12} /> Editar</button>
+                <div className="fzs-num fzs-der">{t.modo === "cuota" ? <>{(t.cuota || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" })}<small>al mes</small></> : "Pago único"}</div>
+                <div className="fzs-acc">
+                  <Boton Icono={Pencil} title="Editar la tienda" onClick={() => setEditando(t.id)} />
+                  <Boton aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>{abierta === t.id ? "Cerrar" : "Ver"}</Boton>
+                  <Boton tipo="fila" onClick={() => setPagando(t)}>Apuntar pago</Boton>
                 </div>
-              </div>
+              </Fila>
               {abierta === t.id && (
-                <div style={{ marginTop: 10, borderTop: `1px solid ${COLORS.line}`, paddingTop: 10 }}>
+                <div className="fzs-detalle">
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-                    {t.codigo_guardado && <button onClick={() => verCodigo(t)} style={boton("transparent", COLORS.green, COLORS.green)}>👁 Ver código{t.codigo_pista ? ` (…${t.codigo_pista})` : ""}</button>}
-                    <button onClick={() => nuevoCodigo(t)} style={boton("transparent", COLORS.text, COLORS.line)}>🔑 {t.codigo_guardado ? "Generar código nuevo" : `Código de activación${t.codigo_pista ? ` (…${t.codigo_pista})` : ""}`}</button>
-                    <button onClick={() => licenciaManual(t)} style={boton("transparent", COLORS.text, COLORS.line)}>📄 Licencia sin internet</button>
+                    {t.codigo_guardado && <Boton Icono={Eye} onClick={() => verCodigo(t)}>Ver código{t.codigo_pista ? ` (…${t.codigo_pista})` : ""}</Boton>}
+                    <Boton Icono={Lock} onClick={() => nuevoCodigo(t)}>{t.codigo_guardado ? "Generar código nuevo" : `Código de activación${t.codigo_pista ? ` (…${t.codigo_pista})` : ""}`}</Boton>
+                    <Boton Icono={FileText} onClick={() => licenciaManual(t)}>Licencia sin internet</Boton>
                     {t.estado === "suspendida" || t.estado === "baja"
-                      ? <button onClick={() => cambiarEstado(t, "activa")} style={boton("transparent", COLORS.green, COLORS.green)}>Reactivar</button>
-                      : <button onClick={() => cambiarEstado(t, "suspendida")} style={boton("transparent", COLORS.rust, "#FCA5A5")}>Suspender</button>}
-                    <button onClick={() => borrar(t)} style={{ ...boton(COLORS.rust, "#FFFFFF"), marginLeft: "auto" }}><Trash2 size={12} /> Borrar tienda</button>
+                      ? <Boton tipo="bien" onClick={() => cambiarEstado(t, "activa")}>Reactivar</Boton>
+                      : <Boton tipo="mal" onClick={() => cambiarEstado(t, "suspendida")}>Suspender</Boton>}
+                    <span style={{ marginLeft: "auto" }}><Boton tipo="mal" Icono={Trash2} onClick={() => borrar(t)}>Borrar tienda</Boton></span>
                   </div>
-                  {t.notas && <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>📝 {t.notas}</div>}
+                  {t.notas && <div className="fzs-tx" style={{ marginBottom: 8 }}>{t.notas}</div>}
                   {(detalle?.id === t.id ? detalle.equipos : t.equipos).map((e) => (
-                    <div key={e.id} style={{ background: COLORS.surfaceRaised, borderRadius: 9, padding: "9px 11px", marginBottom: 6, opacity: e.activo ? 1 : 0.55 }}>
+                    <div key={e.id} style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 9, padding: "9px 11px", marginBottom: 6, opacity: e.activo ? 1 : 0.55 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                         <div style={{ fontSize: 12.5 }}>
-                          <strong>🖥️ {e.nombre || "Ordenador"}</strong> <span style={{ color: COLORS.textDim }}>· ID {e.machine_id} · versión {e.version || "—"}</span>
+                          <strong>{e.nombre || "Ordenador"}</strong> <span style={{ color: COLORS.textDim }}>· ID {e.machine_id} · versión {e.version || "—"}</span>
                           {!e.activo && <span style={{ color: COLORS.rust, fontWeight: 700 }}> · desactivado</span>}
                           <div style={{ color: e.sin_noticias_horas > 24 ? COLORS.rust : COLORS.textDim, fontWeight: e.sin_noticias_horas > 24 ? 700 : 400 }}>
                             Último parte: {haceCuanto(e.ultimo_parte)} · Copia: {haceCuanto(e.ultima_copia)}
                             {e.datos?.tickets_hoy !== undefined && ` · hoy ${e.datos.tickets_hoy} tickets, ${euros(e.datos.ventas_hoy_cents)}`}
                             {e.datos?.productos !== undefined && ` · ${e.datos.productos} productos`}
-                            {e.reloj_atrasado && " · ⚠️ reloj mal puesto"}
-                            {e.datos?.bloqueado && " · ⛔ bloqueado (no puede vender)"}
+                            {e.reloj_atrasado && " · reloj mal puesto"}
+                            {e.datos?.bloqueado && " · bloqueado (no puede vender)"}
                           </div>
                           {e.datos?.errores?.length > 0 && <div style={{ color: COLORS.rust, fontSize: 11.5, marginTop: 3 }}>Errores: {e.datos.errores.slice(-3).join(" · ")}</div>}
                           {e.actualizacion && (
                             <div style={{ fontSize: 11.5, marginTop: 3, fontWeight: 600, color: e.actualizacion.estado === "fallida" ? COLORS.rust : e.actualizacion.estado === "instalada" ? "#16A34A" : "#D97706" }}>
-                              {e.actualizacion.estado === "instalada" && `✓ Actualizado a la ${e.actualizacion.version} ${haceCuanto(e.actualizacion.fecha)}`}
-                              {e.actualizacion.estado === "descargada" && `⏳ Versión ${e.actualizacion.version} descargada: esperando a que la tienda pulse «Actualizar»`}
-                              {e.actualizacion.estado === "fallida" && `⚠️ La ${e.actualizacion.version} no arrancó y volvió a la anterior: ${e.actualizacion.detalle || ""}`}
+                              {e.actualizacion.estado === "instalada" && `Actualizado a la ${e.actualizacion.version} ${haceCuanto(e.actualizacion.fecha)}`}
+                              {e.actualizacion.estado === "descargada" && `Versión ${e.actualizacion.version} descargada: esperando a que la tienda pulse «Actualizar»`}
+                              {e.actualizacion.estado === "fallida" && `La ${e.actualizacion.version} no arrancó y volvió a la anterior: ${e.actualizacion.detalle || ""}`}
                             </div>
                           )}
                         </div>
@@ -8647,7 +8351,7 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
                       </div>
                       {e.copias?.length > 0 && (
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                          <span style={{ fontSize: 11.5, color: COLORS.textDim }}>💾 Copias:</span>
+                          <span style={{ fontSize: 11.5, color: COLORS.textDim }}>Copias:</span>
                           {e.copias.slice(0, 7).map((c) => (
                             <button key={c} onClick={() => descargar(e, c)} style={boton("transparent", COLORS.text, COLORS.line)} title="Descargar el archivo pos.db de ese día">
                               {`${c.slice(6, 8)}/${c.slice(4, 6)} ${c.slice(9, 11)}:${c.slice(11, 13)}`}
@@ -8660,12 +8364,14 @@ Escribe el usuario del punto de venta (normalmente «admin»):`, "admin");
                   {t.equipos.length === 0 && <div style={{ fontSize: 12.5, color: COLORS.textDim }}>Aún no hay ningún ordenador activado. En la tienda: pantalla de activación → «Tengo un código».</div>}
                 </div>
               )}
-            </div>
+            </React.Fragment>
           );
         })}
-      </div>
+        </Filas>
+        <p className="fzs-nota">Cada tienda funciona en su ordenador aunque no tenga internet. Cuando hay conexión, cada 10 minutos te manda sus ventas del día (solo totales), su versión y su copia de seguridad cifrada, y recoge su licencia. Si no paga, pasado su margen (como pronto el día 11), en su siguiente conexión deja de poder vender (pero puede consultar sus datos).</p>
+      </Carta>
       <ActualizacionesPos tiendas={tiendas || []} onCambio={cargar} />
-    </div>
+    </Pagina>
   );
 }
 
@@ -8718,15 +8424,15 @@ function ActualizacionesPos({ tiendas, onCambio }) {
     try { await apiDelete(`/central/pos/versiones/${v.id}`); cargar(); } catch (e) { setAviso(e.message); }
   }
 
-  const caja = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 16, marginTop: 14 };
+  const caja = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "12px 16px", marginTop: 12 };
   const entrada = { width: "100%", boxSizing: "border-box", fontSize: 13, padding: "9px 11px", borderRadius: 8, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text };
   const boton = (fondo, color, borde) => ({ background: fondo, color, border: `1px solid ${borde || fondo}`, borderRadius: 8, padding: "7px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" });
   const ESTADO = { borrador: ["Sin publicar", "#64748B"], publicada: ["Publicada", "#16A34A"], retirada: ["Retirada", "#DC2626"] };
 
   return (
-    <div style={{ marginTop: 26 }}>
-      <h2 style={{ fontSize: 17, margin: "0 0 4px", color: COLORS.text }}>🚀 Actualizaciones</h2>
-      <div style={{ fontSize: 12.5, color: COLORS.textDim, marginBottom: 6 }}>
+    <div>
+      <h2 style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-.01em", margin: "10px 0 2px", color: COLORS.text }}>Actualizaciones</h2>
+      <div style={{ fontSize: 12.5, color: COLORS.textDim }}>
         Sube el paquete de <b>compilar.ps1</b> con sus novedades. Central lo firma; cada ordenador lo descarga solo, comprueba la firma
         y la tienda ve un aviso con las novedades para actualizar (si algo falla, vuelve sola a la versión anterior).
       </div>
@@ -8737,7 +8443,7 @@ function ActualizacionesPos({ tiendas, onCambio }) {
           <div style={{ ...caja, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 320px", minWidth: 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12.5, color: COLORS.text, fontWeight: 700 }}>
-                <span>💽 Disco de Central</span><span style={{ color }}>{mb(e.libre)} libres de {mb(e.total)}</span>
+                <span>Disco de Central</span><span style={{ color }}>{mb(e.libre)} libres de {mb(e.total)}</span>
               </div>
               <div style={{ height: 8, borderRadius: 99, background: COLORS.line, overflow: "hidden", margin: "6px 0 5px" }}>
                 <div style={{ width: `${Math.min(100, uso * 100)}%`, height: "100%", background: color, borderRadius: 99 }} />
@@ -8745,7 +8451,7 @@ function ActualizacionesPos({ tiendas, onCambio }) {
               <div style={{ fontSize: 11.5, color: COLORS.textDim }}>Actualizaciones {mb(e.versiones)} · copias de las tiendas {mb(e.copias)} · el resto, base de datos y archivos de Central.
                 {uso > 0.9 ? " Casi lleno: si se llena, Central deja de guardar." : ""}</div>
             </div>
-            <button onClick={liberar} style={boton("transparent", COLORS.text, COLORS.line)}>🧹 Liberar espacio</button>
+            <button onClick={liberar} style={boton("transparent", COLORS.text, COLORS.line)}>Liberar espacio</button>
           </div>
         );
       })()}
@@ -8780,7 +8486,7 @@ function ActualizacionesPos({ tiendas, onCambio }) {
               {v.archivo_guardado === false && <span style={{ fontSize: 11.5, fontWeight: 700, padding: "2px 9px", borderRadius: 999, background: "#64748B22", color: "#64748B" }} title="Ya no se ofrecía a ninguna tienda: se borró el .zip para ahorrar espacio. Queda como historial.">Zip borrado para ahorrar espacio</span>}
               {v.estado === "publicada" && (
                 <span style={{ fontSize: 12, fontWeight: 600, color: COLORS.text }}>
-                  · {v.equipos_al_dia} de {v.equipos_destino} ordenador(es) ya la tienen{v.fallidas ? ` · ⚠️ ${v.fallidas} fallida(s)` : ""}
+                  · {v.equipos_al_dia} de {v.equipos_destino} ordenador(es) ya la tienen{v.fallidas ? ` · ${v.fallidas} fallida(s)` : ""}
                 </span>
               )}
             </div>
@@ -8879,29 +8585,24 @@ function GestionPlantillas({ plantillas, onCambio, onCerrar }) {
     e.preventDefault();
     try { await apiPost("/central/plantillas-ayuda", nueva); setNueva({ titulo: "", texto: "" }); onCambio(); } catch (err) { setError(err.message); }
   }
-  const campo = { border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "7px 9px", fontSize: 13, fontFamily: "Inter", width: "100%", boxSizing: "border-box" };
   return (
-    <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 16, marginBottom: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <strong>⚡ Respuestas rápidas</strong>
-        <button onClick={onCerrar} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), flex: "none", padding: "5px 10px", fontSize: 12 }}>Cerrar</button>
-      </div>
-      {error && <div style={{ color: COLORS.rust, fontSize: 12.5, marginBottom: 8 }}>{error}</div>}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <Carta titulo="Respuestas rápidas" Icono={MessageSquare} lado={<Boton onClick={onCerrar}>Cerrar</Boton>}>
+      <Aviso tono="mal">{error}</Aviso>
+      <div className="fzs-cuerpo fzs-campo" style={{ gap: 8 }}>
         {plantillas.map((p) => (
-          <div key={p.id} style={{ display: "grid", gridTemplateColumns: "180px 1fr auto", gap: 8, alignItems: "start" }}>
-            <input defaultValue={p.titulo} onBlur={(e) => e.target.value !== p.titulo && guardar(p, { titulo: e.target.value })} style={campo} aria-label="Título" />
-            <textarea defaultValue={p.texto} rows={2} onBlur={(e) => e.target.value !== p.texto && guardar(p, { texto: e.target.value })} style={{ ...campo, resize: "vertical" }} aria-label="Texto" />
-            <button onClick={() => borrar(p)} title="Borrar" style={{ border: "none", background: "transparent", cursor: "pointer", color: COLORS.rust, padding: 6 }}><Trash2 size={15} /></button>
+          <div key={p.id} className="fzs-plantilla">
+            <input defaultValue={p.titulo} onBlur={(e) => e.target.value !== p.titulo && guardar(p, { titulo: e.target.value })} aria-label="Título" />
+            <textarea defaultValue={p.texto} rows={1} onBlur={(e) => e.target.value !== p.texto && guardar(p, { texto: e.target.value })} aria-label="Texto" />
+            <Boton tipo="mal" Icono={Trash2} onClick={() => borrar(p)} title="Borrar" />
           </div>
         ))}
+        <form onSubmit={crear} className="fzs-plantilla">
+          <input value={nueva.titulo} onChange={(e) => setNueva({ ...nueva, titulo: e.target.value })} placeholder="Título (p. ej. «Datáfono»)" aria-label="Título nuevo" maxLength={80} />
+          <textarea value={nueva.texto} onChange={(e) => setNueva({ ...nueva, texto: e.target.value })} placeholder="Texto de la respuesta" aria-label="Texto nuevo" rows={1} maxLength={2000} />
+          <button type="submit" className="fzs-b fzs-b-pri"><Plus size={15} strokeWidth={1.75} aria-hidden="true" />Añadir</button>
+        </form>
       </div>
-      <form onSubmit={crear} style={{ display: "grid", gridTemplateColumns: "180px 1fr auto", gap: 8, marginTop: 12, alignItems: "start" }}>
-        <input value={nueva.titulo} onChange={(e) => setNueva({ ...nueva, titulo: e.target.value })} placeholder="Título (p. ej. «Datáfono»)" maxLength={80} style={campo} />
-        <textarea value={nueva.texto} onChange={(e) => setNueva({ ...nueva, texto: e.target.value })} placeholder="Texto de la respuesta" rows={2} maxLength={2000} style={{ ...campo, resize: "vertical" }} />
-        <button type="submit" style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), flex: "none", padding: "8px 12px" }}><Plus size={14} /> Añadir</button>
-      </form>
-    </div>
+    </Carta>
   );
 }
 
@@ -11997,12 +11698,8 @@ const PLANTILLAS_PROPUESTA = [
 
 function EstadoPropuesta({ estado, caducado }) {
   const e = ESTADOS_PROPUESTA[estado] || ESTADOS_PROPUESTA.borrador;
-  const color = caducado ? "#B45309" : e.color;
-  return (
-    <span style={{ fontSize: 11.5, fontWeight: 700, padding: "3px 9px", borderRadius: 999, color, background: `${color}18`, whiteSpace: "nowrap" }}>
-      {caducado ? "Caducado" : e.label}
-    </span>
-  );
+  const tono = caducado ? "ojo" : { enviado: "azul", visto: "azul", aceptado: "bien", rechazado: "mal" }[estado];
+  return <Eti tono={tono}>{caducado ? "Caducado" : e.label}</Eti>;
 }
 
 function PresupuestosView() {
@@ -12010,75 +11707,58 @@ function PresupuestosView() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [filtro, setFiltro] = useState("");
+  const [buscar, setBuscar] = useState("");
   const [editando, setEditando] = useState(null); // null · "nuevo" · id
 
   const cargar = useCallback(async () => {
     try {
-      setLista(await apiGet(`/propuestas${filtro ? `?estado=${filtro}` : ""}`));
+      setLista(await apiGet("/propuestas"));
       setError("");
     } catch (e) { setError(e.message); } finally { setCargando(false); }
-  }, [filtro]);
+  }, []);
   useEffect(() => { cargar(); }, [cargar]);
 
   if (editando) return <EditorPropuesta id={editando === "nuevo" ? null : editando} onVolver={() => { setEditando(null); cargar(); }} />;
 
   const pendientes = lista.filter((p) => ["enviado", "visto"].includes(p.estado) && !p.caducado);
-  const aceptadosMes = lista.filter((p) => p.estado === "aceptado").reduce((s, p) => s + (p.totales?.mensual || 0), 0);
+  const aceptados = lista.filter((p) => p.estado === "aceptado");
+  const q = buscar.trim().toLowerCase();
+  const visibles = lista.filter((p) => (!filtro || p.estado === filtro) && (!q || `${p.numero} ${p.cliente_negocio || ""} ${p.cliente_nombre || ""} ${p.titulo || ""}`.toLowerCase().includes(q)));
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-        <div style={{ fontSize: 13, color: COLORS.textDim, maxWidth: 560 }}>
-          Presupuestos de webs, sistemas y proyectos. Se envían por WhatsApp con un enlace y el cliente los acepta con su firma desde el móvil.
-        </div>
-        <button onClick={() => setEditando("nuevo")} style={{ ...btnStyle(COLORS.amber, "#fff"), display: "flex", alignItems: "center", gap: 6 }}>
-          <Plus size={15} /> Nuevo presupuesto
-        </button>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 16 }}>
+    <Pagina>
+      <Cifras>
         <StatCard label="Esperando respuesta" value={pendientes.length} icon={Clock} accent={COLORS.statusBlue} />
-        <StatCard label="Aceptados" value={lista.filter((p) => p.estado === "aceptado").length} icon={CheckCircle2} accent={COLORS.green} />
-        <StatCard label="Cuotas aceptadas al mes" value={eurP(aceptadosMes)} icon={Banknote} accent={COLORS.green} />
-      </div>
-
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-        {[["", "Todos"], ...Object.entries(ESTADOS_PROPUESTA).map(([k, v]) => [k, v.label])].map(([k, label]) => (
-          <button key={k || "todos"} onClick={() => setFiltro(k)}
-            style={{ ...btnStyle(filtro === k ? COLORS.amber : "transparent", filtro === k ? "#fff" : COLORS.textDim, filtro === k ? COLORS.amber : COLORS.line), padding: "6px 12px", fontSize: 12.5 }}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {error && <div style={{ color: COLORS.rust, fontSize: 13, marginBottom: 10 }}>{error}</div>}
-      {cargando ? <div style={{ color: COLORS.textDim, fontSize: 13 }}>Cargando…</div>
-        : !lista.length ? (
-          <div style={{ background: COLORS.surface, border: `1px dashed ${COLORS.line}`, borderRadius: 12, padding: 28, textAlign: "center", color: COLORS.textDim, fontSize: 13.5 }}>
-            Todavía no hay presupuestos. Pulsa «Nuevo presupuesto» y empieza desde una plantilla.
-          </div>
+        <StatCard label="Aceptados" value={aceptados.length} icon={CheckCircle2} accent={COLORS.green} />
+        <StatCard label="Cuotas aceptadas al mes" value={eurP(aceptados.reduce((s, p) => s + (p.totales?.mensual || 0), 0))} icon={Banknote} accent={COLORS.green} />
+      </Cifras>
+      <Aviso tono="mal">{error}</Aviso>
+      <Carta>
+        <Barra>
+          <Filtros etiqueta="Estado" valor={filtro} onElegir={setFiltro} opciones={[["", "Todos", lista.length], ...Object.entries(ESTADOS_PROPUESTA).map(([k, v]) => [k, v.label, lista.filter((p) => p.estado === k).length])]} />
+          <Derecha>
+            <Buscar valor={buscar} onCambio={setBuscar} texto="Buscar presupuesto" />
+            <Boton tipo="pri" Icono={Plus} onClick={() => setEditando("nuevo")}>Nuevo presupuesto</Boton>
+          </Derecha>
+        </Barra>
+        {cargando ? <Vacio>Cargando…</Vacio> : !visibles.length ? (
+          <Vacio Icono={FileText}>{lista.length ? "Ningún presupuesto en este grupo." : "Todavía no hay presupuestos. Pulsa «Nuevo presupuesto» y empieza desde una plantilla."}</Vacio>
         ) : (
-          <div style={{ display: "grid", gap: 8 }}>
-            {lista.map((p) => (
-              <button key={p.id} onClick={() => setEditando(p.id)} style={{ textAlign: "left", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "12px 14px", cursor: "pointer", display: "grid", gridTemplateColumns: "1fr auto", gap: 10, alignItems: "center" }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                    <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: COLORS.textDim }}>{p.numero}</span>
-                    <strong style={{ fontSize: 14, color: COLORS.text }}>{p.cliente_negocio || p.cliente_nombre}</strong>
-                    <EstadoPropuesta estado={p.estado} caducado={p.caducado} />
-                  </div>
-                  <div style={{ fontSize: 12.5, color: COLORS.textDim, marginTop: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {p.titulo} · {p.negocio === "firztweb" ? "Firztweb" : "Firztnet"}
-                  </div>
-                </div>
-                <div style={{ textAlign: "right", fontSize: 12.5, color: COLORS.textDim }}>
-                  {p.totales?.mensual ? <div><strong style={{ color: COLORS.text, fontSize: 14 }}>{eurP(p.totales.mensual)}</strong> /mes</div> : null}
-                  {p.totales?.unico ? <div>{eurP(p.totales.unico)} al empezar</div> : null}
-                </div>
+          <Filas columnas="minmax(210px,1.5fr) minmax(150px,1.4fr) 110px 130px 130px">
+            <Cabecera textos={["Cliente", "Presupuesto", "Estado", ">Al empezar", ">Al mes"]} />
+            {visibles.map((p) => (
+              <button key={p.id} type="button" className="fzs-fila" onClick={() => setEditando(p.id)}>
+                <Quien Icono={p.negocio === "firztweb" ? Globe : Wrench} nombre={p.cliente_negocio || p.cliente_nombre} sub={`${p.numero} · ${p.negocio === "firztweb" ? "Firztweb" : "Firztnet"}`} />
+                <span className="fzs-tx">{p.titulo}</span>
+                <span><EstadoPropuesta estado={p.estado} caducado={p.caducado} /></span>
+                <span className="fzs-num fzs-der">{p.totales?.unico ? eurP(p.totales.unico) : "—"}</span>
+                <span className="fzs-num fzs-der">{p.totales?.mensual ? eurP(p.totales.mensual) : "—"}</span>
               </button>
             ))}
-          </div>
+          </Filas>
         )}
-    </div>
+        <p className="fzs-nota">Se envían por WhatsApp con un enlace, y el cliente los acepta con su firma desde el móvil.</p>
+      </Carta>
+    </Pagina>
   );
 }
 
@@ -12141,133 +11821,103 @@ function EditorPropuesta({ id, onVolver }) {
   }
 
   const campo = (label, nombre, props = {}) => (
-    <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block" }}>{label}
-      <input value={p[nombre] ?? ""} disabled={soloLectura} onChange={(e) => cambiar(nombre, e.target.value)} style={{ ...inputStyle, marginTop: 4 }} {...props} />
-    </label>
+    <label>{label}<input value={p[nombre] ?? ""} disabled={soloLectura} onChange={(e) => cambiar(nombre, e.target.value)} {...props} /></label>
   );
-  const caja = { background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 16, marginBottom: 14 };
+  const texto = (label, nombre, rows, placeholder) => (
+    <label className="fzs-ancho">{label}<textarea value={p[nombre] || ""} disabled={soloLectura} onChange={(e) => cambiar(nombre, e.target.value)} rows={rows} placeholder={placeholder} /></label>
+  );
+  const otraLinea = (tipo) => setP((x) => ({ ...x, lineas: [...x.lineas, lineaVacia(tipo)] }));
 
   return (
-    <div style={{ maxWidth: 900 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-        <button onClick={onVolver} style={{ ...btnStyle("transparent", COLORS.textDim, COLORS.line), padding: "7px 12px", fontSize: 13 }}>‹ Presupuestos</button>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          {p.numero && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: COLORS.textDim }}>{p.numero}</span>}
-          <EstadoPropuesta estado={p.estado} caducado={p.caducado} />
-        </div>
+    <Pagina>
+      <div className="fzs-vuelta">
+        <Boton Icono={ChevronLeft} onClick={onVolver}>Presupuestos</Boton>
+        {p.numero && <span className="fzs-tx">{p.numero}</span>}
+        <EstadoPropuesta estado={p.estado} caducado={p.caducado} />
+        {p.visto && p.estado !== "aceptado" && <span className="fzs-tx">Lo abrió el {new Date(p.visto).toLocaleString("es-ES")}</span>}
       </div>
-
-      {!p.id && (
-        <div style={{ ...caja, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <span style={{ fontSize: 12.5, color: COLORS.textDim, marginRight: 4 }}>Empezar desde una plantilla:</span>
-          {PLANTILLAS_PROPUESTA.map((t) => (
-            <button key={t.nombre} onClick={() => setP((x) => ({ ...x, ...t.datos, lineas: t.datos.lineas.map((l) => ({ ...l })) }))}
-              style={{ ...btnStyle(COLORS.surfaceRaised, COLORS.text, COLORS.line), padding: "6px 12px", fontSize: 12.5 }}>{t.nombre}</button>
-          ))}
-        </div>
-      )}
 
       {p.estado === "aceptado" && (
-        <div style={{ ...caja, borderColor: "#86EFAC", background: "#F0FDF4" }}>
-          <strong style={{ color: "#15803D" }}>✓ Aceptado por {p.firma_nombre}</strong>
-          <span style={{ fontSize: 12.5, color: COLORS.textDim }}> · {p.respondido ? new Date(p.respondido).toLocaleString("es-ES") : ""}</span>
-          {p.firma_png && <img src={p.firma_png} alt="Firma del cliente" style={{ display: "block", maxWidth: 260, marginTop: 8, background: "#fff", border: `1px solid ${COLORS.line}`, borderRadius: 8 }} />}
-        </div>
+        <Aviso tono="bien">
+          <strong>Aceptado por {p.firma_nombre}</strong>{p.respondido ? ` · ${new Date(p.respondido).toLocaleString("es-ES")}` : ""}
+          {p.firma_png && <img src={p.firma_png} alt="Firma del cliente" className="fzs-firma" />}
+        </Aviso>
       )}
-      {p.estado === "rechazado" && (
-        <div style={{ ...caja, borderColor: "#FCA5A5", background: "#FEF2F2", fontSize: 13 }}>
-          <strong style={{ color: "#B91C1C" }}>Rechazado</strong>{p.motivo_rechazo ? `: ${p.motivo_rechazo}` : ""}
-        </div>
-      )}
-      {p.visto && p.estado !== "aceptado" && <div style={{ fontSize: 12.5, color: "#7C3AED", marginBottom: 10 }}>👀 Lo abrió el {new Date(p.visto).toLocaleString("es-ES")}</div>}
+      {p.estado === "rechazado" && <Aviso tono="mal"><strong>Rechazado</strong>{p.motivo_rechazo ? `: ${p.motivo_rechazo}` : ""}</Aviso>}
 
-      <div style={caja}>
-        <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10, color: COLORS.text }}>Cliente</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
-          {campo("Nombre", "cliente_nombre", { placeholder: "Josué" })}
-          {campo("Negocio del cliente", "cliente_negocio", { placeholder: "Peluquería Josué" })}
-          {campo("Teléfono (WhatsApp)", "cliente_telefono", { placeholder: "600 000 000", inputMode: "tel" })}
-          {campo("Email (opcional)", "cliente_email")}
-        </div>
-      </div>
-
-      <div style={caja}>
-        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, marginBottom: 10 }}>
-          {campo("Título", "titulo", { placeholder: "Web y sistema de gestión para tu peluquería" })}
-          <label style={{ fontSize: 11.5, color: COLORS.textDim }}>Negocio
-            <select value={p.negocio} disabled={soloLectura} onChange={(e) => cambiar("negocio", e.target.value)} style={{ ...inputStyle, marginTop: 4 }}>
-              <option value="firztweb">Firztweb</option><option value="firztnet">Firztnet</option>
-            </select>
-          </label>
-        </div>
-        <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block" }}>Presentación (lo primero que lee el cliente)
-          <textarea value={p.introduccion || ""} disabled={soloLectura} onChange={(e) => cambiar("introduccion", e.target.value)} rows={3} style={{ ...inputStyle, marginTop: 4, resize: "vertical" }} />
-        </label>
-      </div>
-
-      <div style={caja}>
-        <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10, color: COLORS.text }}>Qué incluye</div>
-        {p.lineas.map((l, i) => (
-          <div key={i} style={{ border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 10, marginBottom: 8, background: COLORS.surfaceRaised }}>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) 130px 70px 100px 34px", gap: 8, alignItems: "end" }}>
-              <label style={{ fontSize: 11, color: COLORS.textDim }}>Concepto
-                <input value={l.concepto} disabled={soloLectura} onChange={(e) => cambiarLinea(i, "concepto", e.target.value)} style={{ ...inputStyle, marginTop: 3 }} />
-              </label>
-              <label style={{ fontSize: 11, color: COLORS.textDim }}>Pago
-                <select value={l.tipo} disabled={soloLectura} onChange={(e) => cambiarLinea(i, "tipo", e.target.value)} style={{ ...inputStyle, marginTop: 3 }}>
-                  <option value="unico">Único</option><option value="mensual">Mensual</option>
+      <div className="fzs-dos">
+        <div className="fzs-pagina">
+          {!p.id && (
+            <Carta titulo="Empezar desde una plantilla" Icono={FileText}>
+              <div className="fzs-cuerpo fzs-acc" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+                {PLANTILLAS_PROPUESTA.map((t) => <Boton key={t.nombre} onClick={() => setP((x) => ({ ...x, ...t.datos, lineas: t.datos.lineas.map((l) => ({ ...l })) }))}>{t.nombre}</Boton>)}
+              </div>
+            </Carta>
+          )}
+          <Carta titulo="Cliente" Icono={Users}>
+            <div className="fzs-form fzs-doble">
+              {campo("Nombre", "cliente_nombre", { placeholder: "Josué" })}
+              {campo("Negocio del cliente", "cliente_negocio", { placeholder: "Peluquería Josué" })}
+              {campo("Teléfono (WhatsApp)", "cliente_telefono", { placeholder: "600 000 000", inputMode: "tel" })}
+              {campo("Email (opcional)", "cliente_email")}
+            </div>
+          </Carta>
+          <Carta titulo="Presentación" Icono={MessageSquare}>
+            <div className="fzs-form fzs-doble">
+              {campo("Título", "titulo", { placeholder: "Web y sistema de gestión para tu peluquería" })}
+              <label>Negocio
+                <select value={p.negocio} disabled={soloLectura} onChange={(e) => cambiar("negocio", e.target.value)}>
+                  <option value="firztweb">Firztweb</option><option value="firztnet">Firztnet</option>
                 </select>
               </label>
-              <label style={{ fontSize: 11, color: COLORS.textDim }}>Cant.
-                <input value={l.cantidad} disabled={soloLectura} inputMode="decimal" onChange={(e) => cambiarLinea(i, "cantidad", e.target.value)} style={{ ...inputStyle, marginTop: 3 }} />
-              </label>
-              <label style={{ fontSize: 11, color: COLORS.textDim }}>Precio (€)
-                <input value={l.precio} disabled={soloLectura} inputMode="decimal" placeholder="0,00" onChange={(e) => cambiarLinea(i, "precio", e.target.value)} style={{ ...inputStyle, marginTop: 3 }} />
-              </label>
-              <button disabled={soloLectura || p.lineas.length === 1} title="Quitar línea" onClick={() => setP((x) => ({ ...x, lineas: x.lineas.filter((_, j) => j !== i) }))}
-                style={{ ...btnStyle("transparent", COLORS.rust, COLORS.line), padding: 0, height: 36 }}><Trash2 size={15} /></button>
+              {texto("Lo primero que lee el cliente", "introduccion", 3)}
             </div>
-            <input value={l.detalle || ""} disabled={soloLectura} placeholder="Detalle (opcional): qué incluye esta línea" onChange={(e) => cambiarLinea(i, "detalle", e.target.value)} style={{ ...inputStyle, marginTop: 6, fontSize: 12.5 }} />
-          </div>
-        ))}
-        {!soloLectura && (
-          <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-            <button onClick={() => setP((x) => ({ ...x, lineas: [...x.lineas, lineaVacia("unico")] }))} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), padding: "6px 12px", fontSize: 12.5 }}>+ Pago único</button>
-            <button onClick={() => setP((x) => ({ ...x, lineas: [...x.lineas, lineaVacia("mensual")] }))} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), padding: "6px 12px", fontSize: 12.5 }}>+ Cuota mensual</button>
-          </div>
-        )}
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 24, marginTop: 14, fontSize: 13.5, flexWrap: "wrap" }}>
-          <div>Pago único: <strong>{eurP(total("unico"))}</strong></div>
-          <div>Cada mes: <strong style={{ fontSize: 16 }}>{eurP(total("mensual"))}</strong></div>
-          <label style={{ display: "flex", alignItems: "center", gap: 6, color: COLORS.textDim }}>
-            <input type="checkbox" checked={!!p.iva_incluido} disabled={soloLectura} onChange={(e) => cambiar("iva_incluido", e.target.checked)} /> IVA incluido
-          </label>
+          </Carta>
+          <Carta titulo="Qué incluye" Icono={Layers} lado={!soloLectura && <span className="fzs-acc"><Boton Icono={Plus} onClick={() => otraLinea("unico")}>Pago único</Boton><Boton Icono={Plus} onClick={() => otraLinea("mensual")}>Cuota mensual</Boton></span>}>
+            {p.lineas.map((l, i) => (
+              <div key={i} className="fzs-form fzs-concepto">
+                <label>Concepto<input value={l.concepto} disabled={soloLectura} onChange={(e) => cambiarLinea(i, "concepto", e.target.value)} /></label>
+                <label>Pago
+                  <select value={l.tipo} disabled={soloLectura} onChange={(e) => cambiarLinea(i, "tipo", e.target.value)}>
+                    <option value="unico">Único</option><option value="mensual">Mensual</option>
+                  </select>
+                </label>
+                <label>Cant.<input value={l.cantidad} disabled={soloLectura} inputMode="decimal" onChange={(e) => cambiarLinea(i, "cantidad", e.target.value)} /></label>
+                <label>Precio (€)<input value={l.precio} disabled={soloLectura} inputMode="decimal" placeholder="0,00" onChange={(e) => cambiarLinea(i, "precio", e.target.value)} /></label>
+                <Boton tipo="mal" Icono={Trash2} title="Quitar línea" disabled={soloLectura || p.lineas.length === 1} onClick={() => setP((x) => ({ ...x, lineas: x.lineas.filter((_, j) => j !== i) }))} />
+                <label className="fzs-ancho"><input value={l.detalle || ""} disabled={soloLectura} aria-label="Detalle" placeholder="Detalle (opcional): qué incluye esta línea" onChange={(e) => cambiarLinea(i, "detalle", e.target.value)} /></label>
+              </div>
+            ))}
+          </Carta>
+          <Carta titulo="Condiciones" Icono={FileText}>
+            <div className="fzs-form">
+              {texto("Forma de pago (opcional: cuotas, plazos…)", "forma_pago", 2, "Ej.: los 600 € se pagan en 12 cuotas de 50 € al mes, sin intereses")}
+              {texto("Condiciones", "condiciones", 3)}
+              {campo("Válido durante (días)", "validez_dias", { inputMode: "numeric" })}
+            </div>
+          </Carta>
         </div>
-      </div>
 
-      <div style={caja}>
-        <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block", marginBottom: 10 }}>Forma de pago (opcional: cuotas, plazos…)
-          <textarea value={p.forma_pago || ""} disabled={soloLectura} onChange={(e) => cambiar("forma_pago", e.target.value)} rows={2} placeholder="Ej.: los 600 € se pagan en 12 cuotas de 50 € al mes, sin intereses" style={{ ...inputStyle, marginTop: 4, resize: "vertical" }} />
-        </label>
-        <label style={{ fontSize: 11.5, color: COLORS.textDim, display: "block", marginBottom: 10 }}>Condiciones
-          <textarea value={p.condiciones || ""} disabled={soloLectura} onChange={(e) => cambiar("condiciones", e.target.value)} rows={3} style={{ ...inputStyle, marginTop: 4, resize: "vertical" }} />
-        </label>
-        <div style={{ maxWidth: 200 }}>{campo("Válido durante (días)", "validez_dias", { inputMode: "numeric" })}</div>
+        {/* Total y botones, siempre a la vista mientras se rellena */}
+        <Carta titulo="Total" Icono={Banknote} className="fzs-pega">
+          <div className="fzs-cuerpo">
+            <div className="fzs-linea"><span>Pago único</span><b>{eurP(total("unico"))}</b></div>
+            <div className="fzs-linea"><span>Cada mes</span><b>{eurP(total("mensual"))}</b></div>
+            <label className="fzs-linea"><span>IVA incluido</span><input type="checkbox" checked={!!p.iva_incluido} disabled={soloLectura} onChange={(e) => cambiar("iva_incluido", e.target.checked)} /></label>
+            <div className="fzs-pasos">
+              {error && <Aviso tono="mal">{error}</Aviso>}
+              {aviso && <Aviso tono="bien">{aviso}</Aviso>}
+              {!soloLectura && <Boton tipo="pri" onClick={guardar} disabled={guardando}>{guardando ? "Guardando…" : "Guardar"}</Boton>}
+              <Boton tipo="wa" Icono={MessageCircle} onClick={enviarWhatsApp} disabled={guardando || !p.cliente_telefono} title={p.cliente_telefono ? "" : "Pon el teléfono del cliente"}>Enviar por WhatsApp</Boton>
+              {p.id && <Boton Icono={Eye} href={enlacePropuesta(p)} target="_blank" rel="noopener noreferrer">Ver como el cliente</Boton>}
+              {p.id && <Boton onClick={copiarEnlace}>Copiar enlace</Boton>}
+              {p.id && <Boton onClick={duplicar}>Duplicar</Boton>}
+              {p.id && !soloLectura && <Boton tipo="mal" Icono={Trash2} onClick={borrar}>Borrar</Boton>}
+            </div>
+          </div>
+        </Carta>
       </div>
-
-      {error && <div style={{ color: COLORS.rust, fontSize: 13, marginBottom: 10 }}>{error}</div>}
-      {aviso && <div style={{ color: COLORS.green, fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{aviso}</div>}
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "6px 0 20px" }}>
-        {!soloLectura && <button onClick={guardar} disabled={guardando} style={btnStyle(COLORS.amber, "#fff")}>{guardando ? "Guardando…" : "Guardar"}</button>}
-        <button onClick={enviarWhatsApp} disabled={guardando || !p.cliente_telefono} title={p.cliente_telefono ? "" : "Pon el teléfono del cliente"}
-          style={{ ...btnStyle("#25D366", "#fff"), display: "flex", alignItems: "center", gap: 6 }}><MessageSquare size={15} /> Enviar por WhatsApp</button>
-        {p.id && <button onClick={copiarEnlace} style={btnStyle("transparent", COLORS.text, COLORS.line)}>Copiar enlace</button>}
-        {p.id && <a href={enlacePropuesta(p)} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}><Eye size={15} /> Ver como el cliente</a>}
-        {p.id && <button onClick={duplicar} style={btnStyle("transparent", COLORS.text, COLORS.line)}>Duplicar</button>}
-        {p.id && !soloLectura && <button onClick={borrar} style={btnStyle("transparent", COLORS.rust, COLORS.line)}>Borrar</button>}
-      </div>
-    </div>
+    </Pagina>
   );
 }
 
@@ -12836,6 +12486,8 @@ function FirztnetPanel({ onCerrarSesion }) {
     cargarTodo();
   }
 
+  // Secciones de Central con el título y las pestañas en una línea (el inicio, Paneles y Sistemas llevan su propia cabecera)
+  const enSeccionCentral = grupoDeVista(vista)?.seccion === "Central" && !["central", "mesa", "estado-sistemas", "paneles"].includes(vista);
   return (
     <div className={`fz-raiz${vista === "central" ? " fzq-en-inicio" : ""}`} data-tema={temaInicio} style={{ colorScheme: PALETAS[temaInicio]?.plana || temaInicio === "dia" ? "light" : "dark",
       minHeight: "100vh", color: COLORS.text, fontFamily: "Inter, sans-serif",
@@ -13379,9 +13031,9 @@ function FirztnetPanel({ onCerrarSesion }) {
           </header>
         <main className="fn-main" style={{ flex: 1, minWidth: 0, padding: "26px 32px", maxWidth: 1180 }}>
           <div>
-          {/* En Clientes no se repite el título: arriba ya está marcado «Clientes» */}
-          {vista !== "reparaciones" && vista !== "central" && vista !== "clientes-sistemas" && vista !== "mesa" && vista !== "paneles" && !PAGINAS_BARRA.includes(vista) && (
-          <div className="fn-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
+          {/* En las secciones de Central, el título y sus pestañas van en la misma línea */}
+          {vista !== "reparaciones" && vista !== "central" && vista !== "mesa" && vista !== "paneles" && !PAGINAS_BARRA.includes(vista) && (
+          <div className={`fn-header-row${enSeccionCentral ? " fzs-titulo" : ""}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
             <div>
               <h1 style={{ fontFamily: "Oswald", fontSize: 24, margin: 0, letterSpacing: 0.3 }}>
                 {vista === "reparaciones" && "Panel de reparaciones"}
@@ -13420,11 +13072,12 @@ function FirztnetPanel({ onCerrarSesion }) {
                 <span style={{ color: COLORS.textDim, fontSize: 13 }}>{cargando ? "Cargando..." : `${reparaciones.length} reparaciones cargadas`}</span>
               )}
             </div>
+            {enSeccionCentral && <PestanasGrupo vista={vista} onIr={setVista} />}
           </div>
           )}
 
           <SubmenuTaller vista={vista} onIr={setVista} />
-          {vista !== "central" && <PestanasGrupo vista={vista} onIr={setVista} />}
+          {vista !== "central" && !enSeccionCentral && <PestanasGrupo vista={vista} onIr={setVista} />}
 
           {errorCarga && (
             <div style={{ background: COLORS.tintRojo, border: `1px solid ${COLORS.rust}`, color: COLORS.tintRojoTx, borderRadius: 8, padding: "10px 14px", fontSize: 12.5, marginBottom: 16 }}>

@@ -82,7 +82,7 @@ const OBLIGATORIO = {
   'src/central-suspensiones.jsx': [['/central/suspensiones', 'Central: suspensiones']],
   'src/central-mesa.jsx': [['https://sistemas.firztnet.es/', 'Central: la mesa de sistemas dentro de Central']],
   'src/mudanza.jsx': [['CENTRAL_URL', 'Direcciones antiguas: pantalla «Nos hemos mudado»']],
-  'src/central-clientes.jsx': [['fz-cl-extra', 'Clientes: etiqueta de módulos extra (reseñas)'], ['📇 Tarjeta', 'Clientes: etiqueta de la tarjeta digital'], ['fz-cl-panel', 'Central: pantalla de clientes'], ['clientes-taller', 'Central: clientes del taller en el tablero']],
+  'src/central-clientes.jsx': [['fz-cl-extra', 'Clientes: etiqueta de módulos extra (reseñas)'], ['title="Tiene activada la tarjeta digital">Tarjeta', 'Clientes: etiqueta de la tarjeta digital'], ['fz-cl-panel', 'Central: pantalla de clientes'], ['clientes-taller', 'Central: clientes del taller en el tablero']],
   'src/central-lanzador.jsx': [['SISTEMAS_LANZADOR', 'Central: lanzador de sistemas'], ['FINANZAS_LANZADOR', 'Central: Finanzas en el lanzador de sistemas'], ['https://talleres.firztnet.es/', 'Central: Talleres en el lanzador de sistemas'], ['https://viajes.firztnet.es/', 'Central: Viajes en el lanzador de sistemas']],
   'src/main.jsx': [['esDireccionAntigua', 'Direcciones antiguas: desvío a Central']],
   'src/central-menu.jsx': [['export default function MenuCentral', 'Central: menú lateral']],
