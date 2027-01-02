@@ -1,13 +1,7 @@
 /* Firztnet Central · diseño «Aurora» (10/12/2026): luces de colores, cristal esmerilado y piezas «bento».
    Tema «central» del panel + barra de arriba con el menú + pantalla de inicio. */
 
-/* ---------- Tema «central»: fondo de luces suaves, sin cuadrícula ---------- */
-.fz-raiz[data-tema="central"]{--bg:#EEF0FA;--b1:#FFB4A2;--b2:#A5B4FC;--b3:#99F6E4;--card:rgba(255,255,255,.62);--card2:rgba(15,23,42,.04);--line:rgba(15,23,42,.08);--tx:#0F172A;--tx2:#5B6478;--ac:#4F46E5;--ac2:#EC4899;--onac:#fff;--ok:#059669;--warn:#B45309;--bad:#DC2626;--info:#2563EB;--vio:#7C3AED;--glow:.8}
-.fz-raiz[data-tema="central"] .fz-fondo::after{display:none}
-.fz-raiz[data-tema="central"] .fz-fondo i:nth-child(1){width:680px;height:680px;top:-200px;left:-140px}
-.fz-raiz[data-tema="central"] .fz-fondo i:nth-child(2){width:720px;height:720px;top:-220px;right:-180px;opacity:.75}
-.fz-raiz[data-tema="central"] .fz-fondo i:nth-child(3){width:640px;height:640px;bottom:-320px;left:30%;opacity:.7}
-.fz-raiz[data-tema="central"] .fn-main{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}
+/* El tema «central» (colores, tarjetas y letra) está en central-diseno.css */
 
 /* ---------- Pantalla de inicio de Central ---------- */
 .fz-c-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(120px,auto);gap:16px;color:var(--tx,#0F172A);font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}

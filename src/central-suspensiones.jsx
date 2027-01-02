@@ -2,12 +2,12 @@
 // sin entrar en su panel de superadministrador. La orden va a su sistema y allí queda apuntada.
 // Sus datos no se borran nunca: suspendido, el local ve «Servicio suspendido» hasta que lo reactives.
 import React, { useCallback, useEffect, useState } from "react";
+import { MarcaSistema } from "./central-iconos.jsx";
 import "./central.css";
 
 const NOMBRE_SISTEMA = {
   hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", viajes: "Viajes", reformas: "Reformas", logistica: "Logística", reciclaje: "Reciclaje", pos: "Punto de venta", finanzas: "Finanzas", campus: "Campus",
 };
-const COLOR_SISTEMA = { hosteleria: "#f97316", peluquerias: "#ec4899", talleres: "#2563eb", parking: "#ca8a04", viajes: "#e2563b", reformas: "#8b5cf6", logistica: "#14b8a6", reciclaje: "#22c55e", pos: "#3b82f6", finanzas: "#10b981" };
 const MOTIVOS = ["Impago", "Lo pide el cliente", "Uso indebido"];
 const euros = (c) => `${Math.round((c || 0) / 100).toLocaleString("es-ES")} €`;
 
@@ -91,7 +91,7 @@ export default function SuspensionesView({ apiGet, apiPost, onIrVista }) {
             const a = acceso(c);
             return (
               <div key={c.id} className={`fz-s-fila${elegido?.id === c.id ? " fz-on" : ""}`}>
-                <span className="fz-c-marca" style={{ background: COLOR_SISTEMA[c.sistema] || "#6366f1" }}>{(NOMBRE_SISTEMA[c.sistema] || c.sistema || "?").slice(0, 1)}</span>
+                <MarcaSistema sistema={c.sistema} lado={32} />
                 <span className="fz-s-quien"><b>{c.nombre}</b><small>{NOMBRE_SISTEMA[c.sistema] || c.sistema}{c.importe_cents ? ` · ${euros(c.importe_cents)}/mes` : ""}</small></span>
                 <span className="fz-c-chip" style={{ "--c": a.color }}>{a.txt}</span>
                 <span className="fz-s-que">{a.que}</span>

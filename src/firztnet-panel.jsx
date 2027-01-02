@@ -3,7 +3,7 @@ import {
   Wrench, LayoutGrid, Users, FileBarChart, Ticket, Search,
   ChevronRight, CircleDot, TriangleAlert, ShieldCheck, Banknote,
   Printer, Plus, X, ArrowUpRight, ArrowDownRight, Loader2, Settings, LogOut, Camera, Trash2, Package, MessageSquare, CheckCircle2, XCircle, Flame, Eye, MapPin, Bell, RotateCcw, MoreHorizontal, Truck, ChevronDown, Target, TrendingUp, Clock, Menu, User, Lock, EyeOff, UserPlus,
-  PhoneOff, UserX, FileText, MoreVertical, Pencil, Paperclip, Calendar, Tag, Check, Layers, CalendarCheck, LifeBuoy, Activity, Server, Globe, RefreshCw, Pause, Play, Car, Gauge, PanelsTopLeft, MessagesSquare, Store, PanelLeftClose, PanelLeftOpen, BellRing
+  PhoneOff, UserX, FileText, MoreVertical, Pencil, Paperclip, Calendar, Tag, Check, Layers, CalendarCheck, LifeBuoy, Activity, Server, Globe, RefreshCw, Pause, Play, Car, Gauge, PanelsTopLeft, MessagesSquare, Store, PanelLeftClose, PanelLeftOpen, BellRing, Mail
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import InicioTaller, { FondoInicio, temaGuardado, TEMAS_INICIO } from "./inicio-taller.jsx";
@@ -11,6 +11,7 @@ import CentralInicio from "./central-inicio.jsx";
 import MenuCentral from "./central-menu.jsx";
 import "./central.css";
 import "./central-premium.css";
+import "./central-diseno.css"; // el sistema de diseño oficial: va el último para mandar sobre lo anterior
 import SuspensionesView from "./central-suspensiones.jsx";
 import PanelesView from "./central-paneles.jsx";
 import MesaSistemas, { MesaAparte } from "./central-mesa.jsx";
@@ -65,6 +66,7 @@ const PATRON_CIRCUITO = `url("data:image/svg+xml,${encodeURIComponent(`
 </svg>`)}")`;
 
 const COLORS = {
+  plana: false, // true: cifras en tarjeta blanca (sistema de diseño oficial, central-diseno.css)
   bg: "#F8FAFC",
   surface: "#FFFFFF",
   surfaceRaised: "#F1F5F9",
@@ -109,9 +111,10 @@ const OSCURO_BASE = {
 };
 const PALETAS = {
   dia: { ...COLORS },
-  // Firztnet Central «Aurora» (10/12/2026): claro, con las tarjetas de cristal sobre las luces de colores
-  central: { bg: "#EEF0FA", surface: "rgba(255,255,255,0.74)", surfaceRaised: "rgba(255,255,255,0.55)", line: "rgba(15,23,42,0.09)", text: "#0F172A", textDim: "#5B6478",
-    amber: "#4F46E5", amberDim: "#EC4899", teal: "#14B8A6", menuBg: "#FFFFFF", menuTexto: "#312E81", menuActivoBg: "#EEF2FF", menuHoverBg: "#F5F3FF", menuBorde: "#E0E7FF", sidebarActiveBg: "#312E81" },
+  // El sistema de diseño oficial (2/01/2027): los mismos colores que central-diseno.css, para lo que los lleva escritos dentro
+  central: { plana: true, bg: "#F2F5F9", surface: "#FFFFFF", surfaceRaised: "#F8FAFC", line: "#E1E7EF", text: "#0C1A33", textDim: "#4F5D75",
+    amber: "#1D4FD7", amberDim: "#1D4FD7", teal: "#1D4FD7", rust: "#D03543", green: "#12966A", statusAmber: "#D98A06", statusBlue: "#1D4FD7",
+    menuBg: "#FFFFFF", menuTexto: "#173FB0", menuActivoBg: "#EBF1FE", menuHoverBg: "#F2F5F9", menuBorde: "#E1E7EF", sidebarActiveBg: "#142242" },
   noche: { ...OSCURO_BASE, bg: "#0B1222", surface: "#111A2E", surfaceRaised: "#18233B", line: "#26324A", text: "#E6EDF7", textDim: "#94A3B8",
     amber: "#3B82F6", amberDim: "#22D3EE", teal: "#22D3EE", menuBg: "#0F1830", menuTexto: "#BFDBFE", menuActivoBg: "#1E2E52", menuHoverBg: "#17233F", menuBorde: "#26324A", sidebarActiveBg: "#1E2E52" },
   aurora: { ...OSCURO_BASE, bg: "#0E0A1F", surface: "#191334", surfaceRaised: "#211A42", line: "#342A5C", text: "#F1EDFF", textDim: "#A99FCB",
@@ -840,8 +843,8 @@ function diasDesde(fecha) {
 // Cabecera de cada bloque: icono verde, título, subtítulo y el contador de órdenes a la derecha.
 function CabeceraBloqueOrdenes({ icono: Icono, titulo, subtitulo, total, iconoContador: IconoContador, fondo }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 18px", background: fondo, borderBottom: `1px solid ${COLORS.line}`, flexWrap: "wrap" }}>
-      <div style={{ width: 42, height: 42, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #22C55E, #10B981)", color: "#FFFFFF", boxShadow: "0 4px 10px rgba(16,185,129,0.3)" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 18px", background: COLORS.plana ? COLORS.surface : fondo, borderBottom: `1px solid ${COLORS.line}`, flexWrap: "wrap" }}>
+      <div style={{ width: 42, height: 42, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", ...(COLORS.plana ? { background: "var(--q-azul2)", color: COLORS.amber } : { background: "linear-gradient(135deg, #22C55E, #10B981)", color: "#FFFFFF", boxShadow: "0 4px 10px rgba(16,185,129,0.3)" }) }}>
         <Icono size={21} />
       </div>
       <div style={{ flex: 1, minWidth: 180 }}>
@@ -1189,6 +1192,15 @@ function LogoAnimado() {
 
 function StatCard({ label, value, sub, icon: Icon, accent, trend, destacada, onClick, activa, alta, tamValor, clase }) {
   const [hover, setHover] = useState(false);
+  if (COLORS.plana) {
+    return (
+      <div className={`fzd-cifra${onClick ? " fzd-pulsa" : ""}${activa ? " fzd-elegida" : ""}${clase ? " " + clase : ""}`} onClick={onClick}>
+        <div>{label}<i className={`fzd-ico${accent === COLORS.rust && !/^0([.,]0+)?(\s€)?$/.test(String(value)) ? " fzd-mal" : ""}`}><Icon size={16} strokeWidth={1.75} /></i></div>
+        <b style={tamValor ? { fontSize: Math.min(tamValor, 24) } : undefined}>{value}</b>
+        {sub && <small>{trend === "up" && <ArrowUpRight size={12} color={COLORS.green} />}{trend === "down" && <ArrowDownRight size={12} color={COLORS.rust} />}{sub}</small>}
+      </div>
+    );
+  }
   if (destacada) {
     return (
       <div
@@ -6205,17 +6217,18 @@ function SolicitudesView({ onCrearReparacion }) {
 // Los locales que usan tus otros sistemas (hostelería, peluquerías...) piden ayuda desde su
 // panel con «Pedir ayuda». Aquí las ves, cambias el estado y les respondes: tu respuesta
 // les aparece en su panel. Las notas internas solo las ves tú.
+// El color de cada sistema es el mismo que el de su icono (central-iconos.jsx)
 const SISTEMAS_AYUDA = {
-  hosteleria: { label: "Hostelería", color: "#D97706" },
-  peluquerias: { label: "Peluquerías", color: "#C2457A" },
-  talleres: { label: "Talleres", color: "#2563EB" },
+  hosteleria: { label: "Hostelería", color: "#B45309" },
+  peluquerias: { label: "Peluquerías", color: "#86198F" },
+  talleres: { label: "Talleres", color: "#1E3A8A" },
   parking: { label: "Parking", color: "#CA8A04" },
   viajes: { label: "Viajes", color: "#C93F1E" },
-  reformas: { label: "Reformas", color: "#1E3A5F" },
-  logistica: { label: "Logística", color: "#2563EB" },
-  reciclaje: { label: "Reciclaje", color: "#EA580C" },
-  pos: { label: "Punto de venta", color: "#0F766E" },
-  finanzas: { label: "Finanzas", color: "#0E7A63" },
+  reformas: { label: "Reformas", color: "#0F766E" },
+  logistica: { label: "Logística", color: "#5B21B6" },
+  reciclaje: { label: "Reciclaje", color: "#4D7C0F" },
+  pos: { label: "Punto de venta", color: "#334155" },
+  finanzas: { label: "Finanzas", color: "#047857" },
 };
 const TIPOS_AYUDA = {
   impresora: "🖨️ No imprime", datafono: "💳 Datáfono", aparato: "📱 Aparato o pantalla",
@@ -6572,8 +6585,8 @@ function EstadoSistemasView() {
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 16, padding: "16px 18px", borderRadius: 14, color: "#FFFFFF", background: caidos.length ? "linear-gradient(135deg, #EF4444, #B91C1C)" : lentos.length ? "linear-gradient(135deg, #F59E0B, #D97706)" : "linear-gradient(135deg, #22C55E, #15803D)" }}>
-        <Activity size={30} />
+      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 16, padding: "16px 18px", borderRadius: 14, ...(COLORS.plana ? { color: COLORS.text, background: COLORS.surface, border: `1px solid ${COLORS.line}` } : { color: "#FFFFFF", background: caidos.length ? "linear-gradient(135deg, #EF4444, #B91C1C)" : lentos.length ? "linear-gradient(135deg, #F59E0B, #D97706)" : "linear-gradient(135deg, #22C55E, #15803D)" }) }}>
+        {COLORS.plana ? <i className={`fzd-ico fzd-${caidos.length ? "mal" : lentos.length ? "ojo" : "bien"}`}><Activity size={16} strokeWidth={1.75} /></i> : <Activity size={30} />}
         <div style={{ flex: 1, minWidth: 200 }}>
           <div style={{ fontSize: 18, fontWeight: 800 }}>
             {caidos.length ? `${caidos.length} sistema${caidos.length > 1 ? "s" : ""} caído${caidos.length > 1 ? "s" : ""}: ${caidos.map((s) => s.nombre).join(", ")}`
@@ -6582,7 +6595,7 @@ function EstadoSistemasView() {
           </div>
           <div style={{ fontSize: 12.5, opacity: 0.9 }}>Se comprueba solo cada {datos.intervalo_min} minutos. Si algo se cae, te llega un Telegram y un aviso en la campana.</div>
         </div>
-        <button onClick={comprobarAhora} disabled={comprobando} style={{ ...btnStyle("rgba(255,255,255,0.18)", "#FFFFFF", "rgba(255,255,255,0.5)"), flex: "none", padding: "9px 14px" }}>
+        <button onClick={comprobarAhora} disabled={comprobando} style={{ ...(COLORS.plana ? btnStyle(COLORS.surface, COLORS.amber, COLORS.line) : btnStyle("rgba(255,255,255,0.18)", "#FFFFFF", "rgba(255,255,255,0.5)")), flex: "none", padding: "9px 14px" }}>
           <RefreshCw size={14} className={comprobando ? "fn-girando" : undefined} /> {comprobando ? "Comprobando..." : "Comprobar ahora"}
         </button>
       </div>
@@ -7595,19 +7608,19 @@ function CuadroMandoView({ onIrVista }) {
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", marginBottom: 16, padding: "20px 22px", borderRadius: 16, color: "#FFFFFF",
-        background: "radial-gradient(500px circle at 0% 0%, rgba(255,255,255,0.18), transparent 60%), linear-gradient(135deg, #1D4ED8, #0F1B3D)" }}>
-        <TrendingUp size={34} />
+      <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", marginBottom: 16, padding: COLORS.plana ? "14px 16px" : "20px 22px", borderRadius: COLORS.plana ? 14 : 16,
+        ...(COLORS.plana ? { color: COLORS.text, background: COLORS.surface, border: `1px solid ${COLORS.line}` } : { color: "#FFFFFF", background: "radial-gradient(500px circle at 0% 0%, rgba(255,255,255,0.18), transparent 60%), linear-gradient(135deg, #1D4ED8, #0F1B3D)" }) }}>
+        {COLORS.plana ? <i className="fzd-ico"><TrendingUp size={16} strokeWidth={1.75} /></i> : <TrendingUp size={34} />}
         <div style={{ flex: 1, minWidth: 220 }}>
-          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", opacity: 0.85 }}>Contratado al mes</div>
-          <div style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.1 }}>{euros(d.ingresos_mes_cents)}</div>
+          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.6, ...(COLORS.plana ? { fontSize: 12.5, fontWeight: 500, letterSpacing: 0 } : { textTransform: "uppercase" }), opacity: 0.85 }}>Contratado al mes</div>
+          <div style={{ fontSize: COLORS.plana ? 28 : 40, fontWeight: COLORS.plana ? 600 : 800, lineHeight: 1.15, letterSpacing: "-.02em" }}>{euros(d.ingresos_mes_cents)}</div>
           <div style={{ fontSize: 13, opacity: 0.9 }}>
             {cambio === null ? "Se compara con el mes pasado cuando haya 30 días de datos" : cambio === 0 ? "Igual que hace 30 días" : `${cambio > 0 ? "▲ +" : "▼ "}${euros(cambio)} respecto a hace 30 días`}
             {" · "}{euros(d.ingresos_anual_cents)} al año
           </div>
           {d.prueba_potencial_cents > 0 && (
-            <div style={{ display: "inline-block", marginTop: 8, padding: "4px 10px", borderRadius: 999, background: "rgba(134,239,172,0.18)", border: "1px solid rgba(134,239,172,0.45)", fontSize: 13, fontWeight: 700 }}>
-              🌱 +{euros(d.prueba_potencial_cents)} al mes si se quedan {d.prueba_con_cuota === 1 ? "el que está" : `los ${d.prueba_con_cuota} que están`} en prueba → {euros(d.ingresos_mes_cents + d.prueba_potencial_cents)}
+            <div style={{ display: "inline-block", marginTop: 8, padding: "4px 10px", borderRadius: 999, ...(COLORS.plana ? { background: "var(--q-bien2)", color: "var(--q-bientx)", fontWeight: 550 } : { background: "rgba(134,239,172,0.18)", border: "1px solid rgba(134,239,172,0.45)", fontWeight: 700 }), fontSize: 13 }}>
+              +{euros(d.prueba_potencial_cents)} al mes si se quedan {d.prueba_con_cuota === 1 ? "el que está" : `los ${d.prueba_con_cuota} que están`} en prueba → {euros(d.ingresos_mes_cents + d.prueba_potencial_cents)}
             </div>
           )}
         </div>
@@ -7919,13 +7932,13 @@ function RiesgoView() {
 // Todos los clientes que pagan o van a pagar, por apartados: los que te deben, los próximos 30 días,
 // los que no tienen fecha de renovación, los que están en prueba y los que están al día. Pulsando el nombre se abre su ficha.
 const GRUPOS_COBRO = [
-  { clave: "deben", titulo: "🔴 Te deben", ayuda: "Más de 10 días sin pagar, o sistema suspendido.", color: "#DC2626" },
-  { clave: "retraso", titulo: "🟠 Con retraso", ayuda: "Del día 6 al 10: en su margen.", color: "#C2410C" },
-  { clave: "plazo", titulo: "🔵 En plazo", ayuda: "Del día 1 al 5: les toca pagar ahora.", color: "#2563EB" },
-  { clave: "proximos", titulo: "🟡 Próximos 30 días", ayuda: "Con el recordatorio preparado.", color: "#D97706" },
-  { clave: "sin_fecha", titulo: "⚠️ Sin fecha de renovación", ayuda: "Pónsela en su panel: si no, Central no puede avisarte de su cobro.", color: "#CA8A04" },
-  { clave: "prueba", titulo: "🧪 Mes de prueba", ayuda: "Su primer cobro llega cuando termina la prueba.", color: "#2563EB" },
-  { clave: "al_dia", titulo: "🟢 Al día", ayuda: "Renuevan dentro de más de 30 días.", color: "#16A34A" },
+  { clave: "deben", titulo: "Te deben", ayuda: "Más de 10 días sin pagar, o sistema suspendido.", color: "#DC2626" },
+  { clave: "retraso", titulo: "Con retraso", ayuda: "Del día 6 al 10: en su margen.", color: "#C2410C" },
+  { clave: "plazo", titulo: "En plazo", ayuda: "Del día 1 al 5: les toca pagar ahora.", color: "#2563EB" },
+  { clave: "proximos", titulo: "Próximos 30 días", ayuda: "Con el recordatorio preparado.", color: "#D97706" },
+  { clave: "sin_fecha", titulo: "Sin fecha de renovación", ayuda: "Pónsela en su panel: si no, Central no puede avisarte de su cobro.", color: "#CA8A04" },
+  { clave: "prueba", titulo: "Mes de prueba", ayuda: "Su primer cobro llega cuando termina la prueba.", color: "#2563EB" },
+  { clave: "al_dia", titulo: "Al día", ayuda: "Renuevan dentro de más de 30 días.", color: "#16A34A" },
 ];
 
 function plazoCobro(c) {
@@ -8006,8 +8019,9 @@ function CobrosView() {
             <button type="button" onClick={() => setCerrados({ ...cerrados, [g.clave]: !cerrado })} aria-expanded={!cerrado}
               style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", background: "none", border: "none", padding: "4px 0 8px", cursor: "pointer", color: COLORS.text, textAlign: "left", fontFamily: "inherit" }}>
               <ChevronDown size={16} style={{ transform: cerrado ? "rotate(-90deg)" : "none", transition: "transform .15s" }} />
-              <span style={{ fontSize: 15, fontWeight: 800 }}>{g.titulo}</span>
-              <span style={{ fontSize: 11.5, fontWeight: 800, color: "#FFFFFF", background: g.color, borderRadius: 999, padding: "1px 8px" }}>{filas.length}</span>
+              <i style={{ width: 8, height: 8, borderRadius: "50%", background: g.color, flex: "none" }} />
+              <span style={{ fontSize: 15, fontWeight: 600 }}>{g.titulo}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.textDim }}>{filas.length}</span>
               {suma > 0 && <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>· {euros(suma)}</span>}
               <span style={{ fontSize: 12, color: COLORS.textDim, marginLeft: "auto" }}>{g.ayuda}</span>
             </button>
@@ -8017,12 +8031,12 @@ function CobrosView() {
                   const info = SISTEMAS_AYUDA[c.sistema] || { label: c.sistema, color: COLORS.slate };
                   const urgente = c.grupo === "deben" || (c.grupo === "proximos" && c.dias <= 3);
                   return (
-                    <div key={c.id} style={{ background: c.pago_sin_aplicar ? "#FEF2F2" : COLORS.surface, border: `1px solid ${c.grupo === "deben" || c.pago_sin_aplicar ? "#FCA5A5" : COLORS.line}`, borderLeft: `4px solid ${info.color}`, borderRadius: 12, padding: "12px 14px" }}>
+                    <div key={c.id} style={{ background: c.pago_sin_aplicar ? "#FEF2F2" : COLORS.surface, border: `1px solid ${c.pago_sin_aplicar ? "#FCA5A5" : COLORS.line}`, borderRadius: 14, padding: "12px 14px" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                         <div>
                           <button type="button" onClick={() => setAbierto(c)} title="Abrir su ficha"
                             style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: COLORS.text, fontSize: 14.5, fontWeight: 700, textDecoration: "underline", textDecorationColor: COLORS.line, textUnderlineOffset: 3, fontFamily: "inherit" }}>{c.nombre}</button>{" "}
-                          <span style={{ fontSize: 11, color: info.color, fontWeight: 700 }}>· {info.label}</span>
+                          <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 500 }}>· {info.label}</span>
                           <div style={{ fontSize: 12.5, color: urgente ? COLORS.rust : COLORS.textDim, fontWeight: urgente ? 700 : 400 }}>
                             {plazoCobro(c)}
                             {c.importe_cents ? ` · ${euros(c.importe_cents)}${c.meses_cuota > 1 ? ` cada ${c.meses_cuota} meses` : ""}${c.cuotas_debidas > 1 ? ` cada una, ${euros(c.importe_cents * c.cuotas_debidas)} en total` : ""}${c.grupo === "prueba" ? (c.meses_cuota > 1 ? " cuando pague" : " al mes cuando pague") : ""}` : " · sin cuota apuntada"}
@@ -8032,7 +8046,7 @@ function CobrosView() {
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                           <button onClick={() => setAbierto(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}><FileText size={13} /> Ficha</button>
                           {c.whatsapp && <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...btnStyle("#16A34A", "#FFFFFF"), ...boton, textDecoration: "none" }}>Recordar por WhatsApp</a>}
-                          {c.texto && c.contacto_email && <button onClick={() => porCorreo(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}>✉️ Por correo</button>}
+                          {c.texto && c.contacto_email && <button onClick={() => porCorreo(c)} style={{ ...btnStyle("transparent", COLORS.text, COLORS.line), ...boton }}><Mail size={13} /> Por correo</button>}
                           <button onClick={() => setCobrando(c)} style={{ ...btnStyle(COLORS.amber, "#FFFFFF"), ...boton }}><CheckCircle2 size={13} /> Apuntar cobro</button>
                         </div>
                       </div>
@@ -12497,6 +12511,16 @@ function SubmenuTaller({ vista, onIr }) {
 function PestanasGrupo({ vista, onIr }) {
   const g = grupoDeVista(vista);
   if (!g || g.pestanas.length < 2) return null;
+  if (COLORS.plana) {
+    return (
+      <div className="fn-pestanas-grupo" style={{ display: "flex", flexWrap: "wrap" }}>
+        <div className="fzd-pestanas" role="tablist" aria-label={g.label}>
+          {g.pestanas.map(([k, nombre]) => <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => onIr(k)}>{nombre}</button>)}
+        </div>
+        {vista === "mesa" && <MesaAparte />}
+      </div>
+    );
+  }
   return (
     <div className="fn-pestanas-grupo" role="tablist" aria-label={g.label}
       style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 18, paddingBottom: 12, borderBottom: `1px solid ${COLORS.line}` }}>
@@ -12804,7 +12828,7 @@ function FirztnetPanel({ onCerrarSesion }) {
   }
 
   return (
-    <div className={`fz-raiz${vista === "central" ? " fzq-en-inicio" : ""}`} data-tema={temaInicio} style={{ colorScheme: temaInicio === "dia" ? "light" : "dark",
+    <div className={`fz-raiz${vista === "central" ? " fzq-en-inicio" : ""}`} data-tema={temaInicio} style={{ colorScheme: PALETAS[temaInicio]?.plana || temaInicio === "dia" ? "light" : "dark",
       minHeight: "100vh", color: COLORS.text, fontFamily: "Inter, sans-serif",
       background: `radial-gradient(circle at 15% 20%, ${COLORS.amber}4D, transparent 65%), radial-gradient(circle at 85% 15%, ${COLORS.violet}4D, transparent 65%), radial-gradient(circle at 50% 95%, ${COLORS.green}45, transparent 65%), ${COLORS.bg}`,
     }}>

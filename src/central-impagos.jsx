@@ -3,6 +3,7 @@
 // Automático: todavía cerrado (espera a que los pagos sean seguros de principio a fin). Antes de suspender, el
 // servidor comprueba seis condiciones (central_extra.py). Al apuntar su pago en «Cobros», se reactiva solo.
 import React, { useCallback, useEffect, useState } from "react";
+import { Pause } from "lucide-react";
 
 const NOMBRE_SISTEMA = {
   hosteleria: "Hostelería", peluquerias: "Peluquerías", talleres: "Talleres", parking: "Parking", viajes: "Viajes", reformas: "Reformas",
@@ -71,7 +72,7 @@ export default function ImpagoAutomatico({ apiGet, apiPost, recargar }) {
   return (
     <section className={`fz-imp ${config.activo ? "on" : ""}`}>
       <div className="fz-imp-cab">
-        <div className="fz-imp-icono" aria-hidden="true">{config.activo ? "⛔" : "⏸️"}</div>
+        <div className="fz-imp-icono" aria-hidden="true"><Pause size={18} strokeWidth={1.75} /></div>
         <div className="fz-imp-tit">
           <strong>Suspensión por impago</strong>
           <span>

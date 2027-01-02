@@ -1,8 +1,9 @@
 // Pantalla de inicio de Firztnet Central (diseño «premium», enero de 2027; compactada el 2/01/2027).
 // Pensada para decidir de un vistazo: una línea de cifras, qué hacer ahora (solo lo que pide algo, lo urgente
 // primero), lo que viene y los ingresos; debajo, sistemas, clientes y taller. Ninguna cifra sale dos veces.
-// Solo lee datos que ya existen en Central (menos el aviso de listas en cuarentena). Estilos en central-premium.css.
+// Solo lee datos que ya existen en Central (menos el aviso de listas en cuarentena). Estilos en central-premium.css; colores y reglas, en central-diseno.css.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, Banknote, CalendarClock, ChevronRight, DatabaseBackup, FileText, HandCoins, LifeBuoy, ListChecks, Pause, PhoneCall, ServerOff, TrendingUp, Users, Wrench } from "lucide-react";
 import ListasEnCuarentena from "./central-cuarentena.jsx";
 import { ClientesSinClasificar } from "./central-clases.jsx";
 import { MarcaSistema } from "./central-iconos.jsx";
@@ -85,16 +86,16 @@ function GraficaIngresos({ historia }) {
     <div className="fzq-lienzo" ref={caja} onPointerMove={mover} onPointerDown={mover} onPointerLeave={() => setPunto(null)}>
       {w > 0 && (
         <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Ingresos al mes, del ${fechaCorta(historia[0].fecha)} al ${fechaCorta(historia[ultimo].fecha)}: de ${euros(historia[0].ingresos_mes_cents)} a ${euros(historia[ultimo].ingresos_mes_cents)}`}>
-          <defs><linearGradient id="fzqArea" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#1f5eff" stopOpacity=".13" /><stop offset="1" stopColor="#1f5eff" stopOpacity="0" /></linearGradient></defs>
+          <defs><linearGradient id="fzqArea" x1="0" y1="0" x2="0" y2="1"><stop stopColor="var(--q-azul)" stopOpacity=".12" /><stop offset="1" stopColor="var(--q-azul)" stopOpacity="0" /></linearGradient></defs>
           {marcas.map((m) => (
-            <g key={m}><line x1={izq} x2={w} y1={y(m)} y2={y(m)} stroke={m ? "#eff1f5" : "#d8dce5"} /><text x="0" y={y(m) + 4}>{euroEje(m)}</text></g>
+            <g key={m}><line x1={izq} x2={w} y1={y(m)} y2={y(m)} stroke={m ? "var(--q-raya2)" : "var(--q-raya3)"} /><text x="0" y={y(m) + 4}>{euroEje(m)}</text></g>
           ))}
           <path d={`${linea}L${x(ultimo)} ${abajo}L${izq} ${abajo}Z`} fill="url(#fzqArea)" />
-          <path d={linea} fill="none" stroke="#1f5eff" strokeWidth="2" strokeLinejoin="round" />
+          <path d={linea} fill="none" stroke="var(--q-azul)" strokeWidth="2" strokeLinejoin="round" />
           <text x={izq} y={h - 4}>{fechaCorta(historia[0].fecha)}</text>
           <text x={w} y={h - 4} textAnchor="end">{fechaCorta(historia[ultimo].fecha)}</text>
           {punto !== null && <line x1={x(i)} x2={x(i)} y1={arriba} y2={abajo} stroke="#98a1b3" strokeDasharray="3 3" />}
-          <circle cx={x(i)} cy={y(valores[i])} r="4.5" fill="#1f5eff" stroke="#fff" strokeWidth="2" />
+          <circle cx={x(i)} cy={y(valores[i])} r="4.5" fill="var(--q-azul)" stroke="#fff" strokeWidth="2" />
         </svg>
       )}
       {punto !== null && (
@@ -105,30 +106,33 @@ function GraficaIngresos({ historia }) {
 }
 
 // Una cifra de la línea de arriba: se lee de un vistazo y, al pulsarla, abre su sección
-function Cifra({ titulo, valor, unidad, children, onClick }) {
+function Cifra({ titulo, Icono, valor, unidad, children, onClick }) {
   return (
     <button type="button" className="fzq-dato" onClick={onClick}>
-      <span className="fzq-dato-t">{titulo}</span>
+      <span className="fzq-dato-t">{titulo}<i className="fzd-ico"><Icono size={16} strokeWidth={1.75} /></i></span>
       <span className="fzq-dato-v">{valor}{unidad && <small>{unidad}</small>}</span>
       <span className="fzq-dato-p">{children}</span>
     </button>
   );
 }
 
-function Tarjeta({ titulo, enlace, onEnlace, className = "", children }) {
+// El enlace de cada tarjeta a su sección; la flecha avanza un poco al pasar
+const Ir = ({ onClick, children }) => <button type="button" className="fzq-ir" onClick={onClick}>{children}<ChevronRight size={14} strokeWidth={2} aria-hidden="true" /></button>;
+
+function Tarjeta({ titulo, Icono, enlace, onEnlace, className = "", children }) {
   return (
     <section className={`fzq-carta ${className}`}>
-      <div className="fzq-cab"><h2>{titulo}</h2>{enlace && <button type="button" className="fzq-ir" onClick={onEnlace}>{enlace}</button>}</div>
+      <div className="fzq-cab"><h2><Icono size={16} strokeWidth={1.75} aria-hidden="true" />{titulo}</h2>{enlace && <Ir onClick={onEnlace}>{enlace}</Ir>}</div>
       {children}
     </section>
   );
 }
 
-// Algo que hacer: tono «mal» (rojo, urgente) u «ojo» (ámbar), por qué, cuánto dinero hay en juego y adónde te lleva
-function Tarea({ tono, titulo, detalle, dato, accion, onClick }) {
+// Algo que hacer: su icono en tono «mal» (rojo, urgente) u «ojo» (ámbar), por qué, cuánto dinero hay en juego y adónde te lleva
+function Tarea({ tono, Icono, titulo, detalle, dato, accion, onClick }) {
   return (
     <button type="button" className="fzq-tarea" onClick={onClick}>
-      <i className={`fzq-${tono}`} />
+      <i className={`fzd-ico fzd-${tono}`}><Icono size={16} strokeWidth={1.75} /></i>
       <span className="fzq-tarea-tx"><b>{titulo}</b><small>{detalle}</small></span>
       {dato && <span className="fzq-tarea-dato">{dato}</span>}
       <span className="fzq-tarea-ir">{accion}</span>
@@ -179,12 +183,12 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
   // Clientes reales: al día / por renovar / pagando estos días / vencidos / suspendidos / en su mes de prueba
   const alDia = Math.max(0, (cuadro?.pagando || 0) - vencidos.length - retrasados.length - enPlazo.length - proximos.length);
   const tramos = [
-    { nombre: "Al día", valor: alDia, color: "var(--q-bien)" },
-    { nombre: "Renuevan en 14 días", valor: proximos.length, color: "var(--q-azul)" },
+    { nombre: "Al día", valor: alDia, color: "var(--q-azul)" },
+    { nombre: "Renuevan en 14 días", valor: proximos.length, color: "var(--q-azul3)" },
     { nombre: "En plazo o con retraso", valor: enPlazo.length + retrasados.length, color: "var(--q-ojo)" },
     { nombre: "Vencidos", valor: vencidos.length, color: "var(--q-mal)" },
-    { nombre: "Suspendidos", valor: suspendidos.length, color: "#7a1420" },
-    { nombre: "Mes de prueba", valor: cuadro?.en_prueba || 0, color: "#8b95a7" },
+    { nombre: "Suspendidos", valor: suspendidos.length, color: "#5b6780" },
+    { nombre: "Mes de prueba", valor: cuadro?.en_prueba || 0, color: "#b9c4d4" },
   ].filter((x) => x.valor > 0);
   const totalBarra = Math.max(cuadro?.clientes || 0, tramos.reduce((s, x) => s + x.valor, 0)) || 1;
 
@@ -209,17 +213,17 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
   // Qué hacer ahora: lo que no funciona, lo que se debe (de más a menos urgente), quien se puede ir y quien espera respuesta
   const deSistema = (c) => NOMBRE_SISTEMA[c.sistema] || c.sistema;
   const tareas = [
-    ...caidos.map((s) => ({ clave: `k${s.id || s.nombre}`, tono: "mal", titulo: `${s.nombre} no responde`, detalle: "Sus clientes no pueden usarlo", accion: "Revisar", vista: "estado-sistemas" })),
-    ...vencidos.map((c) => ({ clave: `v${c.id}`, tono: "mal", titulo: c.nombre, dato: c.importe_cents ? euros(debido(c)) : "", accion: "Cobrar", vista: "cobros",
+    ...caidos.map((s) => ({ clave: `k${s.id || s.nombre}`, tono: "mal", Icono: ServerOff, titulo: `${s.nombre} no responde`, detalle: "Sus clientes no pueden usarlo", accion: "Revisar", vista: "estado-sistemas" })),
+    ...vencidos.map((c) => ({ clave: `v${c.id}`, tono: "mal", Icono: Banknote, titulo: c.nombre, dato: c.importe_cents ? euros(debido(c)) : "", accion: "Cobrar", vista: "cobros",
       detalle: `${c.cuotas_debidas > 1 ? `Debe ${c.cuotas_debidas} cuotas` : c.dias < 0 ? `Venció hace ${-c.dias} ${enDias(-c.dias)}` : "Cuota vencida"} · ${deSistema(c)}` })),
-    ...conDeuda.map((c) => ({ clave: `s${c.id}`, tono: "mal", titulo: c.nombre, dato: conDeuda.length === 1 && cuadro?.suspendido_cents ? euros(cuadro.suspendido_cents) : "", accion: "Decidir", vista: "cobros",
+    ...conDeuda.map((c) => ({ clave: `s${c.id}`, tono: "mal", Icono: Pause, titulo: c.nombre, dato: conDeuda.length === 1 && cuadro?.suspendido_cents ? euros(cuadro.suspendido_cents) : "", accion: "Decidir", vista: "cobros",
       detalle: `Suspendido, debe ${c.cuotas_debidas} ${c.cuotas_debidas === 1 ? "cuota" : "cuotas"} · ${deSistema(c)}` })),
-    ...retrasados.map((c) => ({ clave: `r${c.id}`, tono: "ojo", titulo: c.nombre, dato: c.importe_cents ? euros(debido(c)) : "", accion: "Cobrar", vista: "cobros",
+    ...retrasados.map((c) => ({ clave: `r${c.id}`, tono: "ojo", Icono: Banknote, titulo: c.nombre, dato: c.importe_cents ? euros(debido(c)) : "", accion: "Cobrar", vista: "cobros",
       detalle: `${c.dias < 0 ? `${-c.dias} ${enDias(-c.dias)} de retraso` : "Con retraso"}, dentro del margen · ${deSistema(c)}` })),
-    ...lentos.map((s) => ({ clave: `l${s.id || s.nombre}`, tono: "ojo", titulo: `${s.nombre} va lento`, detalle: "Tarda más de lo normal", accion: "Revisar", vista: "estado-sistemas" })),
-    ...(riesgo || []).map((c) => ({ clave: `g${c.id}`, tono: "ojo", titulo: c.nombre, detalle: `Puede irse: ${(c.motivos || [])[0] || "por revisar"}`, accion: "Llamar", vista: "riesgo" })),
-    ...(cuadro?.copias_mal ? [{ clave: "copias", tono: "ojo", titulo: cuadro.copias_mal === 1 ? "Una copia de seguridad por revisar" : `${cuadro.copias_mal} copias de seguridad por revisar`, detalle: "No se ha hecho o es antigua", accion: "Revisar", vista: "estado-sistemas" }] : []),
-    ...abiertas.map((p) => ({ clave: `a${p.id}`, tono: "ojo", titulo: p.negocio || p.nombre_negocio || p.cliente || "Petición de ayuda", detalle: `Pide ayuda: ${String(p.mensaje || p.texto || p.asunto || "").slice(0, 90)}`, accion: "Responder", vista: "ayuda" })),
+    ...lentos.map((s) => ({ clave: `l${s.id || s.nombre}`, tono: "ojo", Icono: Activity, titulo: `${s.nombre} va lento`, detalle: "Tarda más de lo normal", accion: "Revisar", vista: "estado-sistemas" })),
+    ...(riesgo || []).map((c) => ({ clave: `g${c.id}`, tono: "ojo", Icono: PhoneCall, titulo: c.nombre, detalle: `Puede irse: ${(c.motivos || [])[0] || "por revisar"}`, accion: "Llamar", vista: "riesgo" })),
+    ...(cuadro?.copias_mal ? [{ clave: "copias", tono: "ojo", Icono: DatabaseBackup, titulo: cuadro.copias_mal === 1 ? "Una copia de seguridad por revisar" : `${cuadro.copias_mal} copias de seguridad por revisar`, detalle: "No se ha hecho o es antigua", accion: "Revisar", vista: "estado-sistemas" }] : []),
+    ...abiertas.map((p) => ({ clave: `a${p.id}`, tono: "ojo", Icono: LifeBuoy, titulo: p.negocio || p.nombre_negocio || p.cliente || "Petición de ayuda", detalle: `Pide ayuda: ${String(p.mensaje || p.texto || p.asunto || "").slice(0, 90)}`, accion: "Responder", vista: "ayuda" })),
   ];
   const sinMirar = [cobros === false && "los cobros", salud === false && "los sistemas", riesgo === false && "los clientes en riesgo", clientes === false && "los suspendidos", ayuda === false && "la ayuda"].filter(Boolean);
   const mirando = !cuadro || [cobros, salud, riesgo, clientes, ayuda].includes(null);
@@ -244,32 +248,32 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
       <ListasEnCuarentena apiGet={apiGet} apiPost={apiPost} />
       <ClientesSinClasificar apiGet={apiGet} apiPost={apiPost} onCambio={cargar} />
 
-      <section className="fzq-carta fzq-tira" aria-label="Cifras principales">
-        <Cifra titulo="Contratado al mes" valor={cuadro ? euros(cuadro.ingresos_mes_cents) : "…"} onClick={() => onIrVista("cuadro")}>
+      <section className="fzq-tira" aria-label="Cifras principales">
+        <Cifra titulo="Contratado al mes" Icono={FileText} valor={cuadro ? euros(cuadro.ingresos_mes_cents) : "…"} onClick={() => onIrVista("cuadro")}>
           {cuadro && `${euros(cuadro.ingresos_anual_cents)} al año`}
         </Cifra>
-        <Cifra titulo="Cobrado este mes" valor={cuadro ? euros(cuadro.cobrado_mes_cents) : "…"} onClick={() => onIrVista("cobros")}>
+        <Cifra titulo="Cobrado este mes" Icono={HandCoins} valor={cuadro ? euros(cuadro.cobrado_mes_cents) : "…"} onClick={() => onIrVista("cobros")}>
           {cuadro && (cuadro.pendiente_cents ? "Aún queda por cobrar" : "Todo cobrado")}
         </Cifra>
-        <Cifra titulo="Por cobrar" valor={cuadro ? euros(cuadro.pendiente_cents) : "…"} onClick={() => onIrVista("cobros")}>
-          {porCobrar && (porCobrar.length ? porCobrar.slice(0, 2).map(([n, que, tono], k) => <React.Fragment key={que}>{k > 0 && " · "}<b className={tono ? `fzq-tx-${tono}` : ""}>{euros(n)} {que}</b></React.Fragment>) : "Nada pendiente")}
+        <Cifra titulo="Por cobrar" Icono={Banknote} valor={cuadro ? euros(cuadro.pendiente_cents) : "…"} onClick={() => onIrVista("cobros")}>
+          {porCobrar && (porCobrar.length ? porCobrar.slice(0, 2).map(([n, que, tono]) => <span key={que}><i className="fzq-punto" style={{ background: tono ? `var(--q-${tono})` : "var(--q-azul)" }} />{euros(n)} {que}</span>) : "Nada pendiente")}
         </Cifra>
-        <Cifra titulo="Clientes" valor={cuadro ? cuadro.clientes : "…"} onClick={() => onIrVista("clientes-sistemas")}>
+        <Cifra titulo="Clientes" Icono={Users} valor={cuadro ? cuadro.clientes : "…"} onClick={() => onIrVista("clientes-sistemas")}>
           {cuadro && [`${cuadro.pagando} pagando`, suspendidos.length && `${suspendidos.length} ${suspendidos.length === 1 ? "suspendido" : "suspendidos"}`, cuadro.en_prueba && `${cuadro.en_prueba} en prueba`].filter(Boolean).join(", ")}
         </Cifra>
-        <Cifra titulo="Sistemas" valor={salud ? enMarcha : "…"} unidad={salud ? `de ${sistemas.length}` : ""} onClick={() => onIrVista("estado-sistemas")}>
+        <Cifra titulo="Sistemas" Icono={Activity} valor={salud ? enMarcha : "…"} unidad={salud ? `de ${sistemas.length}` : ""} onClick={() => onIrVista("estado-sistemas")}>
           {salud === null ? "Comprobando…" : salud === false ? "No se pudo consultar"
             : caidos.length ? <b className="fzq-tx-mal">{caidos.length === 1 ? `${caidos[0].nombre} no responde` : `${caidos.length} no responden`}</b>
               : lentos.length ? <b className="fzq-tx-ojo">{lentos.length === 1 ? `${lentos[0].nombre} va lento` : `${lentos.length} van lentos`}</b>
                 : enMarcha < sistemas.length ? `${sistemas.length - enMarcha} sin comprobar`
-                  : sistemas.length ? <b className="fzq-tx-bien">Todos en marcha</b> : "Ninguno vigilado"}
+                  : sistemas.length ? <span><i className="fzq-punto fzq-p-ok" />Todos en marcha</span> : "Ninguno vigilado"}
         </Cifra>
       </section>
 
       <div className="fzq-rejilla">
         <section className="fzq-carta fzq-hacer">
           <div className="fzq-cab">
-            <h2>Qué hacer ahora{tareas.length > 0 && <span className="fzq-num">{tareas.length}</span>}</h2>
+            <h2><ListChecks size={16} strokeWidth={1.75} aria-hidden="true" />Qué hacer ahora{tareas.length > 0 && <span className="fzq-num">{tareas.length}</span>}</h2>
             <button type="button" className="fzq-principal" onClick={() => onIrVista("cobros")}>Registrar un pago</button>
           </div>
           <div className="fzq-lista">
@@ -281,7 +285,7 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
           </div>
         </section>
 
-        <Tarjeta titulo="Próximos 14 días" enlace="Cobros" onEnlace={() => onIrVista("cobros")}>
+        <Tarjeta titulo="Próximos 14 días" Icono={CalendarClock} enlace="Cobros" onEnlace={() => onIrVista("cobros")}>
           <div className="fzq-lista">
             {(cobros === null || !cuadro) && <p className="fzq-vacio">Cargando…</p>}
             {cobros === false && <p className="fzq-vacio fzq-tx-mal">No se pudieron consultar los cobros.</p>}
@@ -297,14 +301,14 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
           </div>
         </Tarjeta>
 
-        <Tarjeta titulo="Ingresos al mes" enlace="Cuadro de mando" onEnlace={() => onIrVista("cuadro")}>
+        <Tarjeta titulo="Ingresos al mes" Icono={TrendingUp} enlace="Cuadro de mando" onEnlace={() => onIrVista("cuadro")}>
           <div className="fzq-ingresos">
             <p className="fzq-nota">{!cuadro ? "Cargando…" : cambio === null ? "La comparación saldrá cuando haya 30 días de datos" : cambio === 0 ? "Igual que hace 30 días" : <><b className={tonoCambio}>{textoCambio}</b> frente a hace 30 días</>}</p>
             {cuadro && <GraficaIngresos historia={cuadro.historia || []} />}
           </div>
         </Tarjeta>
 
-        <Tarjeta titulo="Estado de los sistemas" enlace="Ver estado" onEnlace={() => onIrVista("estado-sistemas")} className="fzq-dos-huecos">
+        <Tarjeta titulo="Estado de los sistemas" Icono={Activity} enlace="Ver estado" onEnlace={() => onIrVista("estado-sistemas")} className="fzq-dos-huecos">
           {salud === null && <p className="fzq-vacio fzq-margen">Comprobando…</p>}
           {salud === false && <p className="fzq-vacio fzq-margen">No se pudo consultar el estado.</p>}
           {salud && !sistemas.length && <p className="fzq-vacio fzq-margen">Todavía no hay sistemas vigilados.</p>}
@@ -324,13 +328,13 @@ export default function CentralInicio({ apiGet, apiPost, nombre, reparaciones = 
         </Tarjeta>
 
         <section className="fzq-carta">
-          <div className="fzq-cab"><h2>Clientes</h2><button type="button" className="fzq-ir" onClick={() => onIrVista("clientes-sistemas")}>Ver todos</button></div>
+          <div className="fzq-cab"><h2><Users size={16} strokeWidth={1.75} aria-hidden="true" />Clientes</h2><Ir onClick={() => onIrVista("clientes-sistemas")}>Ver todos</Ir></div>
           <div className="fzq-clientes">
             <div className="fzq-barra" aria-hidden="true">{tramos.map((x) => <i key={x.nombre} style={{ width: `${(100 * x.valor) / totalBarra}%`, background: x.color }} />)}</div>
             {tramos.map((x) => <div key={x.nombre} className="fzq-leyenda"><i style={{ background: x.color }} />{x.nombre}<b>{x.valor}</b></div>)}
             {cuadro?.de_prueba > 0 && <p className="fzq-nota">Aparte, {cuadro.de_prueba} de prueba que no {cuadro.de_prueba === 1 ? "cuenta" : "cuentan"}.</p>}
           </div>
-          <div className="fzq-cab fzq-cab2"><h2>El taller</h2><button type="button" className="fzq-ir" onClick={() => onIrVista("reparaciones")}>Abrir</button></div>
+          <div className="fzq-cab fzq-cab2"><h2><Wrench size={16} strokeWidth={1.75} aria-hidden="true" />El taller</h2><Ir onClick={() => onIrVista("reparaciones")}>Abrir</Ir></div>
           <div className="fzq-taller">
             {taller.map((e) => <button type="button" key={e.k} className={e.n ? (e.k === "listo" ? "fzq-listo" : "fzq-con") : ""} onClick={() => onIrVista("reparaciones")}><b>{e.n}</b>{e.l}</button>)}
           </div>

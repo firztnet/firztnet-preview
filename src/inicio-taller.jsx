@@ -8,8 +8,8 @@ import "./inicio-taller.css";
 // Desde el 12/12/2026 solo quedan Central y Día (Noche, Aurora y Grafito se quitaron).
 // Si alguien tenía guardado uno de los quitados, temaGuardado() le devuelve Central.
 export const TEMAS_INICIO = [
-  { key: "central", nombre: "Central", muestra: "linear-gradient(135deg,#FFB4A2,#A5B4FC 50%,#99F6E4)" },
-  { key: "dia", nombre: "Día", muestra: "linear-gradient(135deg,#EEF2F8 50%,#1D4ED8 50%)" },
+  { key: "central", nombre: "Central", muestra: "linear-gradient(135deg,#F2F5F9 50%,#1D4FD7 50%)" },
+  { key: "dia", nombre: "Día", muestra: "linear-gradient(135deg,#FDE68A 50%,#93C5FD 50%)" },
 ];
 
 export function temaGuardado() {
